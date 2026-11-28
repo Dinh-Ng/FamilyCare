@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Family Care</string>
+    <string name="allergy_note_formatted">Đã loại trừ <b>Hải sản vỏ cứng</b> (Dị ứng của\nMẹ Lan)</string>
 </resources>
