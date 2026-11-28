@@ -1,4 +1,4 @@
-package com.familycare.ui.auth
+package com.familycare.auth
 
 import android.content.Intent
 import android.content.res.ColorStateList

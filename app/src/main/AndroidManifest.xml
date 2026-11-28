@@ -12,14 +12,14 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.FamilyCare">
 
-        <activity android:name=".ui.auth.RoleSelectionActivity" android:exported="false" />
-        <activity android:name=".ui.auth.RegisterAccountActivity" android:exported="false" />
-        <activity android:name=".ui.auth.JoinFamilyActivity" android:exported="false" />
-        <activity android:name=".ui.auth.CreateFamilyActivity" android:exported="false" />
-        <activity android:name=".ui.auth.FamilyCreatedActivity" android:exported="false" />
+        <activity android:name=".auth.RoleSelectionActivity" android:exported="false" />
+        <activity android:name=".auth.RegisterAccountActivity" android:exported="false" />
+        <activity android:name=".auth.JoinFamilyActivity" android:exported="false" />
+        <activity android:name=".auth.CreateFamilyActivity" android:exported="false" />
+        <activity android:name=".auth.FamilyCreatedActivity" android:exported="false" />
 
         <activity
-            android:name=".ui.auth.LoginActivity"
+            android:name=".auth.LoginActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
