@@ -1,0 +1,71 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="300dp"
+    android:height="140dp"
+    android:viewportWidth="300"
+    android:viewportHeight="140">
+
+    <!-- Grid Horizontal Lines -->
+    <path
+        android:strokeColor="#E2E8F0"
+        android:strokeWidth="1"
+        android:pathData="M30,20 H290 M30,50 H290 M30,80 H290 M30,110 H290" />
+
+    <!-- Shaded Mint Band -->
+    <path
+        android:fillColor="#D1FAE5"
+        android:pathData="M30,95 C110,75 190,52 290,25 L290,65 C190,92 110,115 30,125 Z" />
+
+    <!-- Upper Boundary +2SD (Light Orange) -->
+    <path
+        android:strokeColor="#FB923C"
+        android:strokeWidth="1.5"
+        android:pathData="M30,95 C110,75 190,52 290,25" />
+
+    <!-- Lower Boundary -2SD (Light Orange) -->
+    <path
+        android:strokeColor="#FB923C"
+        android:strokeWidth="1.5"
+        android:pathData="M30,125 C190,92 110,115 290,65" />
+
+    <!-- WHO Standard Line (Dark Teal) -->
+    <path
+        android:strokeColor="#0B5546"
+        android:strokeWidth="2"
+        android:pathData="M30,110 C110,90 190,68 290,45" />
+
+    <!-- Bé Bo Actual Line (Thick Dark Teal Line) -->
+    <path
+        android:strokeColor="#0B5546"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M65,118 L120,105 L175,92 L240,68 L275,52" />
+
+    <!-- Data Points (Circles with White Fill and Dark Teal Stroke) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#0B5546"
+        android:strokeWidth="2"
+        android:pathData="M65,118 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#0B5546"
+        android:strokeWidth="2"
+        android:pathData="M120,105 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#0B5546"
+        android:strokeWidth="2"
+        android:pathData="M175,92 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#0B5546"
+        android:strokeWidth="2"
+        android:pathData="M240,68 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#0B5546"
+        android:strokeWidth="2.5"
+        android:pathData="M275,52 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+
+</vector>
