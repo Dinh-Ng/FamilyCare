@@ -24,4 +24,15 @@
     <style name="CircularImageView">
         <item name="cornerSize">50%</item>
     </style>
+
+    <style name="RoundedCornerCard">
+        <item name="cornerSize">16dp</item>
+    </style>
+
+    <style name="TopRoundedCornerCard">
+        <item name="cornerSizeTopLeft">16dp</item>
+        <item name="cornerSizeTopRight">16dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
 </resources>
