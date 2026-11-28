@@ -63,7 +63,7 @@
                 android:gravity="center"
                 android:text="Đồng hành sức khỏe cùng gia đình bạn"
                 android:textColor="#647C75"
-                android:textSize="10sp" />
+                android:textSize="12sp" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -79,7 +79,7 @@
                 android:paddingBottom="4dp"
                 android:text="ĐĂNG NHẬP TÀI KHOẢN"
                 android:textColor="#007F6B"
-                android:textSize="8sp"
+                android:textSize="10sp"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -95,7 +95,7 @@
                     android:layout_height="wrap_content"
                     android:text="Email / Tên đăng nhập"
                     android:textColor="#263B35"
-                    android:textSize="9sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
 
                 <EditText
@@ -114,7 +114,7 @@
                     android:singleLine="true"
                     android:textColor="#263B35"
                     android:textColorHint="#91A59E"
-                    android:textSize="10sp" />
+                    android:textSize="12sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -122,7 +122,7 @@
                     android:layout_marginTop="9dp"
                     android:text="Mật khẩu"
                     android:textColor="#263B35"
-                    android:textSize="9sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
 
                 <LinearLayout
@@ -149,7 +149,7 @@
                         android:singleLine="true"
                         android:textColor="#263B35"
                         android:textColorHint="#71877F"
-                        android:textSize="10sp" />
+                        android:textSize="12sp" />
 
                     <ImageButton
                         android:id="@+id/btnTogglePassword"
@@ -181,7 +181,7 @@
                         android:padding="0dp"
                         android:text="Ghi nhớ đăng nhập"
                         android:textColor="#354B44"
-                        android:textSize="8sp" />
+                        android:textSize="10sp" />
 
                     <TextView
                         android:id="@+id/tvForgotPassword"
@@ -193,7 +193,7 @@
                         android:paddingBottom="4dp"
                         android:text="Quên mật khẩu?"
                         android:textColor="#007F6B"
-                        android:textSize="8sp"
+                        android:textSize="10sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -209,7 +209,7 @@
                     android:text="Đăng nhập  →"
                     android:textAllCaps="false"
                     android:textColor="#FFFFFF"
-                    android:textSize="9sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -233,7 +233,7 @@
                     android:paddingEnd="8dp"
                     android:text="Hoặc tiếp tục với"
                     android:textColor="#81958D"
-                    android:textSize="8sp" />
+                    android:textSize="10sp" />
 
                 <View
                     android:layout_width="0dp"
@@ -271,7 +271,7 @@
                         android:layout_marginStart="6dp"
                         android:text="Đăng nhập bằng Google"
                         android:textColor="#263B35"
-                        android:textSize="8sp"
+                        android:textSize="10sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </FrameLayout>
@@ -288,7 +288,7 @@
                     android:layout_height="wrap_content"
                     android:text="Chưa có tài khoản? "
                     android:textColor="#657C74"
-                    android:textSize="9sp" />
+                    android:textSize="11sp" />
 
                 <TextView
                     android:id="@+id/tvRegister"
@@ -296,7 +296,7 @@
                     android:layout_height="wrap_content"
                     android:text="Đăng ký ngay"
                     android:textColor="#007F6B"
-                    android:textSize="9sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>

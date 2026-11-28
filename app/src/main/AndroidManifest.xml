@@ -12,6 +12,12 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.FamilyCare">
 
+        <activity android:name=".RoleSelectionActivity" android:exported="false" />
+        <activity android:name=".RegisterAccountActivity" android:exported="false" />
+        <activity android:name=".JoinFamilyActivity" android:exported="false" />
+        <activity android:name=".CreateFamilyActivity" android:exported="false" />
+        <activity android:name=".FamilyCreatedActivity" android:exported="false" />
+
         <activity
             android:name=".HomeActivity"
             android:exported="true"

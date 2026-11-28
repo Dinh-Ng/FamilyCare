@@ -1,0 +1,17 @@
+package com.familycare
+
+import android.content.Intent
+import android.os.Bundle
+import android.widget.Button
+import androidx.appcompat.app.AppCompatActivity
+
+class CreateFamilyActivity : AppCompatActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_create_family)
+        findViewById<android.view.View>(R.id.btnCreateBack).setOnClickListener { finish() }
+        findViewById<Button>(R.id.createFamilyButton).setOnClickListener {
+            startActivity(Intent(this, FamilyCreatedActivity::class.java))
+        }
+    }
+}
