@@ -19,37 +19,58 @@
             android:layout_height="wrap_content"
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="vertical">
 
-            <ImageView
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:contentDescription="Logo"
-                android:src="@drawable/ic_family_care" />
-
-            <TextView
+            <!-- Line 1: Logo + App Name -->
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:text="Family Care"
-                android:textColor="@color/teal_primary"
-                android:textSize="20sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <TextView
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:contentDescription="Logo"
+                    android:src="@drawable/ic_family_care" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:text="Family Care"
+                    android:textColor="@color/teal_primary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Line 2: Family Code Badge -->
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
+                android:layout_marginTop="4dp"
                 android:background="@drawable/bg_badge_tag"
+                android:gravity="center_vertical"
                 android:paddingStart="8dp"
                 android:paddingTop="3dp"
                 android:paddingEnd="8dp"
-                android:paddingBottom="3dp"
-                android:text="# FAM-882"
-                android:textColor="@color/teal_primary"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:paddingBottom="3dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="# FAM-882"
+                    android:textColor="@color/teal_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:layout_marginStart="4dp"
+                    android:contentDescription="Sao chép"
+                    android:src="@drawable/ic_copy_badge" />
+            </LinearLayout>
         </LinearLayout>
 
         <LinearLayout
@@ -63,7 +84,7 @@
             <FrameLayout
                 android:layout_width="40dp"
                 android:layout_height="40dp"
-                android:background="@drawable/bg_pill_inactive"
+                android:background="@drawable/bg_white_circle_border"
                 android:clickable="true"
                 android:focusable="true">
 
@@ -72,7 +93,8 @@
                     android:layout_height="22dp"
                     android:layout_gravity="center"
                     android:contentDescription="Thông báo"
-                    android:src="@drawable/ic_bell" />
+                    android:scaleType="centerInside"
+                    android:src="@drawable/thongbao" />
 
                 <View
                     android:layout_width="8dp"
@@ -84,12 +106,14 @@
                     android:backgroundTint="#EF4444" />
             </FrameLayout>
 
-            <ImageView
+            <com.google.android.material.imageview.ShapeableImageView
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:layout_marginStart="10dp"
                 android:contentDescription="Trang cá nhân"
-                android:src="@drawable/ic_user_profile" />
+                android:scaleType="centerCrop"
+                android:src="@drawable/avataemail"
+                app:shapeAppearanceOverlay="@style/CircularImageView" />
         </LinearLayout>
     </RelativeLayout>
 
@@ -101,7 +125,7 @@
         android:layout_marginTop="16dp"
         android:text="Chào buổi sáng, Bố Nam"
         android:textColor="@color/text_main"
-        android:textSize="22sp"
+        android:textSize="30sp"
         android:textStyle="bold" />
 
     <TextView
@@ -127,7 +151,7 @@
             android:layout_centerVertical="true"
             android:text="Thành viên"
             android:textColor="@color/text_main"
-            android:textSize="18sp"
+            android:textSize="16sp"
             android:textStyle="bold" />
 
         <TextView
@@ -162,19 +186,13 @@
                 android:gravity="center"
                 android:orientation="vertical">
 
-                <FrameLayout
+                <com.google.android.material.imageview.ShapeableImageView
                     android:layout_width="56dp"
                     android:layout_height="56dp"
-                    android:background="@drawable/bg_circle_icon">
-
-                    <ImageView
-                        android:layout_width="26dp"
-                        android:layout_height="26dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="Cả nhà"
-                        android:src="@drawable/ic_family_group"
-                        app:tint="@color/teal_primary" />
-                </FrameLayout>
+                    android:contentDescription="Cả nhà"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/canha"
+                    app:shapeAppearanceOverlay="@style/CircularImageView" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -182,7 +200,7 @@
                     android:layout_marginTop="6dp"
                     android:text="Cả nhà"
                     android:textColor="@color/text_main"
-                    android:textSize="13.5sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -210,7 +228,7 @@
                     android:layout_marginTop="6dp"
                     android:text="Bố Nam●"
                     android:textColor="@color/teal_primary"
-                    android:textSize="13.5sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -236,7 +254,7 @@
                     android:layout_marginTop="6dp"
                     android:text="Mẹ Lan"
                     android:textColor="@color/text_main"
-                    android:textSize="13.5sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -281,7 +299,7 @@
                     android:layout_marginTop="6dp"
                     android:text="Ông Hùng"
                     android:textColor="@color/text_main"
-                    android:textSize="13.5sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -326,7 +344,7 @@
                     android:layout_marginTop="6dp"
                     android:text="Bé Bo"
                     android:textColor="@color/text_main"
-                    android:textSize="13.5sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -357,7 +375,7 @@
                     android:layout_marginTop="6dp"
                     android:text="Thêm"
                     android:textColor="@color/text_main"
-                    android:textSize="13.5sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
 

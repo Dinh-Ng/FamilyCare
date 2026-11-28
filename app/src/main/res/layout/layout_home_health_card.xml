@@ -17,34 +17,20 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <ImageView
-            android:layout_width="22dp"
-            android:layout_height="22dp"
-            android:contentDescription="Sức khỏe"
-            android:src="@drawable/ic_heart" />
+        <View
+            android:layout_width="10dp"
+            android:layout_height="10dp"
+            android:layout_gravity="center_vertical"
+            android:background="@drawable/bg_green_dot" />
 
         <TextView
             android:id="@+id/tvHealthCardTitle"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:text="Chỉ số sức khỏe: Bố Nam"
-            android:textColor="@color/text_main"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_badge_tag"
-            android:paddingStart="8dp"
-            android:paddingTop="2dp"
-            android:paddingEnd="8dp"
-            android:paddingBottom="2dp"
-            android:text="Bình thường"
-            android:textColor="@color/teal_primary"
-            android:textSize="12sp"
+            android:layout_marginStart="8dp"
+            android:text="Chỉ số sức khỏe: Bố Nam"
+            android:textColor="@color/text_main"
+            android:textSize="18sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -63,25 +49,48 @@
             android:layout_marginEnd="6dp"
             android:layout_weight="1"
             android:background="@drawable/bg_stat_box"
-            android:gravity="center"
             android:orientation="vertical"
-            android:padding="10dp">
+            android:padding="12dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Cân nặng"
                 android:textColor="@color/text_sub"
-                android:textSize="12sp" />
+                android:textSize="13sp" />
 
-            <TextView
-                android:id="@+id/tvWeightValue"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="68.5 kg"
+                android:gravity="bottom"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvWeightValue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="68.5"
+                    android:textColor="@color/text_main"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="2dp"
+                    android:text="kg"
+                    android:textColor="@color/text_sub"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="→ Ổn định"
                 android:textColor="@color/teal_primary"
-                android:textSize="16sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -93,26 +102,48 @@
             android:layout_marginEnd="3dp"
             android:layout_weight="1"
             android:background="@drawable/bg_stat_box"
-            android:gravity="center"
             android:orientation="vertical"
-            android:padding="10dp">
+            android:padding="12dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Chiều cao"
                 android:textColor="@color/text_sub"
-                android:textSize="12sp" />
+                android:textSize="13sp" />
 
-            <TextView
-                android:id="@+id/tvHeightValue"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="173 cm"
-                android:textColor="@color/teal_primary"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+                android:gravity="bottom"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvHeightValue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="173"
+                    android:textColor="@color/text_main"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="2dp"
+                    android:text="cm"
+                    android:textColor="@color/text_sub"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Chuẩn nam"
+                android:textColor="@color/text_sub"
+                android:textSize="13sp" />
         </LinearLayout>
 
         <!-- BMI -->
@@ -122,16 +153,15 @@
             android:layout_marginStart="6dp"
             android:layout_weight="1"
             android:background="@drawable/bg_stat_box"
-            android:gravity="center"
             android:orientation="vertical"
-            android:padding="10dp">
+            android:padding="12dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="BMI"
+                android:text="Chỉ số BMI"
                 android:textColor="@color/text_sub"
-                android:textSize="12sp" />
+                android:textSize="13sp" />
 
             <TextView
                 android:id="@+id/tvBmiValue"
@@ -140,7 +170,16 @@
                 android:layout_marginTop="4dp"
                 android:text="22.9"
                 android:textColor="@color/teal_primary"
-                android:textSize="16sp"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Bình thường"
+                android:textColor="@color/teal_primary"
+                android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -154,50 +193,84 @@
         android:background="@drawable/bg_stat_box"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="12dp"
-        android:paddingTop="10dp"
-        android:paddingEnd="12dp"
-        android:paddingBottom="10dp">
+        android:padding="12dp">
 
-        <ImageView
-            android:layout_width="18dp"
-            android:layout_height="18dp"
-            android:contentDescription="Huyết áp"
-            android:src="@drawable/ic_blood_pressure" />
+        <FrameLayout
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="@drawable/bg_white_circle">
 
-        <TextView
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:contentDescription="Huyết áp"
+                android:src="@drawable/ic_heart_ring" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Huyết áp đo hôm qua"
+                android:textColor="@color/text_main"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Lúc 19:30"
+                android:textColor="@color/text_sub"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:text="Huyết áp đo hôm qua:"
-            android:textColor="@color/text_sub"
-            android:textSize="13sp" />
+            android:gravity="bottom"
+            android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/tvBloodPressureValue"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:text="118/78 mmHg"
-            android:textColor="@color/text_main"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            <TextView
+                android:id="@+id/tvBloodPressureValue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="118/78"
+                android:textColor="@color/text_main"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="3dp"
+                android:text="mmHg"
+                android:textColor="@color/text_sub"
+                android:textSize="12sp" />
+        </LinearLayout>
     </LinearLayout>
 
     <!-- Button Xem chi tiết hồ sơ & biểu đồ -->
     <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/btnViewHealthDetails"
         android:layout_width="match_parent"
-        android:layout_height="44dp"
+        android:layout_height="48dp"
         android:layout_marginTop="14dp"
-        android:background="@drawable/bg_btn_light_teal"
+        android:background="@drawable/bg_soft_pill_btn"
         android:drawableEnd="@drawable/ic_arrow_right"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
         android:text="Xem chi tiết hồ sơ &amp; biểu đồ"
         android:textAllCaps="false"
         android:textColor="@color/teal_primary"
-        android:textSize="14sp"
+        android:textSize="16sp"
         android:textStyle="bold" />
 
 </LinearLayout>
