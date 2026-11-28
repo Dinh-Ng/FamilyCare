@@ -1,14 +1,15 @@
-package com.familycare
+package com.familycare.ui.auth
 
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import com.familycare.HomeActivity
+import com.familycare.R
 
 class FamilyCreatedActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -19,7 +20,7 @@ class FamilyCreatedActivity : AppCompatActivity() {
         val familyName = intent.getStringExtra(EXTRA_FAMILY_NAME) ?: "Tổ ấm Bắc Hùng"
         findViewById<TextView>(R.id.familySummary).text = "⌂  $familyName\n\n♧  Bố Nam"
         findViewById<Button>(R.id.copyCodeButton).setOnClickListener {
-            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setPrimaryClip(ClipData.newPlainText("Family code", code))
             Toast.makeText(this, "Đã sao chép mã gia đình", Toast.LENGTH_SHORT).show()
         }

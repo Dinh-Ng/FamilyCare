@@ -1,11 +1,14 @@
-package com.familycare
+package com.familycare.ui.auth
 
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.os.Bundle
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import com.familycare.R
 
 class RoleSelectionActivity : AppCompatActivity() {
     private enum class Role { PARENT, MEMBER }
@@ -30,11 +33,11 @@ class RoleSelectionActivity : AppCompatActivity() {
             parentCard.backgroundTintList = null
             parentCheck.text = if (parentSelected) "✓" else "○"
             parentCheck.backgroundTintList = if (parentSelected) {
-                android.content.res.ColorStateList.valueOf(android.graphics.Color.rgb(0, 107, 88))
+                ColorStateList.valueOf(Color.rgb(0, 107, 88))
             } else null
             parentCheck.setTextColor(
-                if (parentSelected) android.graphics.Color.WHITE
-                else android.graphics.Color.parseColor("#007F6B")
+                if (parentSelected) Color.WHITE
+                else Color.parseColor("#007F6B")
             )
 
             memberCard.setBackgroundResource(
@@ -43,11 +46,11 @@ class RoleSelectionActivity : AppCompatActivity() {
             memberCard.backgroundTintList = null
             memberCheck.text = if (parentSelected) "○" else "✓"
             memberCheck.backgroundTintList = if (parentSelected) null else {
-                android.content.res.ColorStateList.valueOf(android.graphics.Color.rgb(0, 107, 88))
+                ColorStateList.valueOf(Color.rgb(0, 107, 88))
             }
             memberCheck.setTextColor(
-                if (parentSelected) android.graphics.Color.parseColor("#007F6B")
-                else android.graphics.Color.WHITE
+                if (parentSelected) Color.parseColor("#007F6B")
+                else Color.WHITE
             )
             continueButton.text = if (parentSelected) {
                 "Tiếp tục với vai trò Bố / Mẹ  ➜"
