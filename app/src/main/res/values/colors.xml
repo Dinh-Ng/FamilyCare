@@ -1,24 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Primary (Deep Restorative Teal) -->
+    <color name="primary">#00614F</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="primary_container">#0D7C66</color>
+    <color name="on_primary_container">#BBFFE9</color>
+    <color name="primary_fixed">#97F4D9</color>
+    <color name="primary_fixed_dim">#7BD7BD</color>
+
+    <!-- Secondary (Supportive Sage-Teal) -->
+    <color name="secondary">#006B59</color>
+    <color name="on_secondary">#FFFFFF</color>
+    <color name="secondary_container">#98F0D8</color>
+    <color name="on_secondary_container">#00705D</color>
+
+    <!-- Tertiary (Warm Coral-Amber) -->
+    <color name="tertiary">#923921</color>
+    <color name="on_tertiary">#FFFFFF</color>
+    <color name="tertiary_container">#B15036</color>
+    <color name="on_tertiary_container">#FFEDE9</color>
+    <color name="tertiary_fixed">#FFDBD2</color>
+    <color name="on_tertiary_fixed">#3C0800</color>
+
+    <!-- Surfaces & Backgrounds (Mint-Tinted Hierarchy) -->
+    <color name="background">#F0FCF7</color>
+    <color name="surface">#F0FCF7</color>
+    <color name="surface_container_lowest">#FFFFFF</color>
+    <color name="surface_container_low">#EBF6F1</color>
+    <color name="surface_container">#E5F1EB</color>
+    <color name="surface_container_high">#DFEBE5</color>
+    <color name="surface_container_highest">#DAE5E0</color>
+
+    <!-- Typography & Borders -->
+    <color name="on_surface">#131E1B</color>
+    <color name="on_background">#131E1B</color>
+    <color name="on_surface_variant">#3E4945</color>
+    <color name="outline">#6E7A75</color>
+    <color name="outline_variant">#BDC9C4</color>
+
+    <!-- Semantic Error -->
+    <color name="error">#BA1A1A</color>
+    <color name="on_error">#FFFFFF</color>
+    <color name="error_container">#FFDAD6</color>
+    <color name="on_error_container">#93000A</color>
+
+    <!-- Utility / Scrim -->
+    <color name="scrim_dark">#D0131E1B</color>
+    <color name="scrim_transparent">#00000000</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="nav_selected_bg">#CCFBF1</color>
-    <color name="nav_selected_tint">#0F766E</color>
-    <color name="nav_unselected_tint">#4B5563</color>
-    <color name="nav_indicator_color">#CCFBF1</color>
-    <color name="bottom_nav_background">#F1F7F4</color>
-
-    <!-- Home Palette -->
-    <color name="teal_primary">#0F766E</color>
-    <color name="teal_primary_dark">#0D9488</color>
-    <color name="teal_light_bg">#F0FDF4</color>
-    <color name="bg_app">#F1F7F4</color>
-    <color name="card_border">#E6F0EA</color>
-    <color name="text_main">#0F172A</color>
-    <color name="text_sub">#475569</color>
-    <color name="text_muted">#94A3B8</color>
-    <color name="allergy_bg">#EBF3F0</color>
-    <color name="allergy_text">#334155</color>
-    <color name="allergy_border">#D1E5DB</color>
-    <color name="water_blue">#0284C7</color>
 </resources>

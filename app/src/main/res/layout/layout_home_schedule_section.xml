@@ -1,27 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="8dp"
-    android:layout_marginBottom="8dp"
+    android:layout_marginTop="@dimen/space_md"
+    android:layout_marginBottom="@dimen/space_sm"
     android:orientation="vertical"
-    android:paddingStart="16dp"
-    android:paddingEnd="16dp">
+    android:paddingStart="@dimen/screen_margin_horizontal"
+    android:paddingEnd="@dimen/screen_margin_horizontal">
 
     <!-- Header Section -->
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="12dp">
+        android:layout_marginBottom="@dimen/card_gap">
 
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
+            android:layout_marginEnd="@dimen/space_sm"
             android:layout_toStartOf="@id/tvViewAllSchedule"
-            android:layout_marginEnd="8dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -31,20 +30,18 @@
                 android:maxLines="1"
                 android:singleLine="true"
                 android:text="Lịch hôm nay"
-                android:textColor="@color/text_main"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:textAppearance="@style/TextAppearance.FamilyCare.TitleLarge" />
 
             <TextView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:layout_marginStart="8dp"
+                android:layout_width="@dimen/badge_count_size"
+                android:layout_height="@dimen/badge_count_size"
+                android:layout_marginStart="@dimen/space_sm"
                 android:background="@drawable/bg_mint_circle"
+                android:fontFeatureSettings="tnum"
                 android:gravity="center"
                 android:text="3"
-                android:textColor="@color/teal_primary"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                android:textColor="@color/on_secondary_container" />
         </LinearLayout>
 
         <TextView
@@ -53,127 +50,45 @@
             android:layout_height="wrap_content"
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
+            android:gravity="center_vertical"
+            android:minHeight="@dimen/touch_target_min"
+            android:paddingStart="@dimen/space_sm"
             android:text="Xem tất cả  ›"
-            android:textColor="@color/teal_primary"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            android:textAppearance="@style/TextAppearance.FamilyCare.LabelLarge"
+            android:textColor="@color/primary" />
     </RelativeLayout>
 
     <!-- Card 1: Uống Vitamin D3 & Men vi sinh (Bé Bo) -->
-    <LinearLayout
+    <com.google.android.material.card.MaterialCardView
+        style="@style/Widget.FamilyCare.Card.Nested"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="12dp"
-        android:background="@drawable/bg_stat_box"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="14dp">
-
-        <FrameLayout
-            android:layout_width="38dp"
-            android:layout_height="38dp"
-            android:background="@drawable/bg_teal_circle">
-
-            <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:layout_gravity="center"
-                android:contentDescription="Đã hoàn thành"
-                android:src="@drawable/ic_white_check" />
-        </FrameLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <RelativeLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1">
-
-                    <TextView
-                        android:id="@+id/tvCompletedTaskTitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Uống Vitamin D3 &amp; Men vi sinh"
-                        android:textColor="@color/text_sub"
-                        android:textSize="16.5sp"
-                        android:textStyle="bold" />
-
-                    <View
-                        android:layout_width="0dp"
-                        android:layout_height="1.5dp"
-                        android:layout_alignStart="@id/tvCompletedTaskTitle"
-                        android:layout_alignEnd="@id/tvCompletedTaskTitle"
-                        android:layout_centerVertical="true"
-                        android:background="@color/text_sub" />
-                </RelativeLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:background="@drawable/bg_gray_badge"
-                    android:paddingStart="8dp"
-                    android:paddingTop="2dp"
-                    android:paddingEnd="8dp"
-                    android:paddingBottom="2dp"
-                    android:text="Bé Bo"
-                    android:textColor="@color/text_sub"
-                    android:textSize="12.5sp" />
-            </LinearLayout>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:text="07:30 • Đã hoàn thành lúc 07:35"
-                android:textColor="@color/text_sub"
-                android:textSize="13sp" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <!-- Card 2: Đo huyết áp trước bữa trưa (Ông Hùng) -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp"
-        android:background="@drawable/bg_card_white"
-        android:orientation="vertical"
-        android:padding="14dp">
+        android:layout_marginBottom="@dimen/card_gap">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:padding="@dimen/space_md">
 
             <FrameLayout
-                android:layout_width="38dp"
-                android:layout_height="38dp"
-                android:background="@drawable/bg_coral_circle">
+                android:layout_width="@dimen/avatar_size_md"
+                android:layout_height="@dimen/avatar_size_md"
+                android:background="@drawable/bg_teal_circle">
 
                 <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                    android:layout_width="@dimen/icon_size_md"
+                    android:layout_height="@dimen/icon_size_md"
                     android:layout_gravity="center"
-                    android:contentDescription="Đồng hồ"
-                    android:src="@drawable/ic_white_clock" />
+                    android:contentDescription="Đã hoàn thành"
+                    android:src="@drawable/ic_white_check" />
             </FrameLayout>
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="@dimen/card_gap"
                 android:layout_weight="1"
                 android:orientation="vertical">
 
@@ -183,90 +98,170 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <TextView
+                    <RelativeLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Đo huyết áp trước bữa trưa"
-                        android:textColor="@color/text_main"
-                        android:textSize="16.5sp"
-                        android:textStyle="bold" />
+                        android:layout_weight="1">
+
+                        <TextView
+                            android:id="@+id/tvCompletedTaskTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Uống Vitamin D3 &amp; Men vi sinh"
+                            android:textAppearance="@style/TextAppearance.FamilyCare.TitleMedium"
+                            android:textColor="@color/on_surface_variant" />
+
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="@dimen/stroke_medium"
+                            android:layout_alignStart="@id/tvCompletedTaskTitle"
+                            android:layout_alignEnd="@id/tvCompletedTaskTitle"
+                            android:layout_centerVertical="true"
+                            android:background="@color/on_surface_variant" />
+                    </RelativeLayout>
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
-                        android:background="@drawable/bg_orange_badge"
-                        android:paddingStart="8dp"
-                        android:paddingTop="2dp"
-                        android:paddingEnd="8dp"
-                        android:paddingBottom="2dp"
-                        android:text="Sau 45p"
-                        android:textColor="#C05638"
-                        android:textSize="12.5sp"
-                        android:textStyle="bold" />
+                        android:layout_marginStart="@dimen/space_sm"
+                        android:background="@drawable/bg_gray_badge"
+                        android:paddingStart="@dimen/space_sm"
+                        android:paddingTop="@dimen/space_xs"
+                        android:paddingEnd="@dimen/space_sm"
+                        android:paddingBottom="@dimen/space_xs"
+                        android:text="Bé Bo"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium" />
                 </LinearLayout>
 
-                <LinearLayout
+                <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="11:30 • Người thực hiện: "
-                        android:textColor="@color/text_sub"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Ông Hùng"
-                        android:textColor="@color/teal_primary"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
+                    android:layout_marginTop="@dimen/space_xs"
+                    android:fontFeatureSettings="tnum"
+                    android:text="07:30 • Đã hoàn thành lúc 07:35"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall" />
             </LinearLayout>
         </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
 
-        <!-- Buttons: Nhắc sau & Đánh dấu đã đo -->
+    <!-- Card 2: Đo huyết áp trước bữa trưa (Ông Hùng) -->
+    <com.google.android.material.card.MaterialCardView
+        style="@style/Widget.FamilyCare.Card.Level1"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/space_sm">
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:gravity="end"
-            android:orientation="horizontal">
+            android:orientation="vertical">
 
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnSnoozeBp"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/bg_soft_pill"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:text="Nhắc sau"
-                android:textAllCaps="false"
-                android:textColor="@color/teal_primary"
-                android:textSize="13.5sp"
-                android:textStyle="bold" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnMarkBpDone"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:background="@drawable/bg_teal_pill"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:text="Đánh dấu đã đo"
-                android:textAllCaps="false"
-                android:textColor="@color/white"
-                android:textSize="13.5sp"
-                android:textStyle="bold" />
+                <FrameLayout
+                    android:layout_width="@dimen/avatar_size_md"
+                    android:layout_height="@dimen/avatar_size_md"
+                    android:background="@drawable/bg_coral_circle">
+
+                    <ImageView
+                        android:layout_width="@dimen/icon_size_md"
+                        android:layout_height="@dimen/icon_size_md"
+                        android:layout_gravity="center"
+                        android:contentDescription="Đồng hồ"
+                        android:src="@drawable/ic_white_clock" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/card_gap"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Đo huyết áp trước bữa trưa"
+                            android:textAppearance="@style/TextAppearance.FamilyCare.TitleMedium" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/space_sm"
+                            android:background="@drawable/bg_orange_badge"
+                            android:fontFeatureSettings="tnum"
+                            android:paddingStart="@dimen/space_sm"
+                            android:paddingTop="@dimen/space_xs"
+                            android:paddingEnd="@dimen/space_sm"
+                            android:paddingBottom="@dimen/space_xs"
+                            android:text="Sau 45p"
+                            android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                            android:textColor="@color/on_tertiary_fixed" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_xs"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFeatureSettings="tnum"
+                            android:text="11:30 • Người thực hiện: "
+                            android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Ông Hùng"
+                            android:textAppearance="@style/TextAppearance.FamilyCare.TitleSmall"
+                            android:textColor="@color/primary" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Buttons: Nhắc sau & Đánh dấu đã đo -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md"
+                android:gravity="end"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSnoozeBp"
+                    style="@style/Widget.FamilyCare.Button.Tonal"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/space_sm"
+                    android:paddingStart="@dimen/space_md"
+                    android:paddingEnd="@dimen/space_md"
+                    android:text="Nhắc sau" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnMarkBpDone"
+                    style="@style/Widget.FamilyCare.Button.Primary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="@dimen/space_md"
+                    android:paddingEnd="@dimen/space_md"
+                    android:text="Đánh dấu đã đo" />
+            </LinearLayout>
         </LinearLayout>
-    </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
 
 </LinearLayout>

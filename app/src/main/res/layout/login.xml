@@ -5,14 +5,14 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_screen_border"
-    android:padding="4dp"
+    android:background="@color/background"
+    android:fitsSystemWindows="true"
     tools:context=".MainActivity">
 
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#F0FBF7"
+        android:background="@color/background"
         android:fillViewport="true"
         android:overScrollMode="never"
         android:scrollbars="none">
@@ -22,26 +22,26 @@
             android:layout_height="wrap_content"
             android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:paddingStart="10dp"
-            android:paddingTop="10dp"
-            android:paddingEnd="10dp"
-            android:paddingBottom="12dp">
+            android:paddingStart="@dimen/screen_margin_horizontal"
+            android:paddingTop="@dimen/space_lg"
+            android:paddingEnd="@dimen/screen_margin_horizontal"
+            android:paddingBottom="@dimen/space_lg">
 
             <FrameLayout
-                android:layout_width="58dp"
-                android:layout_height="58dp"
+                android:layout_width="@dimen/avatar_size_lg"
+                android:layout_height="@dimen/avatar_size_lg"
                 android:background="@drawable/bg_logo_circle">
 
                 <ImageView
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
+                    android:layout_width="@dimen/space_xl"
+                    android:layout_height="@dimen/space_xl"
                     android:layout_gravity="center"
                     android:contentDescription="Family Care"
                     android:src="@drawable/ic_family_care" />
 
                 <ImageView
-                    android:layout_width="17dp"
-                    android:layout_height="17dp"
+                    android:layout_width="@dimen/icon_size_sm"
+                    android:layout_height="@dimen/icon_size_sm"
                     android:layout_gravity="bottom|end"
                     android:contentDescription="Verified"
                     android:src="@drawable/ic_verified_badge" />
@@ -50,204 +50,197 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="7dp"
-                android:text="Family Care"
-                android:textColor="#007F6B"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:layout_marginTop="@dimen/space_sm"
+                android:text="@string/app_name"
+                android:textAppearance="@style/TextAppearance.FamilyCare.HeadlineMedium"
+                android:textColor="@color/primary" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
+                android:layout_marginTop="@dimen/space_xs"
                 android:gravity="center"
                 android:text="Đồng hành sức khỏe cùng gia đình bạn"
-                android:textColor="#647C75"
-                android:textSize="10sp" />
+                android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="9dp"
+                android:layout_marginTop="@dimen/space_md"
                 android:background="@drawable/bg_login_badge"
                 android:drawableStart="@drawable/ic_badge_lock"
-                android:drawablePadding="4dp"
+                android:drawablePadding="@dimen/space_xs"
                 android:gravity="center"
-                android:paddingStart="10dp"
-                android:paddingTop="4dp"
-                android:paddingEnd="10dp"
-                android:paddingBottom="4dp"
+                android:paddingStart="@dimen/card_gap"
+                android:paddingTop="@dimen/space_xs"
+                android:paddingEnd="@dimen/card_gap"
+                android:paddingBottom="@dimen/space_xs"
                 android:text="ĐĂNG NHẬP TÀI KHOẢN"
-                android:textColor="#007F6B"
-                android:textSize="8sp"
-                android:textStyle="bold" />
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                android:textColor="@color/primary" />
 
-            <LinearLayout
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.FamilyCare.Card.Level1"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_login_card"
-                android:orientation="vertical"
-                android:padding="13dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Email / Tên đăng nhập"
-                    android:textColor="#263B35"
-                    android:textSize="9sp"
-                    android:textStyle="bold" />
-
-                <EditText
-                    android:id="@+id/edtEmail"
-                    android:layout_width="match_parent"
-                    android:layout_height="36dp"
-                    android:layout_marginTop="5dp"
-                    android:background="@drawable/bg_input"
-                    android:drawableStart="@drawable/ic_email"
-                    android:drawablePadding="7dp"
-                    android:hint="example@gmail.com"
-                    android:autofillHints="emailAddress"
-                    android:inputType="textEmailAddress"
-                    android:paddingStart="10dp"
-                    android:paddingEnd="10dp"
-                    android:singleLine="true"
-                    android:textColor="#263B35"
-                    android:textColorHint="#91A59E"
-                    android:textSize="10sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="9dp"
-                    android:text="Mật khẩu"
-                    android:textColor="#263B35"
-                    android:textSize="9sp"
-                    android:textStyle="bold" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="36dp"
-                    android:layout_marginTop="5dp"
-                    android:background="@drawable/bg_input"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <EditText
-                        android:id="@+id/edtPassword"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:background="@android:color/transparent"
-                        android:drawableStart="@drawable/ic_input_lock"
-                        android:drawablePadding="7dp"
-                        android:hint="••••••••"
-                        android:autofillHints="password"
-                        android:inputType="textPassword"
-                        android:paddingStart="10dp"
-                        android:paddingEnd="4dp"
-                        android:singleLine="true"
-                        android:textColor="#263B35"
-                        android:textColorHint="#71877F"
-                        android:textSize="10sp" />
-
-                    <ImageButton
-                        android:id="@+id/btnTogglePassword"
-                        android:layout_width="32dp"
-                        android:layout_height="match_parent"
-                        android:background="@android:color/transparent"
-                        android:contentDescription="Hiện hoặc ẩn mật khẩu"
-                        android:padding="8dp"
-                        android:src="@drawable/ic_eye"
-                        app:tint="#70877F" />
-                </LinearLayout>
+                android:layout_marginTop="@dimen/space_md">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="7dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <CheckBox
-                        android:id="@+id/cbRemember"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:buttonTint="#007F6B"
-                        android:checked="true"
-                        android:minHeight="0dp"
-                        android:minWidth="0dp"
-                        android:padding="0dp"
-                        android:text="Ghi nhớ đăng nhập"
-                        android:textColor="#354B44"
-                        android:textSize="8sp" />
+                    android:orientation="vertical">
 
                     <TextView
-                        android:id="@+id/tvForgotPassword"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:paddingStart="4dp"
-                        android:paddingEnd="2dp"
-                        android:paddingTop="4dp"
-                        android:paddingBottom="4dp"
-                        android:text="Quên mật khẩu?"
-                        android:textColor="#007F6B"
-                        android:textSize="8sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
+                        android:text="Email / Tên đăng nhập"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.TitleSmall" />
 
-                <Button
-                    android:id="@+id/btnLogin"
-                    android:layout_width="match_parent"
-                    android:layout_height="34dp"
-                    android:layout_marginTop="6dp"
-                    android:background="@drawable/bg_primary_button"
-                    android:backgroundTint="#0D806D"
-                    android:minHeight="0dp"
-                    android:padding="0dp"
-                    android:text="Đăng nhập  →"
-                    android:textAllCaps="false"
-                    android:textColor="#FFFFFF"
-                    android:textSize="9sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.FamilyCare.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_sm"
+                        app:hintEnabled="false"
+                        app:startIconDrawable="@drawable/ic_email"
+                        app:startIconTint="@color/on_surface_variant">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/edtEmail"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:autofillHints="emailAddress"
+                            android:hint="example@gmail.com"
+                            android:inputType="textEmailAddress"
+                            android:minHeight="@dimen/touch_target_min"
+                            android:singleLine="true"
+                            android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
+                            android:textColor="@color/on_surface"
+                            android:textColorHint="@color/outline" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_md"
+                        android:text="Mật khẩu"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.TitleSmall" />
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_sm">
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.FamilyCare.TextInputLayout.OutlinedBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            app:hintEnabled="false"
+                            app:startIconDrawable="@drawable/ic_input_lock"
+                            app:startIconTint="@color/on_surface_variant">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/edtPassword"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:autofillHints="password"
+                                android:hint="••••••••"
+                                android:inputType="textPassword"
+                                android:minHeight="@dimen/touch_target_min"
+                                android:paddingEnd="@dimen/space_2xl"
+                                android:singleLine="true"
+                                android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
+                                android:textColor="@color/on_surface"
+                                android:textColorHint="@color/outline" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <ImageButton
+                            android:id="@+id/btnTogglePassword"
+                            android:layout_width="@dimen/touch_target_min"
+                            android:layout_height="@dimen/touch_target_min"
+                            android:layout_gravity="end|center_vertical"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="Hiện hoặc ẩn mật khẩu"
+                            android:padding="@dimen/card_gap"
+                            android:src="@drawable/ic_eye"
+                            app:tint="@color/on_surface_variant" />
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_sm"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <CheckBox
+                            android:id="@+id/cbRemember"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:buttonTint="@color/primary"
+                            android:checked="true"
+                            android:minHeight="@dimen/touch_target_min"
+                            android:text="Ghi nhớ đăng nhập"
+                            android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall" />
+
+                        <TextView
+                            android:id="@+id/tvForgotPassword"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:minHeight="@dimen/touch_target_min"
+                            android:paddingStart="@dimen/space_sm"
+                            android:paddingEnd="@dimen/space_xs"
+                            android:text="Quên mật khẩu?"
+                            android:textAppearance="@style/TextAppearance.FamilyCare.LabelLarge"
+                            android:textColor="@color/primary" />
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnLogin"
+                        style="@style/Widget.FamilyCare.Button.Primary.BottomCta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_sm"
+                        android:text="Đăng nhập  →" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="9dp"
+                android:layout_marginTop="@dimen/space_md"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
                 <View
                     android:layout_width="0dp"
-                    android:layout_height="1dp"
+                    android:layout_height="@dimen/divider_height"
                     android:layout_weight="1"
-                    android:background="#D8E9E2" />
+                    android:background="@color/outline_variant" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp"
+                    android:paddingStart="@dimen/space_sm"
+                    android:paddingEnd="@dimen/space_sm"
                     android:text="Hoặc tiếp tục với"
-                    android:textColor="#81958D"
-                    android:textSize="8sp" />
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium" />
 
                 <View
                     android:layout_width="0dp"
-                    android:layout_height="1dp"
+                    android:layout_height="@dimen/divider_height"
                     android:layout_weight="1"
-                    android:background="#D8E9E2" />
+                    android:background="@color/outline_variant" />
             </LinearLayout>
 
             <FrameLayout
                 android:id="@+id/btnGoogle"
                 android:layout_width="match_parent"
-                android:layout_height="34dp"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/bg_google_button"
+                android:layout_height="@dimen/touch_target_min"
+                android:layout_marginTop="@dimen/space_md"
+                android:background="@drawable/bg_btn_outlined"
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground">
@@ -260,26 +253,24 @@
                     android:orientation="horizontal">
 
                     <ImageView
-                        android:layout_width="14dp"
-                        android:layout_height="14dp"
+                        android:layout_width="@dimen/icon_size_md"
+                        android:layout_height="@dimen/icon_size_md"
                         android:contentDescription="Google"
                         android:src="@drawable/ic_google_g" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
+                        android:layout_marginStart="@dimen/space_sm"
                         android:text="Đăng nhập bằng Google"
-                        android:textColor="#263B35"
-                        android:textSize="8sp"
-                        android:textStyle="bold" />
+                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelLarge" />
                 </LinearLayout>
             </FrameLayout>
 
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="@dimen/space_md"
                 android:gravity="center"
                 android:orientation="horizontal">
 
@@ -287,17 +278,19 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Chưa có tài khoản? "
-                    android:textColor="#657C74"
-                    android:textSize="9sp" />
+                    android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall" />
 
                 <TextView
                     android:id="@+id/tvRegister"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:minHeight="@dimen/touch_target_min"
+                    android:paddingStart="@dimen/space_xs"
+                    android:paddingEnd="@dimen/space_xs"
                     android:text="Đăng ký ngay"
-                    android:textColor="#007F6B"
-                    android:textSize="9sp"
-                    android:textStyle="bold" />
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelLarge"
+                    android:textColor="@color/primary" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>
