@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 8dp Baseline Grid Spacing -->
+    <dimen name="space_xs">4dp</dimen>
+    <dimen name="space_sm">8dp</dimen>
+    <dimen name="space_md">16dp</dimen>
+    <dimen name="space_lg">24dp</dimen>
+    <dimen name="space_xl">32dp</dimen>
+    <dimen name="space_2xl">48dp</dimen>
+
+    <!-- Screen Margins & Gaps -->
+    <dimen name="screen_margin_horizontal">16dp</dimen>
+    <dimen name="section_gap">24dp</dimen>
+    <dimen name="card_gap">12dp</dimen>
+
+    <!-- Corner Radii -->
+    <dimen name="radius_sm">8dp</dimen>
+    <dimen name="radius_md">16dp</dimen>
+    <dimen name="radius_lg">24dp</dimen>
+    <dimen name="radius_xl">32dp</dimen>
+    <dimen name="radius_pill">999dp</dimen>
+
+    <!-- Component Sizing -->
+    <dimen name="touch_target_min">48dp</dimen>
+    <dimen name="cta_height_primary">56dp</dimen>
+    <dimen name="top_bar_height">64dp</dimen>
+    <dimen name="bottom_nav_height">80dp</dimen>
+    <dimen name="avatar_size_md">48dp</dimen>
+    <dimen name="avatar_size_lg">56dp</dimen>
+
+    <!-- Standardized Tokens -->
+    <dimen name="chip_height">36dp</dimen>
+    <dimen name="stroke_thin">1dp</dimen>
+    <dimen name="stroke_medium">1.5dp</dimen>
+    <dimen name="stroke_thick">2dp</dimen>
+    <dimen name="card_elevation">2dp</dimen>
+    <dimen name="bottom_nav_indicator_width">56dp</dimen>
+    <dimen name="bottom_nav_indicator_height">32dp</dimen>
+    <dimen name="icon_size_sm">16dp</dimen>
+    <dimen name="icon_size_md">20dp</dimen>
+    <dimen name="icon_size_lg">24dp</dimen>
+    <dimen name="badge_dot_size">8dp</dimen>
+    <dimen name="badge_count_size">24dp</dimen>
+    <dimen name="meal_banner_height">176dp</dimen>
+    <dimen name="divider_height">1dp</dimen>
+    <dimen name="headline_large_size">28sp</dimen>
+</resources>
