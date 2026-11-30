@@ -44,7 +44,7 @@
                 <!-- Cân nặng -->
                 <com.google.android.material.card.MaterialCardView
                     style="@style/Widget.FamilyCare.Card.Nested"
-                    android:layout_width="0dp"
+                    android:layout_width="@dimen/space_zero"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="@dimen/space_xs"
                     android:layout_weight="1">
@@ -89,7 +89,7 @@
                 <!-- Chiều cao -->
                 <com.google.android.material.card.MaterialCardView
                     style="@style/Widget.FamilyCare.Card.Nested"
-                    android:layout_width="0dp"
+                    android:layout_width="@dimen/space_zero"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/space_xs"
                     android:layout_marginEnd="@dimen/space_xs"
@@ -134,7 +134,7 @@
                 <!-- BMI -->
                 <com.google.android.material.card.MaterialCardView
                     style="@style/Widget.FamilyCare.Card.Nested"
-                    android:layout_width="0dp"
+                    android:layout_width="@dimen/space_zero"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/space_xs"
                     android:layout_weight="1">
@@ -190,7 +190,7 @@
                             android:src="@drawable/ic_heart_ring" />
                     </FrameLayout>
                     <LinearLayout
-                        android:layout_width="0dp"
+                        android:layout_width="@dimen/space_zero"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/space_sm"
                         android:layout_weight="1"

@@ -72,7 +72,7 @@
                 android:src="@drawable/ic_white_check" />
         </FrameLayout>
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="@dimen/space_zero"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/card_gap"
             android:layout_weight="1"
@@ -83,7 +83,7 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
                 <RelativeLayout
-                    android:layout_width="0dp"
+                    android:layout_width="@dimen/space_zero"
                     android:layout_height="wrap_content"
                     android:layout_weight="1">
                     <TextView
@@ -94,7 +94,7 @@
                         android:text="Uống Vitamin D3 &amp; Men vi sinh"
                         android:textColor="@color/on_surface_variant" />
                     <View
-                        android:layout_width="0dp"
+                        android:layout_width="@dimen/space_zero"
                         android:layout_height="@dimen/stroke_medium"
                         android:layout_alignStart="@id/tvCompletedTaskTitle"
                         android:layout_alignEnd="@id/tvCompletedTaskTitle"
@@ -149,7 +149,7 @@
                     android:src="@drawable/ic_white_clock" />
             </FrameLayout>
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="@dimen/space_zero"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/card_gap"
                 android:layout_weight="1"
@@ -161,7 +161,7 @@
                     android:orientation="horizontal">
                     <TextView
                         style="@style/TextAppearance.FamilyCare.TitleMedium"
-                        android:layout_width="0dp"
+                        android:layout_width="@dimen/space_zero"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="Đo huyết áp trước bữa trưa"
