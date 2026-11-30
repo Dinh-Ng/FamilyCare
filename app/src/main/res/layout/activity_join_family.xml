@@ -128,31 +128,31 @@
             </LinearLayout>
 
             <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.FamilyCare.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_sm">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/familyCodeInput"
+                style="@style/Widget.FamilyCare.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="@dimen/auth_code_input_height"
-                android:textAppearance="@style/TextAppearance.FamilyCare.BodyMedium"
-                android:autofillHints="username"
-                android:gravity="center"
-                android:hint="FAM882"
-                android:inputType="textCapCharacters"
-                android:letterSpacing="0.16"
-                android:maxLength="6"
-                android:paddingStart="@dimen/space_sm"
-                android:paddingEnd="@dimen/space_sm"
-                android:singleLine="true"
-                android:textColor="@color/primary"
-                android:textColorHint="@color/primary"
-                android:textStyle="bold"
-                android:fontFeatureSettings="tnum" />
-        </com.google.android.material.textfield.TextInputLayout>
+                android:layout_marginTop="@dimen/space_sm">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/familyCodeInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/auth_code_input_height"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.BodyMedium"
+                    android:autofillHints="username"
+                    android:gravity="center"
+                    android:hint="FAM882"
+                    android:inputType="textCapCharacters"
+                    android:letterSpacing="0.16"
+                    android:maxLength="6"
+                    android:paddingStart="@dimen/space_sm"
+                    android:paddingEnd="@dimen/space_sm"
+                    android:singleLine="true"
+                    android:textColor="@color/primary"
+                    android:textColorHint="@color/primary"
+                    android:textStyle="bold"
+                    android:fontFeatureSettings="tnum" />
+            </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
 
         <LinearLayout
@@ -263,7 +263,8 @@
             android:layout_height="@dimen/cta_height_primary"
             android:layout_marginTop="@dimen/space_md"
             android:text="Liên kết mã  ➜"
-            android:textStyle="bold"  style="@style/Widget.FamilyCare.Button.Primary" />
+            android:textStyle="bold"
+            style="@style/Widget.FamilyCare.Button.Primary" />
 
         <TextView
             android:layout_width="match_parent"
@@ -279,6 +280,7 @@
             android:id="@+id/createNewFamilyButton"
             android:layout_width="@dimen/divider_height"
             android:layout_height="@dimen/divider_height"
-            android:visibility="gone"  android:textAppearance="@style/TextAppearance.FamilyCare.LabelLarge" />
+            android:visibility="gone"
+            android:textAppearance="@style/TextAppearance.FamilyCare.LabelLarge" />
     </LinearLayout>
 </ScrollView>

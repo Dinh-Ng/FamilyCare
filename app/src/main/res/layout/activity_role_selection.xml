@@ -255,6 +255,7 @@
             android:layout_height="@dimen/cta_height_primary"
             android:layout_marginTop="@dimen/space_md"
             android:text="Tiếp tục với vai trò Bố / Mẹ  ➜"
-            android:textStyle="bold"  style="@style/Widget.FamilyCare.Button.Primary" />
+            android:textStyle="bold"
+            style="@style/Widget.FamilyCare.Button.Primary" />
     </LinearLayout>
 </ScrollView>

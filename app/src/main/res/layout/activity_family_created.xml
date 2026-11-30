@@ -73,7 +73,8 @@
                 android:text="FAM882"
                 android:textColor="@color/secondary"
                 android:textAppearance="@style/TextAppearance.FamilyCare.HeadlineLarge"
-                android:textStyle="bold"  android:fontFeatureSettings="tnum"/>
+                android:textStyle="bold"
+                android:fontFeatureSettings="tnum" />
 
             <TextView
                 android:layout_width="match_parent"
@@ -89,7 +90,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/touch_target_min"
                 android:layout_marginTop="@dimen/space_sm"
-                android:text="▢  Sao chép mã gia đình"  style="@style/Widget.FamilyCare.Button.Tonal" />
+                android:text="▢  Sao chép mã gia đình"
+                style="@style/Widget.FamilyCare.Button.Tonal" />
         </LinearLayout>
 
         <LinearLayout
@@ -126,6 +128,7 @@
             android:layout_height="@dimen/cta_height_primary"
             android:layout_marginTop="@dimen/space_md"
             android:text="Vào Trang chủ Gia đình  ➜"
-            android:textStyle="bold"  style="@style/Widget.FamilyCare.Button.Primary" />
+            android:textStyle="bold"
+            style="@style/Widget.FamilyCare.Button.Primary" />
     </LinearLayout>
 </ScrollView>
