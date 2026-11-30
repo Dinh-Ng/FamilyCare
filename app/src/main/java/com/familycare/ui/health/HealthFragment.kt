@@ -11,7 +11,7 @@ import com.familycare.R
 class HealthFragment : Fragment() {
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
-    ): View = inflater.inflate(R.layout.fragment_placeholder, container, false).also {
-        it.findViewById<TextView>(R.id.tvTitle).text = "Sức khỏe"
+    ): View {
+        return inflater.inflate(R.layout.fragment_health_profile, container, false)
     }
 }
