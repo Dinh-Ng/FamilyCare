@@ -2,7 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F0FBF7"
+    android:background="@color/surface"
     android:fillViewport="true"
     android:scrollbars="none">
 
@@ -10,115 +10,115 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingStart="16dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="16dp">
+        android:paddingStart="@dimen/space_md"
+        android:paddingTop="@dimen/space_sm"
+        android:paddingEnd="@dimen/space_md"
+        android:paddingBottom="@dimen/space_md">
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="34dp"
+            android:layout_height="@dimen/chip_height"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <TextView
                 android:id="@+id/btnRoleBack"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
+                android:layout_width="@dimen/icon_size_xl"
+                android:layout_height="@dimen/icon_size_xl"
                 android:background="@drawable/bg_login_badge"
                 android:gravity="center"
                 android:text="‹"
-                android:textColor="#007F6B"
-                android:textSize="25sp" />
+                android:textColor="@color/primary"
+                android:textAppearance="@style/TextAppearance.FamilyCare.HeadlineMedium" />
 
             <TextView
                 android:layout_width="wrap_content"
-                android:layout_height="26dp"
-                android:layout_marginStart="14dp"
+                android:layout_height="@dimen/icon_size_xl"
+                android:layout_marginStart="@dimen/space_md"
                 android:background="@drawable/bg_login_badge"
                 android:drawableStart="@drawable/ic_verified_badge"
-                android:drawablePadding="5dp"
+                android:drawablePadding="@dimen/space_sm"
                 android:gravity="center"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
+                android:paddingStart="@dimen/card_gap"
+                android:paddingEnd="@dimen/card_gap"
                 android:text="BƯỚC 1/3: CHỌN VAI TRÒ CỦA BẠN"
-                android:textColor="#007F6B"
-                android:textSize="10sp"
+                android:textColor="@color/primary"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
                 android:textStyle="bold" />
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="4dp"
-            android:layout_marginTop="10dp"
+            android:layout_height="@dimen/icon_size_sm"
+            android:layout_marginTop="@dimen/card_gap"
             android:orientation="horizontal">
 
             <View
-                android:layout_width="0dp"
+                android:layout_width="@dimen/zero"
                 android:layout_height="match_parent"
-                android:layout_marginEnd="5dp"
+                android:layout_marginEnd="@dimen/space_sm"
                 android:layout_weight="1"
-                android:background="#006B58" />
+                android:background="@color/primary" />
 
             <View
-                android:layout_width="0dp"
+                android:layout_width="@dimen/zero"
                 android:layout_height="match_parent"
-                android:layout_marginEnd="5dp"
+                android:layout_marginEnd="@dimen/space_sm"
                 android:layout_weight="1"
-                android:background="#D8E9E2" />
+                android:background="@color/surface_container_high" />
 
             <View
-                android:layout_width="0dp"
+                android:layout_width="@dimen/zero"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="#D8E9E2" />
+                android:background="@color/surface_container_high" />
         </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="@dimen/space_md"
             android:text="Vai trò của bạn trong nhà?"
-            android:textColor="#15231F"
-            android:textSize="20sp"
+            android:textColor="@color/on_surface"
+            android:textAppearance="@style/TextAppearance.FamilyCare.HeadlineSmall"
             android:textStyle="bold" />
 
         <LinearLayout
             android:id="@+id/parentRoleCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="@dimen/space_md"
             android:background="@drawable/bg_login_badge"
             android:clickable="true"
             android:focusable="true"
             android:orientation="vertical"
-            android:padding="2dp">
+            android:padding="@dimen/space_xs">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_login_card"
                 android:orientation="vertical"
-                android:padding="14dp">
+                android:padding="@dimen/space_md">
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="38dp"
+                    android:layout_height="@dimen/touch_target_min"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
                     <ImageView
-                        android:layout_width="34dp"
-                        android:layout_height="34dp"
+                        android:layout_width="@dimen/chip_height"
+                        android:layout_height="@dimen/chip_height"
                         android:background="@drawable/bg_login_badge"
-                        android:padding="8dp"
+                        android:padding="@dimen/space_sm"
                         android:src="@drawable/ic_family_care"
                         android:contentDescription="Quản trị viên" />
 
                     <LinearLayout
-                        android:layout_width="0dp"
+                        android:layout_width="@dimen/zero"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
+                        android:layout_marginStart="@dimen/card_gap"
                         android:layout_weight="1"
                         android:orientation="vertical">
 
@@ -126,48 +126,48 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="QUẢN TRỊ VIÊN"
-                            android:textColor="#637A73"
-                            android:textSize="9sp"
+                            android:textColor="@color/on_surface_variant"
+                            android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
                             android:textStyle="bold" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Bố / Mẹ"
-                            android:textColor="#15231F"
-                            android:textSize="14sp"
+                            android:textColor="@color/on_surface"
+                            android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
                             android:textStyle="bold" />
                     </LinearLayout>
 
                     <TextView
                         android:id="@+id/parentRoleCheck"
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
+                        android:layout_width="@dimen/icon_size_md"
+                        android:layout_height="@dimen/icon_size_md"
                         android:background="@drawable/bg_logo_circle"
-                        android:backgroundTint="#006B58"
+                        android:backgroundTint="@color/primary"
                         android:gravity="center"
                         android:text="✓"
-                        android:textColor="#FFFFFF"
-                        android:textSize="14sp"
+                        android:textColor="@color/on_primary"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
                         android:textStyle="bold" />
                 </LinearLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="7dp"
+                    android:layout_marginTop="@dimen/space_sm"
                     android:text="Chủ động chăm sóc, giám sát và quản lý sức khỏe tổng thể của các thành viên."
-                    android:textColor="#536A62"
-                    android:textSize="11sp" />
+                    android:textColor="@color/on_surface_variant"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:lineSpacingExtra="2dp"
+                    android:layout_marginTop="@dimen/space_sm"
+                    android:lineSpacingExtra="@dimen/space_xs"
                     android:text="✓  Tạo nhóm gia đình và nhận mã mời Family Code&#10;✓  Quản lý hồ sơ bệnh án, lịch uống thuốc của cả nhà&#10;✓  Phân bổ thực đơn dinh dưỡng và mời thành viên"
-                    android:textColor="#354B44"
-                    android:textSize="10sp" />
+                    android:textColor="@color/on_surface_variant"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall" />
             </LinearLayout>
         </LinearLayout>
 
@@ -175,31 +175,31 @@
             android:id="@+id/memberRoleCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="@dimen/card_gap"
             android:background="@drawable/bg_login_card"
             android:clickable="true"
             android:focusable="true"
             android:orientation="vertical"
-            android:padding="14dp">
+            android:padding="@dimen/space_md">
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="38dp"
+                android:layout_height="@dimen/touch_target_min"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
                 <ImageView
-                    android:layout_width="34dp"
-                    android:layout_height="34dp"
+                    android:layout_width="@dimen/chip_height"
+                    android:layout_height="@dimen/chip_height"
                     android:background="@drawable/bg_input"
-                    android:padding="8dp"
+                    android:padding="@dimen/space_sm"
                     android:src="@drawable/ic_health_nav"
                     android:contentDescription="Thành viên" />
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="@dimen/zero"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
+                    android:layout_marginStart="@dimen/card_gap"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -207,60 +207,55 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="THÀNH VIÊN"
-                        android:textColor="#637A73"
-                        android:textSize="9sp"
+                        android:textColor="@color/on_surface_variant"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
                         android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Ông / Bà"
-                        android:textColor="#15231F"
-                        android:textSize="14sp"
+                        android:textColor="@color/on_surface"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
                         android:textStyle="bold" />
                 </LinearLayout>
 
                 <TextView
                     android:id="@+id/memberRoleCheck"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="@dimen/icon_size_md"
+                    android:layout_height="@dimen/icon_size_md"
                     android:background="@drawable/bg_logo_circle"
                     android:gravity="center"
                     android:text="○"
-                    android:textColor="#A4B7B0"
-                    android:textSize="21sp" />
+                    android:textColor="@color/outline_variant"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.HeadlineSmall" />
             </LinearLayout>
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="7dp"
+                android:layout_marginTop="@dimen/space_sm"
                 android:text="Dành cho ông bà hoặc người nhận chăm sóc trong gia đình:"
-                android:textColor="#536A62"
-                android:textSize="11sp" />
+                android:textColor="@color/on_surface_variant"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:lineSpacingExtra="2dp"
+                android:layout_marginTop="@dimen/space_sm"
+                android:lineSpacingExtra="@dimen/space_xs"
                 android:text="◉  Nhận thông báo nhắc nhở uống thuốc&#10;◉  Xem thực đơn dinh dưỡng phù hợp với tình trạng sức khỏe&#10;◉  Dễ dàng gửi phản hồi, yêu cầu hỗ trợ đến con cháu chỉ với 1 chạm"
-                android:textColor="#536A62"
-                android:textSize="10sp" />
+                android:textColor="@color/on_surface_variant"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall" />
         </LinearLayout>
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/continueRoleButton"
             android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/bg_primary_button"
-            android:backgroundTint="#006B58"
-            android:minHeight="0dp"
+            android:layout_height="@dimen/cta_height_primary"
+            android:layout_marginTop="@dimen/space_md"
             android:text="Tiếp tục với vai trò Bố / Mẹ  ➜"
-            android:textAllCaps="false"
-            android:textColor="#FFFFFF"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            style="@style/Widget.FamilyCare.Button.Primary" />
     </LinearLayout>
 </ScrollView>
