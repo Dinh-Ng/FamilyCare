@@ -13,7 +13,7 @@ class JoinFamilyActivity : AppCompatActivity() {
         setContentView(R.layout.activity_join_family)
         findViewById<View>(R.id.btnJoinBack).setOnClickListener { finish() }
         findViewById<Button>(R.id.joinFamilyButton).setOnClickListener {
-            startActivity(Intent(this, CreateFamilyActivity::class.java))
+            startActivity(Intent(this, MemberWelcomeActivity::class.java))
         }
     }
 }

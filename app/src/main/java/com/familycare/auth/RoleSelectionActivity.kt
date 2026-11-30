@@ -12,6 +12,7 @@ import com.familycare.R
 
 class RoleSelectionActivity : AppCompatActivity() {
     private enum class Role { PARENT, MEMBER }
+
     private var selectedRole = Role.PARENT
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -68,7 +69,12 @@ class RoleSelectionActivity : AppCompatActivity() {
             renderSelection()
         }
         continueButton.setOnClickListener {
-            startActivity(Intent(this, JoinFamilyActivity::class.java))
+            val destination = if (selectedRole == Role.PARENT) {
+                CreateFamilyActivity::class.java
+            } else {
+                JoinFamilyActivity::class.java
+            }
+            startActivity(Intent(this, destination))
         }
 
         renderSelection()
