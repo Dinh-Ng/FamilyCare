@@ -39,6 +39,7 @@
     <dimen name="icon_size_sm">16dp</dimen>
     <dimen name="icon_size_md">20dp</dimen>
     <dimen name="icon_size_lg">24dp</dimen>
+    <dimen name="icon_size_notification">32dp</dimen>
     <dimen name="badge_dot_size">8dp</dimen>
     <dimen name="badge_count_size">24dp</dimen>
     <dimen name="meal_banner_height">176dp</dimen>
