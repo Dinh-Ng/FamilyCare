@@ -175,7 +175,7 @@
 
                         <CheckBox
                             android:id="@+id/cbRemember"
-                            android:layout_width="0dp"
+                            android:layout_width="@dimen/zero"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:buttonTint="@color/primary"
@@ -215,7 +215,7 @@
                 android:orientation="horizontal">
 
                 <View
-                    android:layout_width="0dp"
+                    android:layout_width="@dimen/zero"
                     android:layout_height="@dimen/divider_height"
                     android:layout_weight="1"
                     android:background="@color/outline_variant" />
@@ -229,7 +229,7 @@
                     android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium" />
 
                 <View
-                    android:layout_width="0dp"
+                    android:layout_width="@dimen/zero"
                     android:layout_height="@dimen/divider_height"
                     android:layout_weight="1"
                     android:background="@color/outline_variant" />
