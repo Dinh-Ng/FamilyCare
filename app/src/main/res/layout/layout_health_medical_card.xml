@@ -9,7 +9,7 @@
         android:id="@+id/layoutAlertsHeader"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="20dp">
+        android:layout_marginTop="@dimen/section_gap">
 
         <TextView
             android:id="@+id/tvAlertsTitle"
@@ -17,12 +17,11 @@
             android:layout_height="wrap_content"
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
+            android:textAppearance="@style/TextAppearance.FamilyCare.HeadlineSmall"
+            android:textColor="@color/on_surface"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Cảnh báo &amp; Tiền sử Y tế"
-            android:textColor="#0F2C23"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+            android:text="Cảnh báo &amp; Tiền sử Y tế" />
 
         <TextView
             android:id="@+id/tvAlertsEdit"
@@ -31,54 +30,54 @@
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
             android:background="?attr/selectableItemBackground"
+            android:textAppearance="@style/TextAppearance.FamilyCare.TitleSmall"
+            android:textColor="@color/primary"
             android:ellipsize="end"
             android:maxLines="1"
-            android:padding="4dp"
-            android:text="Chỉnh sửa"
-            android:textColor="#0F5C4C"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            android:padding="@dimen/space_xs"
+            android:text="Chỉnh sửa" />
     </RelativeLayout>
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardMedicalHistory"
+        style="@style/Widget.FamilyCare.Card.Level1"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        app:cardBackgroundColor="#F2FAF7"
-        app:cardCornerRadius="16dp"
-        app:cardElevation="1dp"
-        app:strokeColor="#D1FAE5"
-        app:strokeWidth="1dp">
+        android:layout_marginTop="@dimen/space_sm"
+        app:cardBackgroundColor="@color/surface_container_lowest"
+        app:cardCornerRadius="@dimen/radius_lg"
+        app:cardElevation="@dimen/card_elevation"
+        app:strokeColor="@color/outline_variant"
+        app:strokeWidth="@dimen/stroke_thin">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="14dp">
+            android:padding="@dimen/space_md">
 
             <com.google.android.material.card.MaterialCardView
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                app:cardBackgroundColor="#D1FAE5"
-                app:cardCornerRadius="18dp"
+                android:layout_width="@dimen/chip_height"
+                android:layout_height="@dimen/chip_height"
+                app:cardBackgroundColor="@color/secondary_container"
+                app:cardCornerRadius="@dimen/radius_md"
                 app:cardElevation="0dp"
                 app:strokeWidth="0dp">
 
                 <ImageView
                     android:id="@+id/ivAlertStatusIcon"
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
+                    android:layout_width="@dimen/icon_size_lg"
+                    android:layout_height="@dimen/icon_size_lg"
                     android:layout_gravity="center"
                     android:contentDescription="Status Icon"
                     android:src="@drawable/ic_verified_shield"
-                    app:tint="#10B981" />
+                    app:tint="@color/secondary" />
             </com.google.android.material.card.MaterialCardView>
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="@dimen/card_gap"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -87,64 +86,62 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.TitleLarge"
+                    android:textColor="@color/on_surface"
                     android:ellipsize="end"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:text="Dị ứng thực phẩm / Thuốc"
-                    android:textColor="#0F2C23"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
+                    android:text="Dị ứng thực phẩm / Thuốc" />
 
                 <TextView
                     android:id="@+id/tvAllergyStatusBadge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
+                    android:layout_marginStart="@dimen/space_sm"
                     android:background="@drawable/bg_pill_mint_light"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                    android:textColor="@color/primary"
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:paddingHorizontal="10dp"
-                    android:paddingVertical="4dp"
-                    android:text="An toàn"
-                    android:textColor="#0F5C4C"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:paddingVertical="@dimen/space_xs"
+                    android:text="An toàn" />
             </LinearLayout>
 
             <!-- Allergy Subtext Row -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="@dimen/space_xs"
                 android:orientation="horizontal">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
+                    android:textColor="@color/on_surface"
+                    android:textStyle="bold"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Bé Bo: "
-                    android:textColor="#374151"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
+                    android:text="Bé Bo: " />
 
                 <TextView
                     android:id="@+id/tvAllergyDetail"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
+                    android:textColor="@color/on_surface_variant"
                     android:ellipsize="end"
                     android:maxLines="2"
-                    android:text="Chưa ghi nhận dị ứng thuốc hoặc thức ăn."
-                    android:textColor="#4B5563"
-                    android:textSize="13sp" />
+                    android:text="Chưa ghi nhận dị ứng thuốc hoặc thức ăn." />
             </LinearLayout>
 
             <!-- Divider -->
             <View
                 android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginVertical="12dp"
-                android:background="#E5E7EB" />
+                android:layout_height="@dimen/divider_height"
+                android:layout_marginVertical="@dimen/card_gap"
+                android:background="@color/outline_variant" />
 
             <!-- Family History Row with ConstraintLayout -->
             <androidx.constraintlayout.widget.ConstraintLayout
@@ -153,34 +150,34 @@
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardInfoIcon"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    app:cardBackgroundColor="#FEE2E2"
-                    app:cardCornerRadius="18dp"
+                    android:layout_width="@dimen/chip_height"
+                    android:layout_height="@dimen/chip_height"
+                    app:cardBackgroundColor="@color/tertiary_fixed"
+                    app:cardCornerRadius="@dimen/radius_md"
                     app:cardElevation="0dp"
                     app:strokeWidth="0dp"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent">
 
                     <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
+                        android:layout_width="@dimen/icon_size_md"
+                        android:layout_height="@dimen/icon_size_md"
                         android:layout_gravity="center"
                         android:contentDescription="Info"
                         android:src="@drawable/ic_info_circle"
-                        app:tint="#B0462C" />
+                        app:tint="@color/tertiary" />
                 </com.google.android.material.card.MaterialCardView>
 
                 <TextView
                     android:id="@+id/tvFamilyHistoryDetail"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
+                    android:layout_marginStart="@dimen/card_gap"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
+                    android:textColor="@color/on_surface_variant"
                     android:ellipsize="end"
                     android:maxLines="3"
                     android:text="Gia đình: Mẹ Lan dị ứng tôm, cua biển; Ông Hùng tăng huyết áp."
-                    android:textColor="#4B5563"
-                    android:textSize="14sp"
                     app:layout_constraintBottom_toBottomOf="@+id/cardInfoIcon"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toEndOf="@+id/cardInfoIcon"
