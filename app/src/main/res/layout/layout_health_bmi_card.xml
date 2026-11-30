@@ -2,19 +2,20 @@
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/cardBmi"
+    style="@style/Widget.FamilyCare.Card.Level1"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="16dp"
-    app:cardBackgroundColor="#FFFFFF"
-    app:cardCornerRadius="16dp"
-    app:cardElevation="1dp"
+    android:layout_marginTop="@dimen/screen_margin_horizontal"
+    app:cardBackgroundColor="@color/surface_container_lowest"
+    app:cardCornerRadius="@dimen/radius_lg"
+    app:cardElevation="@dimen/card_elevation"
     app:strokeWidth="0dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="@dimen/space_md">
 
         <RelativeLayout
             android:layout_width="match_parent"
@@ -29,52 +30,51 @@
                 android:orientation="horizontal">
 
                 <FrameLayout
-                    android:layout_width="36dp"
-                    android:layout_height="36dp">
+                    android:layout_width="@dimen/icon_container_sm"
+                    android:layout_height="@dimen/icon_container_sm">
 
                     <View
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
+                        android:layout_width="@dimen/icon_container_sm"
+                        android:layout_height="@dimen/icon_container_sm"
                         android:background="@drawable/bg_circle_icon_teal" />
 
                     <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
+                        android:layout_width="@dimen/icon_size_md"
+                        android:layout_height="@dimen/icon_size_md"
                         android:layout_gravity="center"
                         android:contentDescription="BMI Person"
                         android:src="@drawable/ic_person"
-                        app:tint="#0F5C4C" />
+                        app:tint="@color/primary" />
                 </FrameLayout>
 
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
+                    android:layout_marginStart="@dimen/card_gap"
                     android:orientation="vertical">
 
                     <TextView
                         android:id="@+id/tvBmiTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.TitleLarge"
+                        android:textColor="@color/on_surface"
                         android:ellipsize="end"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:text="Thước đo BMI Người lớn"
-                        android:textColor="#0F2C23"
-                        android:textSize="19sp"
-                        android:textStyle="bold" />
+                        android:text="Thước đo BMI Người lớn" />
 
                     <TextView
                         android:id="@+id/tvBmiSubtitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
+                        android:textColor="@color/on_surface_variant"
                         android:ellipsize="end"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:text="Bố Nam (1m74 - 69.5kg)"
-                        android:textColor="#6B7280"
-                        android:textSize="14sp" />
+                        android:text="Bố Nam (1m74 - 69.5kg)" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -90,30 +90,29 @@
                     android:id="@+id/tvBmiValue"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.HeadlineMedium"
+                    android:fontFeatureSettings="tnum"
+                    android:textColor="@color/primary"
                     android:includeFontPadding="false"
-                    android:text="22.9"
-                    android:textColor="#0F5C4C"
-                    android:textSize="30sp"
-                    android:textStyle="bold" />
+                    android:text="22.9" />
 
                 <TextView
                     android:id="@+id/tvBmiStatus"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.TitleSmall"
+                    android:textColor="@color/primary"
                     android:ellipsize="end"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:text="Cân đối (Lý tưởng)"
-                    android:textColor="#0F5C4C"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:text="Cân đối (Lý tưởng)" />
             </LinearLayout>
         </RelativeLayout>
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp">
+            android:layout_marginTop="@dimen/space_md">
 
             <LinearLayout
                 android:id="@+id/layoutBmiPointer"
@@ -127,27 +126,27 @@
                 app:layout_constraintTop_toTopOf="parent">
 
                 <ImageView
-                    android:layout_width="30dp"
-                    android:layout_height="20dp"
+                    android:layout_width="@dimen/pointer_width"
+                    android:layout_height="@dimen/pointer_height"
                     android:contentDescription="Pointer"
                     android:src="@drawable/ic_triangle_down"
-                    app:tint="#0F5C4C" />
+                    app:tint="@color/primary" />
 
                 <TextView
                     android:id="@+id/tvBmiPointerValue"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="22.9"
-                    android:textColor="#0F5C4C"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                    android:fontFeatureSettings="tnum"
+                    android:textColor="@color/primary"
+                    android:text="22.9" />
             </LinearLayout>
 
             <View
                 android:id="@+id/viewBmiBar"
                 android:layout_width="match_parent"
-                android:layout_height="10dp"
-                android:layout_marginTop="4dp"
+                android:layout_height="@dimen/bmi_bar_height"
+                android:layout_marginTop="@dimen/space_xs"
                 android:background="@drawable/bg_bmi_bar"
                 app:layout_constraintTop_toBottomOf="@+id/layoutBmiPointer" />
         </androidx.constraintlayout.widget.ConstraintLayout>
@@ -163,46 +162,50 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                android:fontFeatureSettings="tnum"
+                android:textColor="@color/on_surface_variant"
                 android:ellipsize="end"
                 android:gravity="center"
                 android:maxLines="1"
-                android:text="&lt;18.5 (Gầy)"
-                android:textColor="#9CA3AF"
-                android:textSize="12sp" />
+                android:text="&lt;18.5 (Gầy)" />
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                android:fontFeatureSettings="tnum"
+                android:textColor="@color/primary"
+                android:textStyle="bold"
                 android:ellipsize="end"
                 android:gravity="center"
                 android:maxLines="1"
-                android:text="18.5 - 24.9 (Chuẩn)"
-                android:textColor="#0F5C4C"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:text="18.5 - 24.9 (Chuẩn)" />
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                android:fontFeatureSettings="tnum"
+                android:textColor="@color/on_surface_variant"
                 android:ellipsize="end"
                 android:gravity="center"
                 android:maxLines="1"
-                android:text="25 - 29.9"
-                android:textColor="#9CA3AF"
-                android:textSize="12sp" />
+                android:text="25 - 29.9" />
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                android:fontFeatureSettings="tnum"
+                android:textColor="@color/on_surface_variant"
                 android:ellipsize="end"
                 android:gravity="center"
                 android:maxLines="1"
-                android:text="&gt;30"
-                android:textColor="#9CA3AF"
-                android:textSize="12sp" />
+                android:text="&gt;30" />
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
