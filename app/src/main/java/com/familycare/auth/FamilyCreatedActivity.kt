@@ -26,6 +26,7 @@ class FamilyCreatedActivity : AppCompatActivity() {
         }
         findViewById<Button>(R.id.goHomeButton).setOnClickListener {
             startActivity(Intent(this, HomeActivity::class.java).apply {
+                putExtra(HomeActivity.EXTRA_USER_ROLE, HomeActivity.ROLE_PARENT)
                 addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             })
             finish()

@@ -69,6 +69,16 @@ class RoleSelectionActivity : AppCompatActivity() {
             renderSelection()
         }
         continueButton.setOnClickListener {
+            val roleValue = if (selectedRole == Role.PARENT) {
+                com.familycare.HomeActivity.ROLE_PARENT
+            } else {
+                com.familycare.HomeActivity.ROLE_MEMBER
+            }
+            getSharedPreferences(com.familycare.HomeActivity.PREFS_NAME, MODE_PRIVATE)
+                .edit()
+                .putString(com.familycare.HomeActivity.KEY_USER_ROLE, roleValue)
+                .apply()
+
             val destination = if (selectedRole == Role.PARENT) {
                 CreateFamilyActivity::class.java
             } else {
