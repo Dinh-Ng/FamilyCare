@@ -1,0 +1,455 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <!-- Item 1: Canh bầu nấu tôm thịt băm -->
+    <com.google.android.material.card.MaterialCardView
+        style="@style/Widget.FamilyCare.Card.Level1.Flush"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/card_gap"
+        app:cardBackgroundColor="@color/surface_container_lowest"
+        app:cardCornerRadius="@dimen/radius_lg"
+        app:cardElevation="@dimen/card_elevation"
+        app:strokeWidth="0dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:padding="@dimen/space_md">
+
+            <!-- Dish Icon Container -->
+            <FrameLayout
+                android:layout_width="@dimen/avatar_size_md"
+                android:layout_height="@dimen/avatar_size_md"
+                android:layout_marginEnd="@dimen/card_gap">
+
+                <View
+                    android:layout_width="@dimen/avatar_size_md"
+                    android:layout_height="@dimen/avatar_size_md"
+                    android:background="@drawable/bg_circle_icon_teal" />
+
+                <ImageView
+                    android:layout_width="@dimen/icon_size_lg"
+                    android:layout_height="@dimen/icon_size_lg"
+                    android:layout_gravity="center"
+                    android:contentDescription="Canh bầu"
+                    android:src="@drawable/ic_spoon_fork"
+                    app:tint="@color/primary" />
+            </FrameLayout>
+
+            <!-- Dish Details -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <RelativeLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentStart="true"
+                        android:layout_toStartOf="@+id/tvKcal1"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.TitleMedium"
+                        android:textColor="@color/on_surface"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="Canh bầu nấu tôm thịt băm" />
+
+                    <TextView
+                        android:id="@+id/tvKcal1"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentEnd="true"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.TitleSmall"
+                        android:textColor="@color/primary"
+                        android:fontFeatureSettings="tnum"
+                        android:text="165 kcal" />
+                </RelativeLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
+                    android:textColor="@color/on_surface_variant"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Giàu vitamin &amp; khoáng chất, thanh nhiệt, gi..." />
+
+                <!-- Nutrition Tags -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_xs"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/space_xs"
+                        android:background="@drawable/bg_tab_container"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                        android:textColor="@color/on_surface_variant"
+                        android:paddingHorizontal="@dimen/space_sm"
+                        android:paddingVertical="3dp"
+                        android:text="Vitamin A, C" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_tab_container"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                        android:textColor="@color/on_surface_variant"
+                        android:paddingHorizontal="@dimen/space_sm"
+                        android:paddingVertical="3dp"
+                        android:text="Canxi" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Item 2: Thịt heo kho trứng cút mềm -->
+    <com.google.android.material.card.MaterialCardView
+        style="@style/Widget.FamilyCare.Card.Level1.Flush"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/card_gap"
+        app:cardBackgroundColor="@color/surface_container_lowest"
+        app:cardCornerRadius="@dimen/radius_lg"
+        app:cardElevation="@dimen/card_elevation"
+        app:strokeWidth="0dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:padding="@dimen/space_md">
+
+            <!-- Dish Icon Container -->
+            <FrameLayout
+                android:layout_width="@dimen/avatar_size_md"
+                android:layout_height="@dimen/avatar_size_md"
+                android:layout_marginEnd="@dimen/card_gap">
+
+                <View
+                    android:layout_width="@dimen/avatar_size_md"
+                    android:layout_height="@dimen/avatar_size_md"
+                    android:background="@drawable/bg_circle_icon_teal" />
+
+                <ImageView
+                    android:layout_width="@dimen/icon_size_lg"
+                    android:layout_height="@dimen/icon_size_lg"
+                    android:layout_gravity="center"
+                    android:contentDescription="Thịt kho"
+                    android:src="@drawable/ic_spoon_fork"
+                    app:tint="@color/primary" />
+            </FrameLayout>
+
+            <!-- Dish Details -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <RelativeLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentStart="true"
+                        android:layout_toStartOf="@+id/tvKcal2"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.TitleMedium"
+                        android:textColor="@color/on_surface"
+                        android:ellipsize="end"
+                        android:maxLines="2"
+                        android:text="Thịt heo kho trứng cút\nmềm" />
+
+                    <TextView
+                        android:id="@+id/tvKcal2"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentEnd="true"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.TitleSmall"
+                        android:textColor="@color/primary"
+                        android:fontFeatureSettings="tnum"
+                        android:text="280 kcal" />
+                </RelativeLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
+                    android:textColor="@color/on_surface_variant"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Giàu đạm &amp; sắt, công thức giảm mặn cho..." />
+
+                <!-- Nutrition Tags -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_xs"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/space_xs"
+                        android:background="@drawable/bg_pill_mint_light"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                        android:textColor="@color/primary"
+                        android:paddingHorizontal="@dimen/space_sm"
+                        android:paddingVertical="3dp"
+                        android:text="Đạm cao" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_tab_container"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                        android:textColor="@color/on_surface_variant"
+                        android:paddingHorizontal="@dimen/space_sm"
+                        android:paddingVertical="3dp"
+                        android:text="Ít Natri" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Item 3: Rau củ luộc chấm kho quẹt nhẹ -->
+    <com.google.android.material.card.MaterialCardView
+        style="@style/Widget.FamilyCare.Card.Level1.Flush"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/card_gap"
+        app:cardBackgroundColor="@color/surface_container_lowest"
+        app:cardCornerRadius="@dimen/radius_lg"
+        app:cardElevation="@dimen/card_elevation"
+        app:strokeWidth="0dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:padding="@dimen/space_md">
+
+            <!-- Dish Icon Container -->
+            <FrameLayout
+                android:layout_width="@dimen/avatar_size_md"
+                android:layout_height="@dimen/avatar_size_md"
+                android:layout_marginEnd="@dimen/card_gap">
+
+                <View
+                    android:layout_width="@dimen/avatar_size_md"
+                    android:layout_height="@dimen/avatar_size_md"
+                    android:background="@drawable/bg_circle_icon_teal" />
+
+                <ImageView
+                    android:layout_width="@dimen/icon_size_lg"
+                    android:layout_height="@dimen/icon_size_lg"
+                    android:layout_gravity="center"
+                    android:contentDescription="Rau củ"
+                    android:src="@drawable/ic_spoon_fork"
+                    app:tint="@color/primary" />
+            </FrameLayout>
+
+            <!-- Dish Details -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <RelativeLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentStart="true"
+                        android:layout_toStartOf="@+id/tvKcal3"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.TitleMedium"
+                        android:textColor="@color/on_surface"
+                        android:ellipsize="end"
+                        android:maxLines="2"
+                        android:text="Rau củ luộc chấm kho quẹt\nnhẹ" />
+
+                    <TextView
+                        android:id="@+id/tvKcal3"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentEnd="true"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.TitleSmall"
+                        android:textColor="@color/primary"
+                        android:fontFeatureSettings="tnum"
+                        android:text="95 kcal" />
+                </RelativeLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
+                    android:textColor="@color/on_surface_variant"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Chất xơ cao, hỗ trợ hệ tiêu hóa &amp; thanh lọc ..." />
+
+                <!-- Nutrition Tags -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_xs"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/space_xs"
+                        android:background="@drawable/bg_tab_container"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                        android:textColor="@color/on_surface_variant"
+                        android:paddingHorizontal="@dimen/space_sm"
+                        android:paddingVertical="3dp"
+                        android:text="Chất xơ" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_tab_container"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                        android:textColor="@color/on_surface_variant"
+                        android:paddingHorizontal="@dimen/space_sm"
+                        android:paddingVertical="3dp"
+                        android:text="Kali" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Item 4: Cơm gạo lứt huyết rồng -->
+    <com.google.android.material.card.MaterialCardView
+        style="@style/Widget.FamilyCare.Card.Level1.Flush"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/card_gap"
+        app:cardBackgroundColor="@color/surface_container_lowest"
+        app:cardCornerRadius="@dimen/radius_lg"
+        app:cardElevation="@dimen/card_elevation"
+        app:strokeWidth="0dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:padding="@dimen/space_md">
+
+            <!-- Dish Icon Container -->
+            <FrameLayout
+                android:layout_width="@dimen/avatar_size_md"
+                android:layout_height="@dimen/avatar_size_md"
+                android:layout_marginEnd="@dimen/card_gap">
+
+                <View
+                    android:layout_width="@dimen/avatar_size_md"
+                    android:layout_height="@dimen/avatar_size_md"
+                    android:background="@drawable/bg_circle_icon_teal" />
+
+                <ImageView
+                    android:layout_width="@dimen/icon_size_lg"
+                    android:layout_height="@dimen/icon_size_lg"
+                    android:layout_gravity="center"
+                    android:contentDescription="Cơm gạo lứt"
+                    android:src="@drawable/ic_spoon_fork"
+                    app:tint="@color/primary" />
+            </FrameLayout>
+
+            <!-- Dish Details -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <RelativeLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentStart="true"
+                        android:layout_toStartOf="@+id/tvKcal4"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.TitleMedium"
+                        android:textColor="@color/on_surface"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="Cơm gạo lứt huyết rồng" />
+
+                    <TextView
+                        android:id="@+id/tvKcal4"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentEnd="true"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.TitleSmall"
+                        android:textColor="@color/primary"
+                        android:fontFeatureSettings="tnum"
+                        android:text="180 kcal" />
+                </RelativeLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
+                    android:textColor="@color/on_surface_variant"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Tinh bột chuyển hóa chậm, chỉ số đường..." />
+
+                <!-- Nutrition Tags -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_xs"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/space_xs"
+                        android:background="@drawable/bg_tab_container"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                        android:textColor="@color/on_surface_variant"
+                        android:paddingHorizontal="@dimen/space_sm"
+                        android:paddingVertical="3dp"
+                        android:text="Carb phức hợp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_tab_container"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                        android:textColor="@color/on_surface_variant"
+                        android:paddingHorizontal="@dimen/space_sm"
+                        android:paddingVertical="3dp"
+                        android:text="Vitamin B" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+</LinearLayout>

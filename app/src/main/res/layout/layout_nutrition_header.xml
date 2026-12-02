@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <!-- Header Title & Subtitle -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvNutritionTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.FamilyCare.HeadlineMedium"
+            android:textColor="@color/on_surface"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="Thực Đơn Dinh Dưỡng" />
+
+        <TextView
+            android:id="@+id/tvNutritionSubtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
+            android:textColor="@color/on_surface_variant"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="Gợi ý món ăn &amp; cân bằng dinh dưỡng gia đình" />
+    </LinearLayout>
+
+    <!-- Meal Tabs Selector (Sáng / Trưa / Tối / Phụ) -->
+    <LinearLayout
+        android:id="@+id/layoutMealTabs"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/section_gap"
+        android:background="@drawable/bg_tab_container"
+        android:orientation="horizontal"
+        android:padding="@dimen/space_xs"
+        android:weightSum="4">
+
+        <!-- Tab Sáng -->
+        <TextView
+            android:id="@+id/tabSang"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+            android:textColor="@color/on_surface_variant"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingVertical="@dimen/space_sm"
+            android:text="Sáng" />
+
+        <!-- Tab Trưa (Selected) -->
+        <LinearLayout
+            android:id="@+id/tabTrua"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/bg_pill_mint_light"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingVertical="@dimen/space_sm">
+
+            <View
+                android:layout_width="@dimen/badge_dot_size"
+                android:layout_height="@dimen/badge_dot_size"
+                android:layout_marginEnd="@dimen/space_xs"
+                android:background="@drawable/bg_dot_teal" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                android:textColor="@color/primary"
+                android:textStyle="bold"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Trưa" />
+        </LinearLayout>
+
+        <!-- Tab Tối -->
+        <TextView
+            android:id="@+id/tabToi"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+            android:textColor="@color/on_surface_variant"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingVertical="@dimen/space_sm"
+            android:text="Tối" />
+
+        <!-- Tab Phụ -->
+        <TextView
+            android:id="@+id/tabPhu"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+            android:textColor="@color/on_surface_variant"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingVertical="@dimen/space_sm"
+            android:text="Phụ" />
+    </LinearLayout>
+</LinearLayout>
