@@ -4,22 +4,22 @@
     android:id="@+id/layoutHeader"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="#F4FAF8"
-    android:paddingHorizontal="16dp"
-    android:paddingTop="12dp"
-    android:paddingBottom="8dp">
+    android:background="@color/surface"
+    android:paddingHorizontal="@dimen/screen_margin_horizontal"
+    android:paddingTop="@dimen/card_gap"
+    android:paddingBottom="@dimen/space_sm">
 
     <ImageView
         android:id="@+id/btnBack"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
+        android:layout_width="@dimen/space_xl"
+        android:layout_height="@dimen/space_xl"
         android:layout_alignParentStart="true"
         android:layout_centerVertical="true"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="Back"
-        android:padding="4dp"
+        android:padding="@dimen/space_xs"
         android:src="@drawable/ic_arrow_back"
-        app:tint="#0F2C23" />
+        app:tint="@color/on_surface" />
 
     <LinearLayout
         android:layout_width="wrap_content"
@@ -32,24 +32,23 @@
             android:id="@+id/tvHeaderTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.FamilyCare.HeadlineMedium"
+            android:textColor="@color/on_surface"
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:text="Hồ Sơ Sức Khỏe"
-            android:textColor="#0F2C23"
-            android:textSize="23sp"
-            android:textStyle="bold" />
+            android:text="Hồ Sơ Sức Khỏe" />
 
         <TextView
             android:id="@+id/tvHeaderSubtitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
+            android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
+            android:textColor="@color/on_surface_variant"
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:text="Theo dõi thể chất &amp; y tế gia đình"
-            android:textColor="#5A716A"
-            android:textSize="14sp" />
+            android:text="Theo dõi thể chất &amp; y tế gia đình" />
     </LinearLayout>
 </RelativeLayout>

@@ -48,6 +48,7 @@
     <dimen name="divider_height">1dp</dimen>
     <dimen name="headline_large_size">28sp</dimen>
 
+
     <!-- Schedule Screen Dimensions -->
     <dimen name="schedule_week_item_height">72dp</dimen>
     <dimen name="schedule_progress_container_size">96dp</dimen>
@@ -73,4 +74,10 @@
     <dimen name="text_size_16sp">16sp</dimen>
     <dimen name="text_size_14sp">14sp</dimen>
     <dimen name="space_14dp">14dp</dimen>
+
+
+    <dimen name="icon_size_xl">32dp</dimen>
+    <dimen name="auth_code_input_height">64dp</dimen>
+    <dimen name="auth_hero_icon_size">96dp</dimen>
 </resources>
+

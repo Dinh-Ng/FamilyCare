@@ -2,80 +2,79 @@
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/cardWhoGrowth"
+    style="@style/Widget.FamilyCare.Card.Level1"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="16dp"
-    app:cardBackgroundColor="#FFFFFF"
-    app:cardCornerRadius="16dp"
-    app:cardElevation="1dp"
+    android:layout_marginTop="@dimen/screen_margin_horizontal"
+    app:cardBackgroundColor="@color/surface_container_lowest"
+    app:cardCornerRadius="@dimen/radius_lg"
+    app:cardElevation="@dimen/card_elevation"
     app:strokeWidth="0dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="@dimen/space_md">
 
         <TextView
             android:id="@+id/tvWhoTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.FamilyCare.TitleLarge"
+            android:textColor="@color/on_surface"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Biểu đồ Tăng trưởng WHO"
-            android:textColor="#0F2C23"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+            android:text="Biểu đồ Tăng trưởng WHO" />
 
         <TextView
             android:id="@+id/tvWhoSubtitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
+            android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
+            android:textColor="@color/on_surface_variant"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Trẻ em 0 - 5 tuổi (Bé trai) • Cập nhật tự động"
-            android:textColor="#6B7280"
-            android:textSize="14sp" />
+            android:text="Trẻ em 0 - 5 tuổi (Bé trai) • Cập nhật tự động" />
 
         <LinearLayout
             android:id="@+id/layoutWhoStatus"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="@dimen/space_sm"
             android:background="@drawable/bg_pill_mint_light"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="10dp"
-            android:paddingVertical="4dp">
+            android:paddingVertical="@dimen/space_xs">
 
             <ImageView
                 android:layout_width="14dp"
                 android:layout_height="14dp"
                 android:contentDescription="Check"
                 android:src="@drawable/ic_check_circle"
-                app:tint="#0F5C4C" />
+                app:tint="@color/primary" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
+                android:layout_marginStart="@dimen/space_xs"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                android:textColor="@color/primary"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Bình thường"
-                android:textColor="#0F5C4C"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:text="Bình thường" />
         </LinearLayout>
 
         <LinearLayout
             android:id="@+id/layoutWhoTabs"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="@dimen/card_gap"
             android:background="@drawable/bg_tab_container"
             android:orientation="horizontal"
-            android:padding="4dp"
+            android:padding="@dimen/space_xs"
             android:weightSum="3">
 
             <TextView
@@ -84,48 +83,47 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:background="@drawable/bg_tab_selected"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                android:textColor="@color/on_primary"
                 android:ellipsize="end"
                 android:gravity="center"
                 android:maxLines="2"
-                android:paddingVertical="8dp"
-                android:text="Chiều cao (HAZ)"
-                android:textColor="#FFFFFF"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:paddingVertical="@dimen/space_sm"
+                android:text="Chiều cao (HAZ)" />
 
             <TextView
                 android:id="@+id/tabWeightWaz"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                android:textColor="@color/on_surface_variant"
                 android:ellipsize="end"
                 android:gravity="center"
                 android:maxLines="2"
-                android:paddingVertical="8dp"
-                android:text="Cân nặng (WAZ)"
-                android:textColor="#4B5563"
-                android:textSize="14sp" />
+                android:paddingVertical="@dimen/space_sm"
+                android:text="Cân nặng (WAZ)" />
 
             <TextView
                 android:id="@+id/tabBmiForAge"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                android:textColor="@color/on_surface_variant"
                 android:ellipsize="end"
                 android:gravity="center"
                 android:maxLines="2"
-                android:paddingVertical="8dp"
-                android:text="BMI-for-Age"
-                android:textColor="#4B5563"
-                android:textSize="14sp" />
+                android:paddingVertical="@dimen/space_sm"
+                android:text="BMI-for-Age" />
         </LinearLayout>
 
         <RelativeLayout
             android:layout_width="match_parent"
-            android:layout_height="180dp"
-            android:layout_marginTop="12dp"
+            android:layout_height="@dimen/meal_banner_height"
+            android:layout_marginTop="@dimen/card_gap"
             android:background="@drawable/bg_chart_box"
-            android:padding="12dp">
+            android:padding="@dimen/card_gap">
 
             <TextView
                 android:id="@+id/tvAxisLabel"
@@ -133,29 +131,30 @@
                 android:layout_height="wrap_content"
                 android:layout_alignParentStart="true"
                 android:layout_alignParentTop="true"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                android:textColor="@color/on_surface_variant"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Chiều cao (cm)"
-                android:textColor="#9CA3AF"
-                android:textSize="14sp" />
+                android:text="Chiều cao (cm)" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_alignParentEnd="true"
                 android:layout_alignParentTop="true"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                android:fontFeatureSettings="tnum"
+                android:textColor="@color/primary"
+                android:textStyle="bold"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="+0.2 SD (Lý tưởng)"
-                android:textColor="#0F5C4C"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:text="+0.2 SD (Lý tưởng)" />
 
             <RelativeLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:layout_below="@+id/tvAxisLabel"
-                android:layout_marginTop="4dp">
+                android:layout_marginTop="@dimen/space_xs">
 
                 <ImageView
                     android:layout_width="match_parent"
@@ -175,36 +174,40 @@
                         android:layout_width="wrap_content"
                         android:layout_height="0dp"
                         android:layout_weight="1"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                        android:fontFeatureSettings="tnum"
+                        android:textColor="@color/on_surface_variant"
                         android:gravity="top"
-                        android:text="115"
-                        android:textColor="#9CA3AF"
-                        android:textSize="11sp" />
+                        android:text="115" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="0dp"
                         android:layout_weight="1"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                        android:fontFeatureSettings="tnum"
+                        android:textColor="@color/on_surface_variant"
                         android:gravity="top"
-                        android:text="105"
-                        android:textColor="#9CA3AF"
-                        android:textSize="11sp" />
+                        android:text="105" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="0dp"
                         android:layout_weight="1"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                        android:fontFeatureSettings="tnum"
+                        android:textColor="@color/on_surface_variant"
                         android:gravity="top"
-                        android:text="95"
-                        android:textColor="#9CA3AF"
-                        android:textSize="11sp" />
+                        android:text="95" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                        android:fontFeatureSettings="tnum"
+                        android:textColor="@color/on_surface_variant"
                         android:gravity="bottom"
-                        android:text="85"
-                        android:textColor="#9CA3AF"
-                        android:textSize="11sp" />
+                        android:text="85" />
                 </LinearLayout>
 
                 <TextView
@@ -213,15 +216,16 @@
                     android:layout_height="wrap_content"
                     android:layout_alignParentEnd="true"
                     android:layout_alignParentTop="true"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="@dimen/space_sm"
                     android:layout_marginEnd="14dp"
                     android:background="@drawable/bg_tooltip_dark_teal"
-                    android:paddingHorizontal="8dp"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                    android:fontFeatureSettings="tnum"
+                    android:textColor="@color/on_primary"
+                    android:textStyle="bold"
+                    android:paddingHorizontal="@dimen/space_sm"
                     android:paddingVertical="3dp"
-                    android:text="5t: 109.5 cm"
-                    android:textColor="#FFFFFF"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:text="5t: 109.5 cm" />
             </RelativeLayout>
         </RelativeLayout>
 
@@ -233,51 +237,51 @@
             android:orientation="horizontal">
 
             <View
-                android:layout_width="8dp"
-                android:layout_height="8dp"
-                android:layout_marginEnd="4dp"
+                android:layout_width="@dimen/badge_dot_size"
+                android:layout_height="@dimen/badge_dot_size"
+                android:layout_marginEnd="@dimen/space_xs"
                 android:background="@drawable/bg_dot_teal" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="12dp"
+                android:layout_marginEnd="@dimen/card_gap"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                android:textColor="@color/on_surface"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Bé Bo (Thực tế)"
-                android:textColor="#374151"
-                android:textSize="14sp" />
+                android:text="Bé Bo (Thực tế)" />
 
             <View
-                android:layout_width="12dp"
+                android:layout_width="@dimen/card_gap"
                 android:layout_height="3dp"
-                android:layout_marginEnd="4dp"
-                android:background="#0F5C4C" />
+                android:layout_marginEnd="@dimen/space_xs"
+                android:background="@color/primary" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="12dp"
+                android:layout_marginEnd="@dimen/card_gap"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                android:textColor="@color/on_surface"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Chuẩn WHO"
-                android:textColor="#374151"
-                android:textSize="14sp" />
+                android:text="Chuẩn WHO" />
 
             <View
-                android:layout_width="12dp"
+                android:layout_width="@dimen/card_gap"
                 android:layout_height="3dp"
-                android:layout_marginEnd="4dp"
+                android:layout_marginEnd="@dimen/space_xs"
                 android:background="#F97316" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                android:textColor="@color/on_surface"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Ngưỡng ±2SD"
-                android:textColor="#374151"
-                android:textSize="14sp" />
+                android:text="Ngưỡng ±2SD" />
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
