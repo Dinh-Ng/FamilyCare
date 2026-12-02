@@ -39,6 +39,7 @@
 
     <!-- 7. Floating Action Button: + Thêm lịch nhắc mới -->
     <LinearLayout
+        android:id="@+id/btnAddReminder"
         android:layout_width="wrap_content"
         android:layout_height="@dimen/schedule_fab_height"
         android:layout_gravity="bottom|end"

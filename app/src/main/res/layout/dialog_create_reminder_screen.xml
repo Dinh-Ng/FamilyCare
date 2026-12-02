@@ -1,0 +1,654 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/reminderDialogRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/surface"
+    android:paddingStart="@dimen/space_sm"
+    android:paddingTop="@dimen/space_sm"
+    android:paddingEnd="@dimen/space_sm"
+    android:paddingBottom="@dimen/space_sm">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/touch_target_min"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/btnReminderBack"
+            android:layout_width="@dimen/touch_target_min"
+            android:layout_height="match_parent"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="Đóng"
+            android:gravity="center"
+            android:text="×"
+            android:textAppearance="@style/TextAppearance.FamilyCare.TitleLarge"
+            android:textColor="@color/on_surface_variant" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_xs"
+            android:text="Tạo nhắc nhở mới"
+            android:textAppearance="@style/TextAppearance.FamilyCare.TitleMedium"
+            android:textColor="@color/on_surface" />
+    </LinearLayout>
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true"
+        android:clipToPadding="false"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="@dimen/space_sm">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_xs"
+                android:background="@drawable/bg_login_card"
+                android:elevation="@dimen/card_elevation"
+                android:orientation="vertical"
+                android:padding="@dimen/space_md">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:drawableStart="@drawable/ic_edit_note"
+                    android:drawablePadding="@dimen/space_xs"
+                    android:text="Thêm Lịch Nhắc Mới"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.TitleSmall"
+                    android:textColor="@color/primary" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_sm"
+                    android:gravity="bottom"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="@dimen/icon_size_sm"
+                        android:layout_height="@dimen/icon_size_sm"
+                        android:layout_gravity="bottom"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_person_half"
+                        app:tint="@color/primary" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/space_xs"
+                        android:gravity="bottom"
+                        android:includeFontPadding="false"
+                        android:text="Đối tượng sử dụng"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                        android:textColor="@color/on_surface_variant" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/memberOngHung"
+                        style="@style/Widget.FamilyCare.ReminderMember">
+
+                        <com.google.android.material.imageview.ShapeableImageView
+                            android:id="@+id/avatarOngHung"
+                            style="@style/Widget.FamilyCare.ReminderAvatar"
+                            android:contentDescription="Ảnh đại diện Ông Hùng"
+                            android:src="@drawable/onghung" />
+
+                        <TextView
+                            android:id="@+id/nameOngHung"
+                            style="@style/Widget.FamilyCare.ReminderMemberName"
+                            android:text="● Ông Hùng"
+                            android:textColor="@color/primary" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/memberBaMai"
+                        style="@style/Widget.FamilyCare.ReminderMember">
+
+                        <com.google.android.material.imageview.ShapeableImageView
+                            android:id="@+id/avatarBaMai"
+                            style="@style/Widget.FamilyCare.ReminderAvatar"
+                            android:contentDescription="Ảnh đại diện Bà Mai"
+                            android:src="@drawable/melan" />
+
+                        <TextView
+                            android:id="@+id/nameBaMai"
+                            style="@style/Widget.FamilyCare.ReminderMemberName"
+                            android:text="Bà Mai"
+                            android:textColor="@color/on_surface_variant" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/memberBeBo"
+                        style="@style/Widget.FamilyCare.ReminderMember">
+
+                        <com.google.android.material.imageview.ShapeableImageView
+                            android:id="@+id/avatarBeBo"
+                            style="@style/Widget.FamilyCare.ReminderAvatar"
+                            android:contentDescription="Ảnh đại diện Bé Bo"
+                            android:src="@drawable/bebo" />
+
+                        <TextView
+                            android:id="@+id/nameBeBo"
+                            style="@style/Widget.FamilyCare.ReminderMemberName"
+                            android:text="Bé Bo"
+                            android:textColor="@color/on_surface_variant" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_sm"
+                    android:drawableStart="@drawable/ic_medicine_jar_spoon"
+                    android:drawablePadding="@dimen/space_xs"
+                    android:text="Loại hoạt động"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                    android:textColor="@color/on_surface_variant" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_xs"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/typeMedicine"
+                        android:layout_width="0dp"
+                        android:layout_height="@dimen/chip_height"
+                        android:layout_weight="1.15"
+                        android:background="@drawable/bg_primary_button"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="horizontal"
+                        android:paddingStart="@dimen/space_xs"
+                        android:paddingEnd="@dimen/space_xs">
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="match_parent"
+                            android:layout_gravity="center"
+                            android:gravity="center"
+                            android:orientation="horizontal">
+
+                        <ImageView
+                            android:id="@+id/typeMedicineIcon"
+                            android:layout_width="@dimen/icon_size_md"
+                            android:layout_height="@dimen/icon_size_md"
+                            android:layout_marginEnd="@dimen/space_xs"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_reminder_medicine"
+                            app:tint="@color/on_primary" />
+
+                        <TextView
+                            android:id="@+id/typeMedicineLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:maxLines="2"
+                            android:text="Uống&#10;thuốc"
+                            android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                            android:textColor="@color/on_primary" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/typeVitals"
+                        android:layout_width="0dp"
+                        android:layout_height="@dimen/chip_height"
+                        android:layout_marginStart="@dimen/space_xs"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_login_badge"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="horizontal"
+                        android:paddingStart="@dimen/space_xs"
+                        android:paddingEnd="@dimen/space_xs">
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="match_parent"
+                            android:layout_gravity="center"
+                            android:gravity="center"
+                            android:orientation="horizontal">
+
+                        <ImageView
+                            android:id="@+id/typeVitalsIcon"
+                            android:layout_width="@dimen/icon_size_md"
+                            android:layout_height="@dimen/icon_size_md"
+                            android:layout_marginEnd="@dimen/space_xs"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_reminder_vitals"
+                            app:tint="@color/primary" />
+
+                        <TextView
+                            android:id="@+id/typeVitalsLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:maxLines="2"
+                            android:text="Sinh&#10;hoạt"
+                            android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                            android:textColor="@color/on_surface_variant" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/typeFollowUp"
+                        android:layout_width="0dp"
+                        android:layout_height="@dimen/chip_height"
+                        android:layout_marginStart="@dimen/space_xs"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_login_badge"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="horizontal"
+                        android:paddingStart="@dimen/space_xs"
+                        android:paddingEnd="@dimen/space_xs">
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="match_parent"
+                            android:layout_gravity="center"
+                            android:gravity="center"
+                            android:orientation="horizontal">
+
+                        <ImageView
+                            android:id="@+id/typeFollowUpIcon"
+                            android:layout_width="@dimen/icon_size_md"
+                            android:layout_height="@dimen/icon_size_md"
+                            android:layout_marginEnd="@dimen/space_xs"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_reminder_followup"
+                            app:tint="@color/primary" />
+
+                        <TextView
+                            android:id="@+id/typeFollowUpLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:maxLines="2"
+                            android:text="Tái&#10;khám"
+                            android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                            android:textColor="@color/on_surface_variant" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_sm"
+                    android:background="@drawable/bg_input"
+                    android:orientation="vertical"
+                    android:padding="@dimen/space_sm">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Tên thuốc &amp; hàm lượng"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                        android:textColor="@color/on_surface" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/touch_target_min"
+                        android:layout_marginTop="@dimen/space_xs"
+                        android:background="@drawable/bg_login_card"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="@dimen/space_sm">
+
+                        <EditText
+                            android:id="@+id/medicineNameInput"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:background="@null"
+                            android:hint="Amlodipine 5mg (Huyết áp)"
+                            android:imeOptions="actionNext"
+                            android:inputType="textCapSentences"
+                            android:singleLine="true"
+                            android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
+                            android:textColor="@color/on_surface"
+                            android:textColorHint="@color/on_surface_variant" />
+
+                        <TextView
+                            android:id="@+id/btnClearMedicine"
+                            style="@style/Widget.FamilyCare.ReminderTap"
+                            android:text="×"
+                            android:contentDescription="Xóa tên thuốc" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/chip_height"
+                        android:layout_marginTop="@dimen/space_xs"
+                        android:gravity="center_vertical">
+
+                        <TextView
+                            style="@style/TextAppearance.FamilyCare.LabelSmall"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Gợi ý:" />
+
+                        <TextView
+                            android:id="@+id/suggestionMetformin"
+                            style="@style/Widget.FamilyCare.ReminderSuggestion"
+                            android:text="Metformin" />
+
+                        <TextView
+                            android:id="@+id/suggestionOmega"
+                            style="@style/Widget.FamilyCare.ReminderSuggestion"
+                            android:text="Omega-3" />
+
+                        <TextView
+                            android:id="@+id/suggestionPanadol"
+                            style="@style/Widget.FamilyCare.ReminderSuggestion"
+                            android:text="Panadol" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/touch_target_min"
+                        android:gravity="center_vertical">
+
+                        <TextView
+                            style="@style/TextAppearance.FamilyCare.LabelSmall"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Liều:" />
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/chip_height"
+                            android:layout_marginStart="@dimen/space_xs"
+                            android:background="@drawable/bg_google_button"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingStart="@dimen/space_xs"
+                            android:paddingEnd="@dimen/space_xs">
+
+                            <TextView
+                                android:id="@+id/btnDecreaseDose"
+                                style="@style/Widget.FamilyCare.ReminderDoseButton"
+                                android:text="−" />
+
+                            <TextView
+                                android:id="@+id/tvDose"
+                                style="@style/Widget.FamilyCare.ReminderDoseValue"
+                                android:text="1" />
+
+                            <TextView
+                                android:id="@+id/btnIncreaseDose"
+                                style="@style/Widget.FamilyCare.ReminderDoseButton.Selected"
+                                android:text="+" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/unitTablet"
+                            style="@style/Widget.FamilyCare.ReminderUnit.Selected"
+                            android:text="Viên" />
+
+                        <TextView
+                            android:id="@+id/unitPacket"
+                            style="@style/Widget.FamilyCare.ReminderUnit"
+                            android:text="Gói" />
+
+                        <TextView
+                            android:id="@+id/unitMl"
+                            style="@style/Widget.FamilyCare.ReminderUnit"
+                            android:text="ml" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/chip_height"
+                        android:layout_marginTop="@dimen/space_xs">
+
+                        <TextView
+                            android:id="@+id/mealBefore"
+                            style="@style/Widget.FamilyCare.ReminderMeal"
+                            android:text="Trước ăn" />
+
+                        <TextView
+                            android:id="@+id/mealAfter"
+                            style="@style/Widget.FamilyCare.ReminderMeal.Selected"
+                            android:text="Sau khi ăn" />
+
+                        <TextView
+                            android:id="@+id/mealDuring"
+                            style="@style/Widget.FamilyCare.ReminderMeal"
+                            android:text="Trong bữa ăn" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/timePickerRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/cta_height_primary"
+                    android:layout_marginTop="@dimen/space_md"
+                    android:background="@drawable/bg_input"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="@dimen/space_sm"
+                    android:paddingEnd="@dimen/space_sm">
+
+                    <ImageView
+                        android:layout_width="@dimen/icon_size_md"
+                        android:layout_height="@dimen/icon_size_md"
+                        android:src="@drawable/ic_sun"
+                        android:contentDescription="@null"
+                        app:tint="@color/primary" />
+
+                    <TextView
+                        android:id="@+id/reminderTimeText"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/space_sm"
+                        android:layout_weight="1"
+                        android:fontFeatureSettings="tnum"
+                        android:text="08:00"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.TitleSmall"
+                        android:textColor="@color/on_surface" />
+
+                    <ImageView
+                        android:layout_width="@dimen/touch_target_min"
+                        android:layout_height="@dimen/touch_target_min"
+                        android:padding="@dimen/space_md"
+                        android:background="@drawable/bg_login_card"
+                        android:src="@drawable/ic_reminder_pencil"
+                        android:contentDescription="Chọn thời gian"
+                        app:tint="@color/primary" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_sm"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        style="@style/TextAppearance.FamilyCare.LabelSmall"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Hằng ngày:" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="@dimen/chip_height"
+                        android:layout_marginStart="@dimen/space_xs"
+                        android:layout_weight="1"
+                        android:gravity="center_vertical|end"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/dayMon"
+                            style="@style/Widget.FamilyCare.ReminderDay"
+                            android:text="T2" />
+
+                        <TextView
+                            android:id="@+id/dayTue"
+                            style="@style/Widget.FamilyCare.ReminderDay"
+                            android:text="T3" />
+
+                        <TextView
+                            android:id="@+id/dayWed"
+                            style="@style/Widget.FamilyCare.ReminderDay"
+                            android:text="T4" />
+
+                        <TextView
+                            android:id="@+id/dayThu"
+                            style="@style/Widget.FamilyCare.ReminderDay"
+                            android:text="T5" />
+
+                        <TextView
+                            android:id="@+id/dayFri"
+                            style="@style/Widget.FamilyCare.ReminderDay"
+                            android:text="T6" />
+
+                        <TextView
+                            android:id="@+id/daySat"
+                            style="@style/Widget.FamilyCare.ReminderDay"
+                            android:text="T7" />
+
+                        <TextView
+                            android:id="@+id/daySun"
+                            style="@style/Widget.FamilyCare.ReminderDay"
+                            android:text="CN" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_md"
+                    android:background="@drawable/bg_input"
+                    android:orientation="vertical"
+                    android:padding="@dimen/space_sm">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:drawableStart="@drawable/ic_shield_check"
+                        android:drawablePadding="@dimen/space_xs"
+                        android:text="Cảnh báo &amp; Giám sát"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                        android:textColor="@color/on_surface" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_sm"
+                        android:gravity="center_vertical">
+
+                        <TextView
+                            style="@style/TextAppearance.FamilyCare.LabelSmall"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Báo thức khẩn cấp ưu tiên cao" />
+
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/switchHighPriority"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            app:thumbTint="@color/on_primary"
+                            app:trackTint="@color/primary" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_xs"
+                        android:gravity="center_vertical">
+
+                        <TextView
+                            style="@style/TextAppearance.FamilyCare.LabelSmall"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Gửi cảnh báo đến người thân khi trễ" />
+
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/switchFamilyAlert"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            app:thumbTint="@color/on_primary"
+                            app:trackTint="@color/primary" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_md"
+                    android:background="@drawable/bg_input"
+                    android:orientation="vertical"
+                    android:padding="@dimen/space_sm">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:drawableStart="@drawable/ic_edit_note"
+                        android:drawablePadding="@dimen/space_xs"
+                        android:text="Ghi chú thêm"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall" />
+
+                    <EditText
+                        android:id="@+id/reminderNoteInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/cta_height_primary"
+                        android:layout_marginTop="@dimen/space_xs"
+                        android:background="@drawable/bg_login_card"
+                        android:gravity="top|start"
+                        android:hint="Nhập ghi chú (vd: Uống với nước ấm, sau bữa ăn 15 phút)..."
+                        android:imeOptions="actionDone"
+                        android:inputType="textCapSentences|textMultiLine"
+                        android:padding="@dimen/space_sm"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                        android:textColor="@color/on_surface"
+                        android:textColorHint="@color/outline" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnSaveReminder"
+        style="@style/Widget.FamilyCare.Button.Primary.BottomCta"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/cta_height_primary"
+        android:layout_marginTop="@dimen/space_xs"
+        android:text="Lưu &amp; Kích Hoạt Nhắc Nhở"
+        app:icon="@drawable/ic_white_clock"
+        app:iconGravity="textStart"
+        app:iconTint="@color/on_primary" />
+</LinearLayout>
