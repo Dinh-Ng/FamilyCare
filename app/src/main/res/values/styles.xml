@@ -308,4 +308,105 @@
         <item name="backgroundTint">@color/surface_container_lowest</item>
         <item name="shapeAppearance">@style/ShapeAppearance.FamilyCare.BottomSheet</item>
     </style>
+    <style name="Widget.FamilyCare.ReminderMember" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:gravity">center</item>
+        <item name="android:padding">@dimen/space_xs</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+    </style>
+    <style name="Widget.FamilyCare.ReminderAvatar" parent="">
+        <item name="android:layout_width">@dimen/avatar_size_md</item>
+        <item name="android:layout_height">@dimen/avatar_size_md</item>
+        <item name="android:scaleType">centerCrop</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.FamilyCare.Circular</item>
+    </style>
+    <style name="Widget.FamilyCare.ReminderMemberName" parent="TextAppearance.FamilyCare.LabelSmall">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/space_xs</item>
+    </style>
+    <style name="Widget.FamilyCare.ReminderChip" parent="TextAppearance.FamilyCare.LabelSmall">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">@dimen/chip_height</item>
+        <item name="android:gravity">center</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:background">@drawable/bg_login_badge</item>
+        <item name="android:textColor">@color/on_surface_variant</item>
+    </style>
+    <style name="Widget.FamilyCare.ReminderTap" parent="TextAppearance.FamilyCare.TitleSmall">
+        <item name="android:layout_width">@dimen/touch_target_min</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:gravity">center</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+    </style>
+    <style name="Widget.FamilyCare.ReminderSuggestion" parent="TextAppearance.FamilyCare.LabelSmall">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">@dimen/chip_height</item>
+        <item name="android:layout_marginStart">@dimen/space_xs</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">@drawable/bg_google_button</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:textColor">@color/on_surface_variant</item>
+    </style>
+    <style name="Widget.FamilyCare.ReminderDoseButton" parent="TextAppearance.FamilyCare.LabelMedium">
+        <item name="android:layout_width">@dimen/icon_size_lg</item>
+        <item name="android:layout_height">@dimen/icon_size_lg</item>
+        <item name="android:gravity">center</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:background">@drawable/bg_login_badge</item>
+    </style>
+    <style name="Widget.FamilyCare.ReminderDoseButton.Selected" parent="Widget.FamilyCare.ReminderDoseButton">
+        <item name="android:background">@drawable/bg_primary_button</item>
+        <item name="android:textColor">@color/on_primary</item>
+    </style>
+    <style name="Widget.FamilyCare.ReminderDoseValue" parent="TextAppearance.FamilyCare.LabelMedium">
+        <item name="android:layout_width">@dimen/icon_size_lg</item>
+        <item name="android:layout_height">@dimen/icon_size_lg</item>
+        <item name="android:gravity">center</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+    <style name="Widget.FamilyCare.ReminderUnit" parent="TextAppearance.FamilyCare.LabelSmall">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">@dimen/chip_height</item>
+        <item name="android:layout_marginStart">@dimen/space_xs</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">@drawable/bg_google_button</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+    <style name="Widget.FamilyCare.ReminderUnit.Selected" parent="Widget.FamilyCare.ReminderUnit">
+        <item name="android:background">@drawable/bg_primary_button</item>
+        <item name="android:textColor">@color/on_primary</item>
+    </style>
+    <style name="Widget.FamilyCare.ReminderMeal" parent="Widget.FamilyCare.ReminderUnit">
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_marginStart">0dp</item>
+    </style>
+    <style name="Widget.FamilyCare.ReminderMeal.Selected" parent="Widget.FamilyCare.ReminderMeal">
+        <item name="android:layout_marginStart">@dimen/space_xs</item>
+        <item name="android:background">@drawable/bg_primary_button</item>
+        <item name="android:textColor">@color/on_primary</item>
+    </style>
+    <style name="Widget.FamilyCare.ReminderDay" parent="TextAppearance.FamilyCare.LabelSmall">
+        <item name="android:layout_width">@dimen/badge_count_size</item>
+        <item name="android:layout_height">@dimen/badge_count_size</item>
+        <item name="android:layout_marginStart">@dimen/space_xs</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">@drawable/bg_primary_button</item>
+        <item name="android:textColor">@color/on_primary</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
 </resources>
