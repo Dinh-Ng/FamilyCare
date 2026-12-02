@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <!-- Target Info -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="@dimen/icon_size_md"
+            android:layout_height="@dimen/icon_size_md"
+            android:layout_marginEnd="@dimen/space_xs"
+            android:contentDescription="Mục tiêu kcal"
+            android:src="@drawable/ic_fire"
+            app:tint="@color/primary" />
+
+        <TextView
+            style="@style/TextAppearance.FamilyCare.BodySmall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Mục tiêu: "
+            android:textColor="@color/on_surface_variant" />
+
+        <TextView
+            style="@style/TextAppearance.FamilyCare.TitleSmall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFeatureSettings="tnum"
+            android:text="650 – 750"
+            android:textColor="@color/on_surface" />
+
+        <TextView
+            style="@style/TextAppearance.FamilyCare.BodySmall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text=" kcal/người"
+            android:textColor="@color/on_surface_variant" />
+    </LinearLayout>
+
+    <!-- Status Badge -->
+    <TextView
+        style="@style/TextAppearance.FamilyCare.LabelMedium"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_badge_tag"
+        android:paddingStart="@dimen/card_gap"
+        android:paddingTop="@dimen/space_xs"
+        android:paddingEnd="@dimen/card_gap"
+        android:paddingBottom="@dimen/space_xs"
+        android:text="Đủ 4 nhóm chất"
+        android:textColor="@color/on_secondary_container" />
+</LinearLayout>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center"
+    android:orientation="vertical">
+
+    <TextView
+        style="@style/TextAppearance.FamilyCare.HeadlineMedium"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Thực Đơn Dinh Dưỡng"
+        android:textColor="@color/on_surface" />
+
+    <TextView
+        style="@style/TextAppearance.FamilyCare.BodySmall"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_xs"
+        android:text="Gợi ý món ăn &amp; cân bằng dinh dưỡng gia đình"
+        android:textColor="@color/on_surface_variant" />
+</LinearLayout>

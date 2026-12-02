@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- Steam line 1 -->
+    <path
+        android:pathData="M7,5.5 C6.5,4.5 7.5,3.5 7,2.5"
+        android:strokeColor="@color/primary"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Steam line 2 -->
+    <path
+        android:pathData="M10,5.5 C9.5,4.5 10.5,3.5 10,2.5"
+        android:strokeColor="@color/primary"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Steam line 3 -->
+    <path
+        android:pathData="M13,5.5 C12.5,4.5 13.5,3.5 13,2.5"
+        android:strokeColor="@color/primary"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Ladle Bowl -->
+    <path
+        android:pathData="M5,10.5 C5,14.5 8,17 12,17 C16,17 17,14 17,10.5 H5 Z"
+        android:strokeColor="@color/primary"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Ladle Handle -->
+    <path
+        android:pathData="M17,10.5 C17,6.2 17.2,3.8 19.2,3.8 C20.8,3.8 21.5,4.9 21.5,6.6"        android:strokeColor="@color/primary"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

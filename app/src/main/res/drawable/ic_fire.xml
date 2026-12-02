@@ -1,0 +1,23 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Viền ngọn lửa chính bên ngoài -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M13.5,2.5C13.8,6.5 19.5,9.5 19.5,14.8C19.5,18.9 16.1,21.5 12,21.5C7.9,21.5 4.5,18.5 4.5,14.2C4.5,10.6 6.8,8.2 8.2,7.3C7.9,9.2 8.6,10.5 9.6,10.8C9.8,7.6 11.4,4.7 13.5,2.5Z"
+        android:strokeColor="#000000"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Ngọn lửa nhỏ bên trong -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M12,11.5C13.6,13.2 14.8,14.8 14.8,16.8C14.8,18.5 13.5,19.8 12,19.8C10.5,19.8 9.2,18.5 9.2,16.8C9.2,14.8 10.4,13.2 12,11.5Z"
+        android:strokeColor="#000000"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

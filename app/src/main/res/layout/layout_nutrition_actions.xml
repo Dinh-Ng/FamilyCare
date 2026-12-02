@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnChangeMenu"
+        style="@style/Widget.FamilyCare.Button.Outlined"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/cta_height_primary"
+        android:text="Đổi thực đơn gợi ý khác"
+        android:textColor="@color/primary"
+        app:icon="@drawable/ic_refresh_cycle"
+        app:iconGravity="textStart"
+        app:iconPadding="@dimen/space_sm"
+        app:iconTint="@color/primary" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnApplyMenu"
+        style="@style/Widget.FamilyCare.Button.Primary.BottomCta"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/cta_height_primary"
+        android:layout_marginTop="@dimen/card_gap"
+        android:text="Áp dụng"
+        android:textColor="@color/on_primary"
+        app:icon="@drawable/ic_double_check_line"
+        app:iconGravity="textStart"
+        app:iconPadding="@dimen/space_sm"
+        app:iconTint="@color/on_primary" />
+
+    <TextView
+        android:id="@+id/tvFooterNote"
+        style="@style/TextAppearance.FamilyCare.BodySmall"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/section_gap"
+        android:gravity="center"
+        android:text="Thực đơn được cân đối dựa trên hồ sơ sức khỏe và nhu cầu dinh dưỡng của từng thành viên trong gia đình."
+        android:textColor="@color/on_surface_variant" />
+</LinearLayout>

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background"
+    android:clipToPadding="false"
+    android:overScrollMode="never"
+    android:paddingBottom="@dimen/bottom_nav_height">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/screen_margin_horizontal"
+        android:paddingTop="@dimen/space_lg"
+        android:paddingBottom="@dimen/space_lg">
+
+        <!-- Component 1: Header (Title & Subtitle) -->
+        <include
+            android:id="@+id/sectionHeader"
+            layout="@layout/layout_nutrition_header" />
+
+        <!-- Component 2: Meal Selector Tabs Bar -->
+        <include
+            android:id="@+id/sectionTabs"
+            layout="@layout/layout_nutrition_tabs"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/section_gap" />
+
+        <!-- Component 3: Target Energy Row -->
+        <include
+            android:id="@+id/sectionEnergyTarget"
+            layout="@layout/layout_nutrition_energy_target"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/section_gap" />
+
+        <!-- Component 4: Meal Summary Row -->
+        <include
+            android:id="@+id/sectionSummary"
+            layout="@layout/layout_nutrition_summary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/section_gap" />
+
+        <!-- Component 5: Food Cards List -->
+        <include
+            android:id="@+id/sectionFoodCards"
+            layout="@layout/layout_nutrition_food_cards"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_md" />
+
+        <!-- Component 6: Action Buttons & Footer Note -->
+        <include
+            android:id="@+id/sectionActions"
+            layout="@layout/layout_nutrition_actions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_md" />
+
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>
