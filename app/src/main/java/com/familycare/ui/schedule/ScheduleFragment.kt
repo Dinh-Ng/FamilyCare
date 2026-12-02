@@ -6,7 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import com.familycare.R
-import com.familycare.auth.ReminderDialogFragment
+import com.familycare.reminder.ReminderDialogFragment
 
 class ScheduleFragment : Fragment() {
     override fun onCreateView(
