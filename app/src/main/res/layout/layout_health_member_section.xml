@@ -9,7 +9,7 @@
         android:id="@+id/layoutMemberHeader"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp">
+        android:layout_marginTop="@dimen/space_sm">
 
         <TextView
             android:id="@+id/tvMemberSectionTitle"
@@ -17,10 +17,9 @@
             android:layout_height="wrap_content"
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
-            android:text="Thành viên"
-            android:textColor="#0F2C23"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:textAppearance="@style/TextAppearance.FamilyCare.TitleMedium"
+            android:textColor="@color/on_surface"
+            android:text="Thành viên" />
 
         <TextView
             android:id="@+id/tvMemberCount"
@@ -28,10 +27,9 @@
             android:layout_height="wrap_content"
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
-            android:text="4 người"
-            android:textColor="#10B981"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            android:textAppearance="@style/TextAppearance.FamilyCare.TitleSmall"
+            android:textColor="@color/primary"
+            android:text="4 người" />
     </RelativeLayout>
 
     <HorizontalScrollView
@@ -46,23 +44,23 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:paddingVertical="4dp">
+            android:paddingVertical="@dimen/space_xs">
 
             <LinearLayout
                 android:id="@+id/layoutMemberCaNha"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="16dp"
+                android:layout_marginEnd="@dimen/screen_margin_horizontal"
                 android:gravity="center_horizontal"
                 android:orientation="vertical">
 
                 <FrameLayout
-                    android:layout_width="56dp"
-                    android:layout_height="56dp">
+                    android:layout_width="@dimen/avatar_size_lg"
+                    android:layout_height="@dimen/avatar_size_lg">
 
                     <View
-                        android:layout_width="56dp"
-                        android:layout_height="56dp"
+                        android:layout_width="@dimen/avatar_size_lg"
+                        android:layout_height="@dimen/avatar_size_lg"
                         android:background="@drawable/bg_circle_icon_teal" />
 
                     <ImageView
@@ -72,7 +70,7 @@
                         android:layout_gravity="center"
                         android:contentDescription="Cả nhà"
                         android:src="@drawable/ic_family_group"
-                        app:tint="#0F5C4C" />
+                        app:tint="@color/primary" />
                 </FrameLayout>
 
                 <TextView
@@ -80,35 +78,35 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                    android:textColor="@color/on_surface_variant"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Cả nhà"
-                    android:textColor="#374151"
-                    android:textSize="14sp" />
+                    android:text="Cả nhà" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/layoutMemberBoNam"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="16dp"
+                android:layout_marginEnd="@dimen/screen_margin_horizontal"
                 android:gravity="center_horizontal"
                 android:orientation="vertical">
 
                 <FrameLayout
-                    android:layout_width="56dp"
-                    android:layout_height="56dp">
+                    android:layout_width="@dimen/avatar_size_lg"
+                    android:layout_height="@dimen/avatar_size_lg">
 
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/cardAvatarBoNam"
-                        android:layout_width="56dp"
-                        android:layout_height="56dp"
-                        app:cardBackgroundColor="#FFFFFF"
-                        app:cardCornerRadius="28dp"
+                        android:layout_width="@dimen/avatar_size_lg"
+                        android:layout_height="@dimen/avatar_size_lg"
+                        app:cardBackgroundColor="@color/surface_container_lowest"
+                        app:cardCornerRadius="@dimen/radius_pill"
                         app:cardElevation="0dp"
                         app:cardPreventCornerOverlap="false"
-                        app:strokeColor="#0F5C4C"
-                        app:strokeWidth="2dp">
+                        app:strokeColor="@color/primary"
+                        app:strokeWidth="@dimen/stroke_thick">
 
                         <ImageView
                             android:id="@+id/ivAvatarBoNam"
@@ -131,12 +129,11 @@
                         android:id="@+id/tvNameBoNam"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                        android:textColor="@color/primary"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="Bố Nam"
-                        android:textColor="#0F5C4C"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                        android:text="Bố Nam" />
 
                     <View
                         android:id="@+id/dotSelectedBoNam"
@@ -151,20 +148,20 @@
                 android:id="@+id/layoutMemberMeLan"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="16dp"
+                android:layout_marginEnd="@dimen/screen_margin_horizontal"
                 android:gravity="center_horizontal"
                 android:orientation="vertical">
 
                 <FrameLayout
-                    android:layout_width="56dp"
-                    android:layout_height="56dp">
+                    android:layout_width="@dimen/avatar_size_lg"
+                    android:layout_height="@dimen/avatar_size_lg">
 
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/cardAvatarMeLan"
-                        android:layout_width="56dp"
-                        android:layout_height="56dp"
-                        app:cardBackgroundColor="#FFFFFF"
-                        app:cardCornerRadius="28dp"
+                        android:layout_width="@dimen/avatar_size_lg"
+                        android:layout_height="@dimen/avatar_size_lg"
+                        app:cardBackgroundColor="@color/surface_container_lowest"
+                        app:cardCornerRadius="@dimen/radius_pill"
                         app:cardElevation="0dp"
                         app:cardPreventCornerOverlap="false"
                         app:strokeWidth="0dp">
@@ -184,31 +181,31 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                    android:textColor="@color/on_surface_variant"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Mẹ Lan"
-                    android:textColor="#6B7280"
-                    android:textSize="14sp" />
+                    android:text="Mẹ Lan" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/layoutMemberOngHung"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="16dp"
+                android:layout_marginEnd="@dimen/screen_margin_horizontal"
                 android:gravity="center_horizontal"
                 android:orientation="vertical">
 
                 <FrameLayout
-                    android:layout_width="56dp"
-                    android:layout_height="56dp">
+                    android:layout_width="@dimen/avatar_size_lg"
+                    android:layout_height="@dimen/avatar_size_lg">
 
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/cardAvatarOngHung"
-                        android:layout_width="56dp"
-                        android:layout_height="56dp"
-                        app:cardBackgroundColor="#FFFFFF"
-                        app:cardCornerRadius="28dp"
+                        android:layout_width="@dimen/avatar_size_lg"
+                        android:layout_height="@dimen/avatar_size_lg"
+                        app:cardBackgroundColor="@color/surface_container_lowest"
+                        app:cardCornerRadius="@dimen/radius_pill"
                         app:cardElevation="0dp"
                         app:cardPreventCornerOverlap="false"
                         app:strokeWidth="0dp">
@@ -224,8 +221,8 @@
 
                     <View
                         android:id="@+id/viewBadgeOngHung"
-                        android:layout_width="12dp"
-                        android:layout_height="12dp"
+                        android:layout_width="@dimen/card_gap"
+                        android:layout_height="@dimen/card_gap"
                         android:layout_gravity="top|end"
                         android:layout_marginTop="2dp"
                         android:layout_marginEnd="2dp"
@@ -237,11 +234,11 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                    android:textColor="@color/on_surface_variant"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Ông Hùng"
-                    android:textColor="#6B7280"
-                    android:textSize="14sp" />
+                    android:text="Ông Hùng" />
             </LinearLayout>
 
             <LinearLayout
@@ -252,15 +249,15 @@
                 android:orientation="vertical">
 
                 <FrameLayout
-                    android:layout_width="56dp"
-                    android:layout_height="56dp">
+                    android:layout_width="@dimen/avatar_size_lg"
+                    android:layout_height="@dimen/avatar_size_lg">
 
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/cardAvatarBeBo"
-                        android:layout_width="56dp"
-                        android:layout_height="56dp"
-                        app:cardBackgroundColor="#FFFFFF"
-                        app:cardCornerRadius="28dp"
+                        android:layout_width="@dimen/avatar_size_lg"
+                        android:layout_height="@dimen/avatar_size_lg"
+                        app:cardBackgroundColor="@color/surface_container_lowest"
+                        app:cardCornerRadius="@dimen/radius_pill"
                         app:cardElevation="0dp"
                         app:cardPreventCornerOverlap="false"
                         app:strokeWidth="0dp">
@@ -276,8 +273,8 @@
 
                     <View
                         android:id="@+id/viewBadgeBeBo"
-                        android:layout_width="12dp"
-                        android:layout_height="12dp"
+                        android:layout_width="@dimen/card_gap"
+                        android:layout_height="@dimen/card_gap"
                         android:layout_gravity="top|end"
                         android:layout_marginTop="2dp"
                         android:layout_marginEnd="2dp"
@@ -289,11 +286,11 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                    android:textColor="@color/on_surface_variant"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Bé Bo"
-                    android:textColor="#6B7280"
-                    android:textSize="14sp" />
+                    android:text="Bé Bo" />
             </LinearLayout>
         </LinearLayout>
     </HorizontalScrollView>

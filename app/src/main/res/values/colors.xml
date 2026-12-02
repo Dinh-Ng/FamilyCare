@@ -49,4 +49,21 @@
     <color name="scrim_transparent">#00000000</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Color Aliases -->
+    <color name="teal_primary">#00614F</color>
+    <color name="text_main">#131E1B</color>
+    <color name="text_sub">#3E4945</color>
+    <color name="bg_app">#F0FCF7</color>
+    <color name="card_border">#BDC9C4</color>
+    <color name="nav_indicator_color">#98F0D8</color>
+    <color name="nav_selected_tint">#00705D</color>
+
+    <!-- Additional Semantic Colors -->
+    <color name="status_success">#10B981</color>
+    <color name="chart_orange">#F97316</color>
+    <color name="brand_dark_teal">#0F5C4C</color>
+    <color name="brand_heading_dark">#0F2C23</color>
+    <color name="alert_light_red_bg">#FEE2E2</color>
+    <color name="alert_icon_red">#B0462C</color>
 </resources>

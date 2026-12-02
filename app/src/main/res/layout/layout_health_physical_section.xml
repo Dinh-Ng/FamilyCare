@@ -9,7 +9,7 @@
         android:id="@+id/layoutPhysicalHeader"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="20dp">
+        android:layout_marginTop="@dimen/section_gap">
 
         <LinearLayout
             android:layout_width="wrap_content"
@@ -22,40 +22,40 @@
                 android:id="@+id/tvPhysicalIndicatorsTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.FamilyCare.HeadlineSmall"
+                android:textColor="@color/on_surface"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Chỉ số thể chất hiện tại"
-                android:textColor="#0F2C23"
-                android:textSize="20sp"
-                android:textStyle="bold" />
+                android:text="Chỉ số thể chất hiện tại" />
 
             <TextView
                 android:id="@+id/tvLastMeasuredDate"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
+                android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
+                android:fontFeatureSettings="tnum"
+                android:textColor="@color/on_surface_variant"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Lần đo gần nhất: 14/10/2023 (Bố Nam)"
-                android:textColor="#6B7280"
-                android:textSize="14sp" />
+                android:text="Lần đo gần nhất: 14/10/2023 (Bố Nam)" />
         </LinearLayout>
 
         <FrameLayout
             android:id="@+id/btnEditPhysical"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="@dimen/chip_height"
+            android:layout_height="@dimen/chip_height"
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
             android:background="@drawable/bg_circle_button_mint">
 
             <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
+                android:layout_width="@dimen/icon_size_md"
+                android:layout_height="@dimen/icon_size_md"
                 android:layout_gravity="center"
                 android:contentDescription="Edit"
                 android:src="@drawable/ic_edit_note"
-                app:tint="#0F5C4C" />
+                app:tint="@color/primary" />
         </FrameLayout>
     </RelativeLayout>
 
@@ -63,7 +63,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="@dimen/card_gap"
         android:baselineAligned="false"
         android:orientation="horizontal"
         android:weightSum="3">
@@ -71,20 +71,21 @@
         <!-- Column 1: Chiều cao -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardHeight"
+            style="@style/Widget.FamilyCare.Card.Level1.Flush"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_marginEnd="4dp"
+            android:layout_marginEnd="@dimen/space_xs"
             android:layout_weight="1"
-            app:cardBackgroundColor="#FFFFFF"
-            app:cardCornerRadius="14dp"
-            app:cardElevation="1dp"
+            app:cardBackgroundColor="@color/surface_container_lowest"
+            app:cardCornerRadius="@dimen/radius_md"
+            app:cardElevation="@dimen/card_elevation"
             app:strokeWidth="0dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="vertical"
-                android:padding="12dp">
+                android:padding="@dimen/card_gap">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -96,15 +97,15 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                        android:textColor="@color/on_surface_variant"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="Chiều cao"
-                        android:textColor="#6B7280"
-                        android:textSize="14sp" />
+                        android:text="Chiều cao" />
 
                     <ImageView
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
                         android:contentDescription="Height"
                         android:src="@drawable/ic_ruler" />
                 </LinearLayout>
@@ -120,20 +121,20 @@
                         android:id="@+id/tvHeightValue"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.HeadlineSmall"
+                        android:fontFeatureSettings="tnum"
+                        android:textColor="@color/on_surface"
                         android:includeFontPadding="false"
-                        android:text="174"
-                        android:textColor="#0F2C23"
-                        android:textSize="25sp"
-                        android:textStyle="bold" />
+                        android:text="174" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="2dp"
                         android:layout_marginBottom="2dp"
-                        android:text="cm"
-                        android:textColor="#6B7280"
-                        android:textSize="14sp" />
+                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                        android:textColor="@color/on_surface_variant"
+                        android:text="cm" />
                 </LinearLayout>
 
                 <TextView
@@ -141,32 +142,32 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                    android:textColor="@color/primary"
                     android:ellipsize="end"
                     android:maxLines="2"
-                    android:text="Chuẩn thể trạng"
-                    android:textColor="#09483B"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:text="Chuẩn thể trạng" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
         <!-- Column 2: Cân nặng -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardWeight"
+            style="@style/Widget.FamilyCare.Card.Level1.Flush"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_marginHorizontal="4dp"
+            android:layout_marginHorizontal="@dimen/space_xs"
             android:layout_weight="1"
-            app:cardBackgroundColor="#FFFFFF"
-            app:cardCornerRadius="14dp"
-            app:cardElevation="1dp"
+            app:cardBackgroundColor="@color/surface_container_lowest"
+            app:cardCornerRadius="@dimen/radius_md"
+            app:cardElevation="@dimen/card_elevation"
             app:strokeWidth="0dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="vertical"
-                android:padding="12dp">
+                android:padding="@dimen/card_gap">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -178,15 +179,15 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                        android:textColor="@color/on_surface_variant"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="Cân nặng"
-                        android:textColor="#6B7280"
-                        android:textSize="14sp" />
+                        android:text="Cân nặng" />
 
                     <ImageView
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
                         android:contentDescription="Weight"
                         android:src="@drawable/ic_scale" />
                 </LinearLayout>
@@ -202,20 +203,20 @@
                         android:id="@+id/tvWeightValue"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.HeadlineSmall"
+                        android:fontFeatureSettings="tnum"
+                        android:textColor="@color/on_surface"
                         android:includeFontPadding="false"
-                        android:text="69.5"
-                        android:textColor="#0F2C23"
-                        android:textSize="25sp"
-                        android:textStyle="bold" />
+                        android:text="69.5" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="2dp"
                         android:layout_marginBottom="2dp"
-                        android:text="kg"
-                        android:textColor="#6B7280"
-                        android:textSize="14sp" />
+                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                        android:textColor="@color/on_surface_variant"
+                        android:text="kg" />
                 </LinearLayout>
 
                 <TextView
@@ -223,32 +224,32 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                    android:textColor="@color/secondary"
                     android:ellipsize="end"
                     android:maxLines="2"
-                    android:text="Ổn định (-0.2kg)"
-                    android:textColor="#10B981"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:text="Ổn định (-0.2kg)" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
         <!-- Column 3: Huyết áp -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardBloodPressure"
+            style="@style/Widget.FamilyCare.Card.Level1.Flush"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_marginStart="4dp"
+            android:layout_marginStart="@dimen/space_xs"
             android:layout_weight="1"
-            app:cardBackgroundColor="#FFFFFF"
-            app:cardCornerRadius="14dp"
-            app:cardElevation="1dp"
+            app:cardBackgroundColor="@color/surface_container_lowest"
+            app:cardCornerRadius="@dimen/radius_md"
+            app:cardElevation="@dimen/card_elevation"
             app:strokeWidth="0dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="vertical"
-                android:padding="12dp">
+                android:padding="@dimen/card_gap">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -260,15 +261,15 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                        android:textColor="@color/on_surface_variant"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="Huyết áp"
-                        android:textColor="#6B7280"
-                        android:textSize="14sp" />
+                        android:text="Huyết áp" />
 
                     <ImageView
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
                         android:contentDescription="Blood Pressure"
                         android:src="@drawable/ic_heart_pulse" />
                 </LinearLayout>
@@ -284,34 +285,33 @@
                         android:id="@+id/tvBloodPressureValue"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.HeadlineSmall"
+                        android:fontFeatureSettings="tnum"
+                        android:textColor="@color/on_surface"
                         android:includeFontPadding="false"
-                        android:text="118/78"
-                        android:textColor="#0F2C23"
-                        android:textSize="25sp"
-                        android:textStyle="bold" />
+                        android:text="118/78" />
 
                 </LinearLayout>
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                    android:textColor="@color/on_surface_variant"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="mmHg"
-                    android:textColor="#6B7280"
-                    android:textSize="14sp" />
+                    android:text="mmHg" />
 
                 <TextView
                     android:id="@+id/tvBloodPressureStatus"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                    android:textColor="@color/primary"
                     android:ellipsize="end"
                     android:maxLines="2"
-                    android:text="Bình thường"
-                    android:textColor="#09483B"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:text="Bình thường" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>

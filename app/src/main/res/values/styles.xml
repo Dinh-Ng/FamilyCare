@@ -265,20 +265,35 @@
     <!-- ========================================================= -->
     <!-- NAVIGATION BARS                                           -->
     <!-- ========================================================= -->
+    <style name="TextAppearance.FamilyCare.BottomNavActive" parent="TextAppearance.FamilyCare.LabelMedium">
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="TextAppearance.FamilyCare.BottomNavInactive" parent="TextAppearance.FamilyCare.LabelMedium">
+        <item name="fontFamily">sans-serif</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textStyle">normal</item>
+    </style>
+
     <style name="Widget.FamilyCare.BottomNavigationView" parent="Widget.Material3.BottomNavigationView">
         <item name="android:background">@color/surface</item>
+        <item name="backgroundTint">@color/surface</item>
+        <item name="elevation">0dp</item>
         <item name="itemIconTint">@color/bottom_nav_icon_tint</item>
         <item name="itemTextColor">@color/bottom_nav_text_tint</item>
+        <item name="itemRippleColor">@color/surface_container</item>
         <item name="itemActiveIndicatorStyle">@style/Widget.FamilyCare.BottomNavigationView.ActiveIndicator</item>
-        <item name="itemTextAppearanceActive">@style/TextAppearance.FamilyCare.LabelMedium</item>
-        <item name="itemTextAppearanceInactive">@style/TextAppearance.FamilyCare.LabelMedium</item>
+        <item name="itemTextAppearanceActive">@style/TextAppearance.FamilyCare.BottomNavActive</item>
+        <item name="itemTextAppearanceInactive">@style/TextAppearance.FamilyCare.BottomNavInactive</item>
+        <item name="itemPaddingTop">@dimen/space_sm</item>
+        <item name="itemPaddingBottom">@dimen/space_sm</item>
         <item name="labelVisibilityMode">labeled</item>
     </style>
 
     <style name="Widget.FamilyCare.BottomNavigationView.ActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
         <item name="android:width">@dimen/bottom_nav_indicator_width</item>
         <item name="android:height">@dimen/bottom_nav_indicator_height</item>
-        <item name="color">@color/secondary_container</item>
+        <item name="android:color">@color/secondary_container</item>
         <item name="shapeAppearance">@style/ShapeAppearance.FamilyCare.Pill</item>
     </style>
 

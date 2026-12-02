@@ -14,6 +14,7 @@ class MemberWelcomeActivity : AppCompatActivity() {
 
         findViewById<TextView>(R.id.btnMemberWelcomeHome).setOnClickListener {
             startActivity(Intent(this, HomeActivity::class.java).apply {
+                putExtra(HomeActivity.EXTRA_USER_ROLE, HomeActivity.ROLE_MEMBER)
                 addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
             })
             finish()

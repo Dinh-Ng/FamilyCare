@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:id="@+id/nav_member_schedule"
+        android:icon="@drawable/ic_member_schedule_nav"
+        android:title="Lịch hẹn" />
+
+    <item
+        android:id="@+id/nav_member_health"
+        android:icon="@drawable/ic_member_health_nav"
+        android:title="Sức khỏe" />
+
+    <item
+        android:id="@+id/nav_member_meal"
+        android:icon="@drawable/ic_member_meal_nav"
+        android:title="Bữa ăn" />
+
+</menu>

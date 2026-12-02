@@ -8,34 +8,30 @@
     android:paddingTop="@dimen/space_md"
     android:paddingEnd="@dimen/screen_margin_horizontal"
     android:paddingBottom="@dimen/space_sm">
-
     <!-- Top Bar: Logo, Code, Actions -->
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:minHeight="@dimen/top_bar_height">
-
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
             android:orientation="vertical">
-
             <!-- Line 1: Logo + App Name -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
-
                 <ImageView
                     android:layout_width="@dimen/icon_size_lg"
                     android:layout_height="@dimen/icon_size_lg"
                     android:contentDescription="Logo"
                     android:src="@drawable/ic_family_care" />
-
                 <TextView
+                    style="@style/TextAppearance.FamilyCare.TitleMedium"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/space_sm"
@@ -43,7 +39,6 @@
                     android:textAppearance="@style/TextAppearance.FamilyCare.TitleLarge"
                     android:textColor="@color/primary" />
             </LinearLayout>
-
             <!-- Line 2: Family Code Badge -->
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -55,25 +50,21 @@
                 android:paddingTop="@dimen/space_xs"
                 android:paddingEnd="@dimen/space_sm"
                 android:paddingBottom="@dimen/space_xs">
-
                 <TextView
+                    style="@style/TextAppearance.FamilyCare.LabelMedium"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFeatureSettings="tnum"
                     android:text="# FAM-882"
-                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
-                    android:textColor="@color/on_secondary_container" />
-
+                    android:textColor="@color/primary" />
                 <ImageView
                     android:layout_width="@dimen/icon_size_sm"
                     android:layout_height="@dimen/icon_size_sm"
                     android:layout_marginStart="@dimen/space_xs"
                     android:contentDescription="Sao chép"
-                    android:src="@drawable/ic_copy_badge"
-                    app:tint="@color/on_secondary_container" />
+                    android:src="@drawable/ic_copy_badge" />
             </LinearLayout>
         </LinearLayout>
-
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -81,32 +72,20 @@
             android:layout_centerVertical="true"
             android:gravity="center_vertical"
             android:orientation="horizontal">
-
             <FrameLayout
                 android:layout_width="@dimen/avatar_size_md"
                 android:layout_height="@dimen/avatar_size_md"
                 android:background="@drawable/bg_white_circle_border"
                 android:clickable="true"
+                android:contentDescription="Thông báo"
                 android:focusable="true">
-
                 <ImageView
-                    android:layout_width="@dimen/icon_size_lg"
-                    android:layout_height="@dimen/icon_size_lg"
+                    android:layout_width="@dimen/icon_size_notification"
+                    android:layout_height="@dimen/icon_size_notification"
                     android:layout_gravity="center"
                     android:contentDescription="Thông báo"
-                    android:scaleType="centerInside"
                     android:src="@drawable/thongbao" />
-
-                <View
-                    android:layout_width="@dimen/badge_dot_size"
-                    android:layout_height="@dimen/badge_dot_size"
-                    android:layout_gravity="top|end"
-                    android:layout_marginTop="@dimen/space_sm"
-                    android:layout_marginEnd="@dimen/space_sm"
-                    android:background="@drawable/bg_pill_active"
-                    android:backgroundTint="@color/error" />
             </FrameLayout>
-
             <com.google.android.material.imageview.ShapeableImageView
                 android:layout_width="@dimen/avatar_size_md"
                 android:layout_height="@dimen/avatar_size_md"
@@ -114,252 +93,215 @@
                 android:contentDescription="Trang cá nhân"
                 android:scaleType="centerCrop"
                 android:src="@drawable/avataemail"
-                app:shapeAppearanceOverlay="@style/ShapeAppearance.FamilyCare.Circular" />
+                app:shapeAppearanceOverlay="@style/CircularImageView" />
         </LinearLayout>
     </RelativeLayout>
-
     <!-- Greeting Section -->
     <TextView
         android:id="@+id/tvGreetingTitle"
+        style="@style/TextAppearance.FamilyCare.HeadlineLarge"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/space_md"
         android:text="Chào buổi sáng, Bố Nam"
-        android:textAppearance="@style/TextAppearance.FamilyCare.HeadlineLarge" />
-
+        android:textColor="@color/on_surface" />
     <TextView
         android:id="@+id/tvGreetingSub"
+        style="@style/TextAppearance.FamilyCare.BodySmall"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/space_xs"
         android:text="Tổ ấm nhỏ (4 thành viên)"
-        android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall" />
-
+        android:textColor="@color/on_surface_variant" />
     <!-- Member Section Header -->
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/section_gap"
         android:layout_marginBottom="@dimen/card_gap">
-
         <TextView
+            style="@style/TextAppearance.FamilyCare.TitleMedium"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
             android:text="Thành viên"
-            android:textAppearance="@style/TextAppearance.FamilyCare.TitleMedium" />
-
+            android:textColor="@color/on_surface" />
         <TextView
+            style="@style/TextAppearance.FamilyCare.LabelMedium"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
+            android:fontFeatureSettings="tnum"
             android:text="4 người"
-            android:textAppearance="@style/TextAppearance.FamilyCare.LabelLarge"
             android:textColor="@color/primary" />
     </RelativeLayout>
-
     <!-- Members Horizontal Scroll bar -->
     <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:clipToPadding="false"
         android:scrollbars="none">
-
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal">
-
             <!-- 1. Cả nhà -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="@dimen/space_md"
                 android:gravity="center"
-                android:minWidth="@dimen/touch_target_min"
-                android:minHeight="@dimen/touch_target_min"
                 android:orientation="vertical">
-
                 <com.google.android.material.imageview.ShapeableImageView
                     android:layout_width="@dimen/avatar_size_lg"
                     android:layout_height="@dimen/avatar_size_lg"
                     android:contentDescription="Cả nhà"
                     android:scaleType="centerCrop"
                     android:src="@drawable/canha"
-                    app:shapeAppearanceOverlay="@style/ShapeAppearance.FamilyCare.Circular" />
-
+                    app:shapeAppearanceOverlay="@style/CircularImageView" />
                 <TextView
+                    style="@style/TextAppearance.FamilyCare.LabelMedium"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_sm"
                     android:text="Cả nhà"
-                    android:textAppearance="@style/TextAppearance.FamilyCare.TitleSmall" />
+                    android:textColor="@color/on_surface" />
             </LinearLayout>
-
-            <!-- 2. Bố Nam (Selected / Active) -->
+            <!-- 2. Bố Nam -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="@dimen/space_md"
                 android:gravity="center"
-                android:minWidth="@dimen/touch_target_min"
-                android:minHeight="@dimen/touch_target_min"
                 android:orientation="vertical">
-
                 <com.google.android.material.imageview.ShapeableImageView
                     android:layout_width="@dimen/avatar_size_lg"
                     android:layout_height="@dimen/avatar_size_lg"
                     android:contentDescription="Bố Nam"
                     android:scaleType="centerCrop"
                     android:src="@drawable/bonam"
-                    app:shapeAppearanceOverlay="@style/ShapeAppearance.FamilyCare.Circular"
+                    app:shapeAppearanceOverlay="@style/CircularImageView"
                     app:strokeColor="@color/primary"
                     app:strokeWidth="@dimen/stroke_thick" />
-
                 <TextView
+                    style="@style/TextAppearance.FamilyCare.LabelMedium"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_sm"
                     android:text="Bố Nam●"
-                    android:textAppearance="@style/TextAppearance.FamilyCare.TitleSmall"
                     android:textColor="@color/primary" />
             </LinearLayout>
-
             <!-- 3. Mẹ Lan -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="@dimen/space_md"
                 android:gravity="center"
-                android:minWidth="@dimen/touch_target_min"
-                android:minHeight="@dimen/touch_target_min"
                 android:orientation="vertical">
-
                 <com.google.android.material.imageview.ShapeableImageView
                     android:layout_width="@dimen/avatar_size_lg"
                     android:layout_height="@dimen/avatar_size_lg"
                     android:contentDescription="Mẹ Lan"
                     android:scaleType="centerCrop"
                     android:src="@drawable/melan"
-                    app:shapeAppearanceOverlay="@style/ShapeAppearance.FamilyCare.Circular" />
-
+                    app:shapeAppearanceOverlay="@style/CircularImageView" />
                 <TextView
+                    style="@style/TextAppearance.FamilyCare.LabelMedium"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_sm"
                     android:text="Mẹ Lan"
-                    android:textAppearance="@style/TextAppearance.FamilyCare.TitleSmall" />
+                    android:textColor="@color/on_surface" />
             </LinearLayout>
-
-            <!-- 4. Ông Hùng (with alert badge) -->
+            <!-- 4. Ông Hùng -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="@dimen/space_md"
                 android:gravity="center"
-                android:minWidth="@dimen/touch_target_min"
-                android:minHeight="@dimen/touch_target_min"
                 android:orientation="vertical">
-
                 <FrameLayout
                     android:layout_width="@dimen/avatar_size_lg"
                     android:layout_height="@dimen/avatar_size_lg">
-
                     <com.google.android.material.imageview.ShapeableImageView
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:contentDescription="Ông Hùng"
                         android:scaleType="centerCrop"
                         android:src="@drawable/onghung"
-                        app:shapeAppearanceOverlay="@style/ShapeAppearance.FamilyCare.Circular" />
-
+                        app:shapeAppearanceOverlay="@style/CircularImageView" />
                     <FrameLayout
                         android:layout_width="@dimen/icon_size_md"
                         android:layout_height="@dimen/icon_size_md"
                         android:layout_gravity="top|end"
                         android:background="@drawable/bg_badge_red">
-
                         <ImageView
                             android:layout_width="@dimen/icon_size_sm"
                             android:layout_height="@dimen/icon_size_sm"
                             android:layout_gravity="center"
                             android:contentDescription="Cảnh báo sức khỏe"
-                            android:padding="@dimen/space_xs"
                             android:src="@drawable/ic_badge_pulse" />
                     </FrameLayout>
                 </FrameLayout>
-
                 <TextView
+                    style="@style/TextAppearance.FamilyCare.LabelMedium"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_sm"
                     android:text="Ông Hùng"
-                    android:textAppearance="@style/TextAppearance.FamilyCare.TitleSmall" />
+                    android:textColor="@color/on_surface" />
             </LinearLayout>
-
-            <!-- 5. Bé Bo (with mint pill badge) -->
+            <!-- 5. Bé Bo -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="@dimen/space_md"
                 android:gravity="center"
-                android:minWidth="@dimen/touch_target_min"
-                android:minHeight="@dimen/touch_target_min"
                 android:orientation="vertical">
-
                 <FrameLayout
                     android:layout_width="@dimen/avatar_size_lg"
                     android:layout_height="@dimen/avatar_size_lg">
-
                     <com.google.android.material.imageview.ShapeableImageView
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:contentDescription="Bé Bo"
                         android:scaleType="centerCrop"
                         android:src="@drawable/bebo"
-                        app:shapeAppearanceOverlay="@style/ShapeAppearance.FamilyCare.Circular" />
-
+                        app:shapeAppearanceOverlay="@style/CircularImageView" />
                     <FrameLayout
                         android:layout_width="@dimen/icon_size_md"
                         android:layout_height="@dimen/icon_size_md"
                         android:layout_gravity="top|end"
                         android:background="@drawable/bg_badge_mint">
-
                         <ImageView
                             android:layout_width="@dimen/icon_size_sm"
                             android:layout_height="@dimen/icon_size_sm"
                             android:layout_gravity="center"
                             android:contentDescription="Lịch thuốc"
-                            android:padding="@dimen/space_xs"
                             android:src="@drawable/ic_badge_pill" />
                     </FrameLayout>
                 </FrameLayout>
-
                 <TextView
+                    style="@style/TextAppearance.FamilyCare.LabelMedium"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_sm"
                     android:text="Bé Bo"
-                    android:textAppearance="@style/TextAppearance.FamilyCare.TitleSmall" />
+                    android:textColor="@color/on_surface" />
             </LinearLayout>
-
             <!-- 6. Thêm -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:gravity="center"
-                android:minWidth="@dimen/touch_target_min"
-                android:minHeight="@dimen/touch_target_min"
                 android:orientation="vertical">
-
                 <FrameLayout
                     android:layout_width="@dimen/avatar_size_lg"
                     android:layout_height="@dimen/avatar_size_lg"
                     android:background="@drawable/bg_circle_icon">
-
                     <ImageView
                         android:layout_width="@dimen/icon_size_lg"
                         android:layout_height="@dimen/icon_size_lg"
@@ -368,16 +310,14 @@
                         android:src="@drawable/ic_add_person"
                         app:tint="@color/primary" />
                 </FrameLayout>
-
                 <TextView
+                    style="@style/TextAppearance.FamilyCare.LabelMedium"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_sm"
                     android:text="Thêm"
-                    android:textAppearance="@style/TextAppearance.FamilyCare.TitleSmall" />
+                    android:textColor="@color/on_surface" />
             </LinearLayout>
-
         </LinearLayout>
     </HorizontalScrollView>
-
 </LinearLayout>
