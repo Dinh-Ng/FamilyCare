@@ -30,12 +30,12 @@
                 android:orientation="horizontal">
 
                 <FrameLayout
-                    android:layout_width="@dimen/icon_container_sm"
-                    android:layout_height="@dimen/icon_container_sm">
+                    android:layout_width="@dimen/chip_height"
+                    android:layout_height="@dimen/chip_height">
 
                     <View
-                        android:layout_width="@dimen/icon_container_sm"
-                        android:layout_height="@dimen/icon_container_sm"
+                        android:layout_width="@dimen/chip_height"
+                        android:layout_height="@dimen/chip_height"
                         android:background="@drawable/bg_circle_icon_teal" />
 
                     <ImageView
@@ -126,8 +126,8 @@
                 app:layout_constraintTop_toTopOf="parent">
 
                 <ImageView
-                    android:layout_width="@dimen/pointer_width"
-                    android:layout_height="@dimen/pointer_height"
+                    android:layout_width="@dimen/icon_size_notification"
+                    android:layout_height="@dimen/icon_size_md"
                     android:contentDescription="Pointer"
                     android:src="@drawable/ic_triangle_down"
                     app:tint="@color/primary" />
@@ -145,7 +145,7 @@
             <View
                 android:id="@+id/viewBmiBar"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/bmi_bar_height"
+                android:layout_height="@dimen/badge_dot_size"
                 android:layout_marginTop="@dimen/space_xs"
                 android:background="@drawable/bg_bmi_bar"
                 app:layout_constraintTop_toBottomOf="@+id/layoutBmiPointer" />

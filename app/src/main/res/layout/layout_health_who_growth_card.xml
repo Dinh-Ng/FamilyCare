@@ -120,7 +120,7 @@
 
         <RelativeLayout
             android:layout_width="match_parent"
-            android:layout_height="@dimen/chart_height"
+            android:layout_height="@dimen/meal_banner_height"
             android:layout_marginTop="@dimen/card_gap"
             android:background="@drawable/bg_chart_box"
             android:padding="@dimen/card_gap">

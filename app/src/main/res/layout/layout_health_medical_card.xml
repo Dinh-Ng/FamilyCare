@@ -57,8 +57,8 @@
             android:padding="@dimen/space_md">
 
             <com.google.android.material.card.MaterialCardView
-                android:layout_width="@dimen/icon_container_sm"
-                android:layout_height="@dimen/icon_container_sm"
+                android:layout_width="@dimen/chip_height"
+                android:layout_height="@dimen/chip_height"
                 app:cardBackgroundColor="@color/secondary_container"
                 app:cardCornerRadius="@dimen/radius_md"
                 app:cardElevation="0dp"
@@ -150,8 +150,8 @@
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardInfoIcon"
-                    android:layout_width="@dimen/icon_container_sm"
-                    android:layout_height="@dimen/icon_container_sm"
+                    android:layout_width="@dimen/chip_height"
+                    android:layout_height="@dimen/chip_height"
                     app:cardBackgroundColor="@color/tertiary_fixed"
                     app:cardCornerRadius="@dimen/radius_md"
                     app:cardElevation="0dp"

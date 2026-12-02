@@ -43,8 +43,8 @@
 
         <FrameLayout
             android:id="@+id/btnEditPhysical"
-            android:layout_width="@dimen/icon_container_sm"
-            android:layout_height="@dimen/icon_container_sm"
+            android:layout_width="@dimen/chip_height"
+            android:layout_height="@dimen/chip_height"
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
             android:background="@drawable/bg_circle_button_mint">
