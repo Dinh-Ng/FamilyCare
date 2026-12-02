@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- Rice Dome (Top) -->
+    <path
+        android:pathData="M5,12 C5,7.5 8,4.5 12,4.5 C16,4.5 19,7.5 19,12"
+        android:strokeColor="@color/primary"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Vertical Rice Texture / Divider -->
+    <path
+        android:pathData="M12,4.5 V12"
+        android:strokeColor="@color/primary"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Bowl Rim / Divider line -->
+    <path
+        android:pathData="M4,12 H20"
+        android:strokeColor="@color/primary"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Bowl Body -->
+    <path
+        android:pathData="M5,12 C5,16 8,18.5 12,18.5 C16,18.5 19,16 19,12"
+        android:strokeColor="@color/primary"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Bowl Base / Stand -->
+    <path
+        android:pathData="M9.5,18.5 V20.5 H14.5 V18.5"
+        android:strokeColor="@color/primary"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>
