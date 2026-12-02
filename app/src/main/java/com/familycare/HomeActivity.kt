@@ -16,14 +16,15 @@ import com.google.android.material.bottomnavigation.BottomNavigationView
 
 class HomeActivity : AppCompatActivity() {
 
-    private var activeTabId: Int = R.id.nav_home
     private var userRole: String = ROLE_PARENT
+    private var activeTabId: Int = R.id.nav_home
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.view_home_bottom_nav)
 
         userRole = resolveUserRole(intent)
+        activeTabId = defaultTabForRole(userRole)
 
         val rootLayout = findViewById<View>(R.id.rootLayout)
         ViewCompat.setOnApplyWindowInsetsListener(rootLayout) { v, insets ->
@@ -33,12 +34,15 @@ class HomeActivity : AppCompatActivity() {
         }
 
         val bottomNav = findViewById<BottomNavigationView>(R.id.bottomNavigation)
+        setupBottomMenu(bottomNav)
 
         if (savedInstanceState == null) {
-            showTab(R.id.nav_home, animate = false)
+            showTab(activeTabId, animate = false)
         } else {
-            activeTabId = savedInstanceState.getInt(KEY_ACTIVE_TAB, R.id.nav_home)
             userRole = savedInstanceState.getString(KEY_USER_ROLE, userRole)
+            activeTabId = savedInstanceState.getInt(KEY_ACTIVE_TAB, defaultTabForRole(userRole))
+            setupBottomMenu(bottomNav)
+            bottomNav.selectedItemId = activeTabId
         }
 
         bottomNav.setOnItemSelectedListener { item ->
@@ -57,8 +61,11 @@ class HomeActivity : AppCompatActivity() {
         val newRole = resolveUserRole(intent)
         if (newRole != userRole) {
             userRole = newRole
-            findViewById<BottomNavigationView>(R.id.bottomNavigation).selectedItemId = R.id.nav_home
-            showTab(R.id.nav_home, animate = false)
+            val defaultTab = defaultTabForRole(userRole)
+            val bottomNav = findViewById<BottomNavigationView>(R.id.bottomNavigation)
+            setupBottomMenu(bottomNav)
+            bottomNav.selectedItemId = defaultTab
+            showTab(defaultTab, animate = false)
         }
     }
 
@@ -75,12 +82,23 @@ class HomeActivity : AppCompatActivity() {
             .getString(KEY_USER_ROLE, ROLE_PARENT) ?: ROLE_PARENT
     }
 
-    private fun fragmentTag(tabId: Int): String =
-        if (tabId == R.id.nav_home) "tab_home_$userRole" else "tab_$tabId"
+    private fun defaultTabForRole(role: String): Int =
+        if (role == ROLE_MEMBER) R.id.nav_member_schedule else R.id.nav_home
+
+    private fun setupBottomMenu(bottomNav: BottomNavigationView) {
+        val menuRes = if (userRole == ROLE_MEMBER) {
+            R.menu.bottom_nav_menu_member
+        } else {
+            R.menu.bottom_nav_menu
+        }
+        bottomNav.menu.clear()
+        bottomNav.inflateMenu(menuRes)
+    }
+
+    private fun fragmentTag(tabId: Int): String = "tab_${userRole}_$tabId"
 
     private fun showTab(tabId: Int, animate: Boolean): Boolean {
         val targetTag = fragmentTag(tabId)
-        val currentTag = fragmentTag(activeTabId)
         val fm = supportFragmentManager
         val targetFragment = fm.findFragmentByTag(targetTag) ?: createFragment(tabId)
             ?: return false
@@ -95,9 +113,6 @@ class HomeActivity : AppCompatActivity() {
                 transaction.hide(existing)
             }
         }
-        fm.findFragmentByTag(currentTag)?.let { current ->
-            if (current != targetFragment) transaction.hide(current)
-        }
 
         if (targetFragment.isAdded) {
             transaction.show(targetFragment)
@@ -111,9 +126,10 @@ class HomeActivity : AppCompatActivity() {
     }
 
     private fun createFragment(tabId: Int): Fragment? = when (tabId) {
-        R.id.nav_home -> if (userRole == ROLE_MEMBER) MemberHomeFragment() else HomeFragment()
-        R.id.nav_health -> HealthFragment()
-        R.id.nav_nutrition -> NutritionFragment()
+        R.id.nav_home -> HomeFragment()
+        R.id.nav_member_schedule -> MemberHomeFragment()
+        R.id.nav_health, R.id.nav_member_health -> HealthFragment()
+        R.id.nav_nutrition, R.id.nav_member_meal -> NutritionFragment()
         R.id.nav_schedule -> ScheduleFragment()
         else -> null
     }
