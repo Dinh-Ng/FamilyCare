@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="100dp">
+
+            <!-- 1. Header & Month Bar -->
+            <include layout="@layout/layout_schedule_header_month" />
+
+            <!-- 2. Week Calendar Strip -->
+            <include layout="@layout/layout_schedule_week_strip" />
+
+            <!-- 3. Member Filter Bar -->
+            <include layout="@layout/layout_schedule_member_filter" />
+
+            <!-- 4. Today Progress Card -->
+            <include layout="@layout/layout_schedule_progress_card" />
+
+            <!-- 5. Detailed Schedule Section -->
+            <include layout="@layout/layout_schedule_details_section" />
+
+            <!-- 6. Family Journal Section -->
+            <include layout="@layout/layout_schedule_journal_section" />
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <!-- 7. Floating Action Button: + Thêm lịch nhắc mới -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="@dimen/schedule_fab_height"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="@dimen/screen_margin_horizontal"
+        android:layout_marginBottom="24dp"
+        android:background="@drawable/bg_teal_pill"
+        android:elevation="8dp"
+        android:gravity="center"
+        android:paddingStart="@dimen/space_xl"
+        android:paddingEnd="@dimen/space_xl"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="@dimen/icon_size_md"
+            android:layout_height="@dimen/icon_size_md"
+            android:layout_marginEnd="@dimen/space_sm"
+            android:contentDescription="Thêm"
+            android:src="@drawable/ic_plus"
+            app:tint="@color/white" />
+
+        <TextView
+            style="@style/TextAppearance.FamilyCare.LabelLarge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Thêm lịch nhắc mới"
+            android:textColor="@color/white"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+</FrameLayout>

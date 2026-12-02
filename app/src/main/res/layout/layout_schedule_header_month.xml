@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/screen_margin_horizontal"
+    android:paddingTop="@dimen/space_md"
+    android:paddingEnd="@dimen/screen_margin_horizontal"
+    android:paddingBottom="@dimen/space_sm">
+
+    <!-- Screen Title -->
+    <TextView
+        style="@style/TextAppearance.FamilyCare.HeadlineLarge"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Lịch Nhắc Nhở &amp; Nhật Ký"
+        android:textColor="@color/on_surface" />
+
+    <TextView
+        style="@style/TextAppearance.FamilyCare.BodySmall"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_xs"
+        android:text="Theo dõi uống thuốc, lịch khám &amp; nhật ký gia đình"
+        android:textColor="@color/on_surface_variant" />
+
+    <!-- Month & Today Bar -->
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_md"
+        android:gravity="center_vertical">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentStart="true"
+            android:layout_centerVertical="true"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/TextAppearance.FamilyCare.LabelMedium"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFeatureSettings="tnum"
+                android:text="THÁNG 10, 2023"
+                android:textColor="@color/primary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/TextAppearance.FamilyCare.TitleMedium"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Hôm nay, Thứ Hai 14"
+                    android:textColor="@color/on_surface" />
+
+                <View
+                    android:layout_width="@dimen/badge_dot_size"
+                    android:layout_height="@dimen/badge_dot_size"
+                    android:layout_marginStart="@dimen/space_sm"
+                    android:background="@drawable/bg_green_dot" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- "Tháng này" Button -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/chip_height"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:background="@drawable/bg_pill_mint_light"
+            android:gravity="center"
+            android:paddingStart="@dimen/space_md"
+            android:paddingEnd="@dimen/space_md"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="@dimen/icon_size_sm"
+                android:layout_height="@dimen/icon_size_sm"
+                android:layout_marginEnd="@dimen/space_xs"
+                android:contentDescription="Lịch"
+                android:src="@drawable/ic_schedule_nav"
+                app:tint="@color/primary" />
+
+            <TextView
+                style="@style/TextAppearance.FamilyCare.LabelMedium"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Tháng này"
+                android:textColor="@color/primary"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </RelativeLayout>
+</LinearLayout>

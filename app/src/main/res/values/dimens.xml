@@ -47,4 +47,30 @@
     <dimen name="meal_banner_height">176dp</dimen>
     <dimen name="divider_height">1dp</dimen>
     <dimen name="headline_large_size">28sp</dimen>
+
+    <!-- Schedule Screen Dimensions -->
+    <dimen name="schedule_week_item_height">72dp</dimen>
+    <dimen name="schedule_progress_container_size">96dp</dimen>
+    <dimen name="schedule_progress_bg_size">80dp</dimen>
+    <dimen name="schedule_progress_arc_size">76dp</dimen>
+    <dimen name="schedule_fab_height">52dp</dimen>
+    <dimen name="schedule_progress_text_size">15sp</dimen>
+
+    <!-- New Dimensions for Schedule & Member Filters -->
+    <dimen name="space_6dp">6dp</dimen>
+    <dimen name="space_18dp">18dp</dimen>
+    <dimen name="avatar_size_64dp">64dp</dimen>
+    <dimen name="container_size_52dp">52dp</dimen>
+    <dimen name="icon_size_28dp">28dp</dimen>
+    <dimen name="badge_size_14dp">14dp</dimen>
+    <dimen name="stroke_2_5dp">2.5dp</dimen>
+    <dimen name="icon_size_26dp">26dp</dimen>
+    <dimen name="container_size_40dp">40dp</dimen>
+    <dimen name="icon_size_20dp">20dp</dimen>
+    <dimen name="space_5dp">5dp</dimen>
+    <dimen name="space_48dp">48dp</dimen>
+    <dimen name="space_2dp">2dp</dimen>
+    <dimen name="text_size_16sp">16sp</dimen>
+    <dimen name="text_size_14sp">14sp</dimen>
+    <dimen name="space_14dp">14dp</dimen>
 </resources>
