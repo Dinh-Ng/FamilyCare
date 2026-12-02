@@ -18,6 +18,7 @@
         <activity android:name=".auth.CreateFamilyActivity" android:exported="false" />
         <activity android:name=".auth.FamilyCreatedActivity" android:exported="false" />
         <activity android:name=".auth.MemberWelcomeActivity" android:exported="false" />
+        <activity android:name=".auth.CreateReminderActivity" android:exported="false" />
 
         <activity
             android:name=".auth.LoginActivity"
