@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<HorizontalScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipToPadding="false"
+    android:paddingStart="@dimen/screen_margin_horizontal"
+    android:paddingEnd="@dimen/screen_margin_horizontal"
+    android:paddingTop="@dimen/space_sm"
+    android:paddingBottom="@dimen/space_md"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <!-- 1. Cả nhà (Selected) -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/space_18dp"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <FrameLayout
+                android:layout_width="@dimen/avatar_size_64dp"
+                android:layout_height="@dimen/avatar_size_64dp"
+                android:background="@drawable/bg_teal_circle_border">
+
+                <FrameLayout
+                    android:layout_width="@dimen/container_size_52dp"
+                    android:layout_height="@dimen/container_size_52dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_circle_icon">
+
+                    <ImageView
+                        android:layout_width="@dimen/icon_size_28dp"
+                        android:layout_height="@dimen/icon_size_28dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="Cả nhà"
+                        android:src="@drawable/ic_family_group"
+                        app:tint="@color/primary" />
+                </FrameLayout>
+            </FrameLayout>
+
+            <TextView
+                style="@style/TextAppearance.FamilyCare.LabelMedium"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_6dp"
+                android:text="• Cả nhà"
+                android:textColor="@color/primary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- 2. Ông Hùng -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/space_18dp"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <RelativeLayout
+                android:layout_width="@dimen/avatar_size_64dp"
+                android:layout_height="@dimen/avatar_size_64dp">
+
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:layout_width="@dimen/avatar_size_64dp"
+                    android:layout_height="@dimen/avatar_size_64dp"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/onghung"
+                    app:shapeAppearanceOverlay="@style/CircularImageView" />
+
+                <View
+                    android:layout_width="@dimen/badge_size_14dp"
+                    android:layout_height="@dimen/badge_size_14dp"
+                    android:layout_alignParentEnd="true"
+                    android:layout_alignParentTop="true"
+                    android:background="@drawable/bg_green_dot" />
+            </RelativeLayout>
+
+            <TextView
+                style="@style/TextAppearance.FamilyCare.LabelMedium"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_6dp"
+                android:text="Ông Hùng"
+                android:textColor="@color/on_surface_variant" />
+        </LinearLayout>
+
+        <!-- 3. Bé Bo -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/space_18dp"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <RelativeLayout
+                android:layout_width="@dimen/avatar_size_64dp"
+                android:layout_height="@dimen/avatar_size_64dp">
+
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:layout_width="@dimen/avatar_size_64dp"
+                    android:layout_height="@dimen/avatar_size_64dp"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/bebo"
+                    app:shapeAppearanceOverlay="@style/CircularImageView" />
+
+                <View
+                    android:layout_width="@dimen/badge_size_14dp"
+                    android:layout_height="@dimen/badge_size_14dp"
+                    android:layout_alignParentEnd="true"
+                    android:layout_alignParentTop="true"
+                    android:background="@drawable/bg_badge_red" />
+            </RelativeLayout>
+
+            <TextView
+                style="@style/TextAppearance.FamilyCare.LabelMedium"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_6dp"
+                android:text="Bé Bo"
+                android:textColor="@color/on_surface_variant" />
+        </LinearLayout>
+
+        <!-- 4. Bố Nam -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/space_18dp"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:layout_width="@dimen/avatar_size_64dp"
+                android:layout_height="@dimen/avatar_size_64dp"
+                android:scaleType="centerCrop"
+                android:src="@drawable/bonam"
+                app:shapeAppearanceOverlay="@style/CircularImageView" />
+
+            <TextView
+                style="@style/TextAppearance.FamilyCare.LabelMedium"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_6dp"
+                android:text="Bố Nam"
+                android:textColor="@color/on_surface_variant" />
+        </LinearLayout>
+
+        <!-- 5. Mẹ Lan -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:layout_width="@dimen/avatar_size_64dp"
+                android:layout_height="@dimen/avatar_size_64dp"
+                android:scaleType="centerCrop"
+                android:src="@drawable/melan"
+                app:shapeAppearanceOverlay="@style/CircularImageView" />
+
+            <TextView
+                style="@style/TextAppearance.FamilyCare.LabelMedium"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_6dp"
+                android:text="Mẹ Lan"
+                android:textColor="@color/on_surface_variant" />
+        </LinearLayout>
+
+    </LinearLayout>
+</HorizontalScrollView>

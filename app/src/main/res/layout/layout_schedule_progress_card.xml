@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.FamilyCare.Card.Level1"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="@dimen/screen_margin_horizontal"
+    android:layout_marginEnd="@dimen/screen_margin_horizontal"
+    android:layout_marginTop="@dimen/space_sm"
+    android:layout_marginBottom="@dimen/card_gap">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <!-- Header Row inside Card -->
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentStart="true"
+                android:layout_toStartOf="@id/progressCircleContainer"
+                android:layout_marginEnd="@dimen/space_md"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="@dimen/icon_size_md"
+                        android:layout_height="@dimen/icon_size_md"
+                        android:layout_marginEnd="@dimen/space_xs"
+                        android:contentDescription="Tiến độ"
+                        android:src="@drawable/ic_shield_check"
+                        app:tint="@color/primary" />
+
+                    <TextView
+                        style="@style/TextAppearance.FamilyCare.LabelMedium"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="TIẾN ĐỘ HÔM NAY"
+                        android:textColor="@color/primary"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_xs"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        style="@style/TextAppearance.FamilyCare.HeadlineLarge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:text="3/5"
+                        android:textColor="@color/on_surface"
+                        android:textSize="28sp" />
+
+                    <TextView
+                        style="@style/TextAppearance.FamilyCare.LabelSmall"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/space_sm"
+                        android:background="@drawable/bg_badge_mint"
+                        android:paddingStart="@dimen/space_sm"
+                        android:paddingTop="4dp"
+                        android:paddingEnd="@dimen/space_sm"
+                        android:paddingBottom="4dp"
+                        android:text="60% Hoàn thành"
+                        android:textColor="@color/primary"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Circular Progress Indicator - Thiết kế chuẩn với nền mờ -->
+            <FrameLayout
+                android:id="@+id/progressCircleContainer"
+                android:layout_width="@dimen/schedule_progress_container_size"
+                android:layout_height="@dimen/schedule_progress_container_size"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true">
+
+                <!-- Soft background decorative mint circle glow -->
+                <View
+                    android:layout_width="@dimen/schedule_progress_bg_size"
+                    android:layout_height="@dimen/schedule_progress_bg_size"
+                    android:layout_gravity="center"
+                    android:alpha="0.45"
+                    android:background="@drawable/bg_mint_circle" />
+
+                <!-- Custom Vector Progress Arc matching design -->
+                <ImageView
+                    android:layout_width="@dimen/schedule_progress_arc_size"
+                    android:layout_height="@dimen/schedule_progress_arc_size"
+                    android:layout_gravity="center"
+                    android:contentDescription="Tiến độ"
+                    android:src="@drawable/bg_circular_progress_arc" />
+
+                <!-- Prominent "60%" text with gold/bronze shadow -->
+                <TextView
+                    style="@style/TextAppearance.FamilyCare.HeadlineMedium"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:fontFeatureSettings="tnum"
+                    android:shadowColor="#C68A36"
+                    android:shadowDx="1"
+                    android:shadowDy="1"
+                    android:shadowRadius="2"
+                    android:text="60%"
+                    android:textColor="@color/primary"
+                    android:textSize="@dimen/schedule_progress_text_size"
+                    android:textStyle="bold" />
+            </FrameLayout>
+        </RelativeLayout>
+
+        <!-- Segmented Progress Bar (5 bars) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="6dp"
+            android:layout_marginTop="@dimen/card_gap"
+            android:orientation="horizontal"
+            android:weightSum="5">
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/bg_teal_pill" />
+            <View
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/bg_teal_pill" />
+            <View
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/bg_teal_pill" />
+            <View
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/bg_gray_badge" />
+            <View
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/bg_gray_badge" />
+        </LinearLayout>
+
+    </LinearLayout>
+</androidx.cardview.widget.CardView>

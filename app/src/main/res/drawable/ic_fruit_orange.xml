@@ -1,0 +1,17 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Fruit Circle Body -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#3C0800"
+        android:strokeWidth="1.8"
+        android:pathData="M 12,9.5 A 6.5,6.5 0 1,1 11.9,9.5 Z" />
+
+    <!-- Stem & Leaf on Top -->
+    <path
+        android:fillColor="#3C0800"
+        android:pathData="M 12,9.5 C 10.5,6.5 11,4 14,4 C 14,6.5 12,9.5 12,9.5 Z" />
+</vector>
