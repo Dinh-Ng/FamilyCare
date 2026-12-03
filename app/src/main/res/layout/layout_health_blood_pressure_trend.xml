@@ -71,7 +71,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/chart_container_height"
                 android:layout_marginTop="@dimen/space_sm"
-                android:background="@drawable/bg_chart_box"
+                android:background="@drawable/bg_dashed_chart_box"
                 android:orientation="vertical"
                 android:padding="@dimen/space_10dp">
                 <TextView
