@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 3 list lines on left -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M3,7h11v2H3V7zm0,5h11v2H3v-2zm0,5h7v2H3v-2z" />
+    <!-- Pencil on right (cleaned up) -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M7,23V21.25L14.06,14.19L15.88,16.01L8.82,23H7ZM19.14,7.59c0.39,-0.39 0.39,-1.02 0,-1.41l-1.83,-1.83c-0.39,-0.39 -1.02,-0.39 -1.41,0l-1.83,1.83l3.25,3.25l1.82,-1.84z" />
+</vector>

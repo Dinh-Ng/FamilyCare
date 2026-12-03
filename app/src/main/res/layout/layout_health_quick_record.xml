@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/section_gap"
+    android:orientation="vertical">
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <FrameLayout
+            android:layout_width="@dimen/container_size_22dp"
+            android:layout_height="@dimen/container_size_22dp"
+            android:background="@drawable/bg_teal_circle_border">
+            <ImageView
+                android:layout_width="@dimen/icon_size_15dp"
+                android:layout_height="@dimen/icon_size_15dp"
+                android:layout_gravity="center"
+                android:contentDescription="Plus"
+                android:src="@drawable/ic_plus"
+                app:tint="@color/primary" />
+        </FrameLayout>
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_sm"
+            android:text="Ghi nhận nhanh chỉ số"
+            android:textAppearance="@style/TextAppearance.FamilyCare.TitleLarge"
+            android:textColor="@color/on_surface" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/card_gap"
+        android:baselineAligned="false"
+        android:orientation="horizontal"
+        android:weightSum="@integer/weight_two">
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.FamilyCare.Card.Level1.Flush"
+            android:layout_width="@dimen/space_zero"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/space_6dp"
+            android:layout_weight="@integer/weight_one"
+            app:cardBackgroundColor="@color/surface_container_lowest"
+            app:cardCornerRadius="@dimen/space_zero"
+            app:cardElevation="@dimen/card_elevation"
+            app:strokeWidth="@dimen/space_zero">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/space_md">
+                <RelativeLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+                    <FrameLayout
+                        android:layout_width="@dimen/container_size_40dp"
+                        android:layout_height="@dimen/container_size_40dp"
+                        android:layout_alignParentStart="true"
+                        android:background="@drawable/bg_circle_icon_teal">
+                        <ImageView
+                            android:layout_width="@dimen/icon_size_20dp"
+                            android:layout_height="@dimen/icon_size_20dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="BP"
+                            android:src="@drawable/ic_health_pulse_card"
+                            app:tint="@color/primary" />
+                    </FrameLayout>
+                    <ImageView
+                        android:layout_width="@dimen/icon_size_20dp"
+                        android:layout_height="@dimen/icon_size_20dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:contentDescription="Edit"
+                        android:src="@drawable/ic_quick_edit_note"
+                        app:tint="@color/outline" />
+                </RelativeLayout>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_sm"
+                    android:text="Đo huyết áp"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
+                    android:textColor="@color/on_surface_variant" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_2dp"
+                    android:text="Huyết áp"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.TitleLarge"
+                    android:textColor="@color/on_surface" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_sm"
+                    android:text="+ Nhập ngay &gt;"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                    android:textColor="@color/primary" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.FamilyCare.Card.Level1.Flush"
+            android:layout_width="@dimen/space_zero"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_6dp"
+            android:layout_weight="@integer/weight_one"
+            app:cardBackgroundColor="@color/surface_container_lowest"
+            app:cardCornerRadius="@dimen/space_zero"
+            app:cardElevation="@dimen/card_elevation"
+            app:strokeWidth="@dimen/space_zero">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/space_md">
+                <RelativeLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+                    <FrameLayout
+                        android:layout_width="@dimen/container_size_40dp"
+                        android:layout_height="@dimen/container_size_40dp"
+                        android:layout_alignParentStart="true"
+                        android:background="@drawable/bg_coral_circle">
+                        <ImageView
+                            android:layout_width="@dimen/icon_size_20dp"
+                            android:layout_height="@dimen/icon_size_20dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="Glucose"
+                            android:src="@drawable/ic_glucose_drop"
+                            app:tint="@color/tertiary" />
+                    </FrameLayout>
+                    <ImageView
+                        android:layout_width="@dimen/icon_size_20dp"
+                        android:layout_height="@dimen/icon_size_20dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:contentDescription="Edit"
+                        android:src="@drawable/ic_quick_edit_note"
+                        app:tint="@color/outline" />
+                </RelativeLayout>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_sm"
+                    android:text="Đo đường máu"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
+                    android:textColor="@color/on_surface_variant" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_2dp"
+                    android:text="Đường huyết"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.TitleLarge"
+                    android:textColor="@color/on_surface" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_sm"
+                    android:text="+ Nhập ngay &gt;"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                    android:textColor="@color/tertiary" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+</LinearLayout>

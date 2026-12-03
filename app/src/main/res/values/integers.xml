@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <integer name="weight_one">1</integer>
+    <integer name="weight_two">2</integer>
+    <integer name="weight_three">3</integer>
+    <integer name="weight_seven">7</integer>
+    <integer name="weight_forty">40</integer>
+    <integer name="weight_sixty">60</integer>
+    <integer name="weight_hundred">100</integer>
+</resources>

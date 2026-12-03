@@ -1,0 +1,56 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="280dp"
+    android:height="80dp"
+    android:viewportWidth="280"
+    android:viewportHeight="80">
+
+    <!-- Trend Line -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M20,55 L60,48 L100,68 L140,38 L180,35 L220,28 L260,20"
+        android:strokeWidth="2.5"
+        android:strokeColor="#00614F"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Node 1 (T2) -->
+    <path
+        android:fillColor="#00614F"
+        android:pathData="M20,55m-4,0a4,4 0,1,1 8,0a4,4 0,1,1 -8,0" />
+
+    <!-- Node 2 (T3) -->
+    <path
+        android:fillColor="#00614F"
+        android:pathData="M60,48m-4,0a4,4 0,1,1 8,0a4,4 0,1,1 -8,0" />
+
+    <!-- Node 3 (T4) -->
+    <path
+        android:fillColor="#00614F"
+        android:pathData="M100,68m-4,0a4,4 0,1,1 8,0a4,4 0,1,1 -8,0" />
+
+    <!-- Node 4 (T5) -->
+    <path
+        android:fillColor="#00614F"
+        android:pathData="M140,38m-4,0a4,4 0,1,1 8,0a4,4 0,1,1 -8,0" />
+
+    <!-- Node 5 (T6) -->
+    <path
+        android:fillColor="#00614F"
+        android:pathData="M180,35m-4,0a4,4 0,1,1 8,0a4,4 0,1,1 -8,0" />
+
+    <!-- Node 6 (H.qua) -->
+    <path
+        android:fillColor="#00614F"
+        android:pathData="M220,28m-5,0a5,5 0,1,1 10,0a5,5 0,1,1 -10,0" />
+
+    <!-- Node 7 (H.nay) Halo -->
+    <path
+        android:fillColor="#3300614F"
+        android:pathData="M260,20m-9,0a9,9 0,1,1 18,0a9,9 0,1,1 -18,0" />
+
+    <!-- Node 7 (H.nay) Solid Center -->
+    <path
+        android:fillColor="#00614F"
+        android:pathData="M260,20m-5,0a5,5 0,1,1 10,0a5,5 0,1,1 -10,0" />
+
+</vector>

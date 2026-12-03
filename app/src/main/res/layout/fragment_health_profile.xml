@@ -2,14 +2,12 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F4FAF8"
+    android:background="@color/background"
     android:orientation="vertical">
-
     <!-- Top Header Bar -->
     <include
         android:id="@+id/layoutHeader"
         layout="@layout/layout_health_header" />
-
     <!-- Scrollable Main Content -->
     <androidx.core.widget.NestedScrollView
         android:id="@+id/scrollViewHealth"
@@ -17,41 +15,30 @@
         android:layout_height="match_parent"
         android:clipToPadding="false"
         android:overScrollMode="never"
-        android:paddingBottom="84dp">
-
+        android:paddingBottom="@dimen/bottom_nav_height">
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="16dp"
-            android:paddingBottom="16dp">
-
-            <!-- SECTION 1: Member List -->
+            android:paddingHorizontal="@dimen/screen_margin_horizontal"
+            android:paddingTop="@dimen/space_md"
+            android:paddingBottom="@dimen/space_lg">
+            <!-- SECTION 1: Greeting Card -->
             <include
-                android:id="@+id/sectionMembers"
-                layout="@layout/layout_health_member_section" />
-
-            <!-- SECTION 2: Physical Indicators Card -->
+                android:id="@+id/sectionGreeting"
+                layout="@layout/layout_health_greeting_card" />
+            <!-- SECTION 2: Quick Record Metrics -->
             <include
-                android:id="@+id/sectionPhysical"
-                layout="@layout/layout_health_physical_section" />
-
-            <!-- SECTION 3: Thước đo BMI Người lớn Card -->
+                android:id="@+id/sectionQuickRecord"
+                layout="@layout/layout_health_quick_record" />
+            <!-- SECTION 3: Latest Vitals (Blood Pressure & Small Cards) -->
             <include
-                android:id="@+id/cardBmi"
-                layout="@layout/layout_health_bmi_card" />
-
-            <!-- SECTION 4: Biểu đồ Tăng trưởng WHO Card -->
+                android:id="@+id/sectionLatestVitals"
+                layout="@layout/layout_health_latest_vitals" />
+            <!-- SECTION 4: 7-Day Blood Pressure Trend -->
             <include
-                android:id="@+id/cardWhoGrowth"
-                layout="@layout/layout_health_who_growth_card" />
-
-            <!-- SECTION 5: Cảnh báo & Tiền sử Y tế Card -->
-            <include
-                android:id="@+id/cardMedicalHistory"
-                layout="@layout/layout_health_medical_card" />
-
+                android:id="@+id/sectionBpTrend"
+                layout="@layout/layout_health_blood_pressure_trend" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
-
 </LinearLayout>

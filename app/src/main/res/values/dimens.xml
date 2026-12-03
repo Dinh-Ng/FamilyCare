@@ -75,9 +75,19 @@
     <dimen name="text_size_14sp">14sp</dimen>
     <dimen name="space_14dp">14dp</dimen>
 
-
     <dimen name="icon_size_xl">32dp</dimen>
     <dimen name="auth_code_input_height">64dp</dimen>
     <dimen name="auth_hero_icon_size">96dp</dimen>
-</resources>
 
+    <!-- Dimensions for Health Components -->
+    <dimen name="space_3dp">3dp</dimen>
+    <dimen name="space_10dp">10dp</dimen>
+    <dimen name="icon_size_15dp">15dp</dimen>
+    <dimen name="container_size_22dp">22dp</dimen>
+    <dimen name="text_size_12sp">12sp</dimen>
+    <dimen name="text_size_18sp">18sp</dimen>
+    <dimen name="text_size_20sp">20sp</dimen>
+    <dimen name="text_size_22sp">22sp</dimen>
+    <dimen name="text_size_44sp">44sp</dimen>
+    <dimen name="chart_container_height">115dp</dimen>
+</resources>

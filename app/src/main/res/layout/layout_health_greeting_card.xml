@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/card_gap"
+    app:cardBackgroundColor="@color/surface_container_lowest"
+    app:cardCornerRadius="@dimen/space_zero"
+    app:cardElevation="@dimen/card_elevation"
+    app:strokeWidth="@dimen/space_zero">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="@dimen/space_md">
+        <FrameLayout
+            android:layout_width="@dimen/space_2xl"
+            android:layout_height="@dimen/space_2xl"
+            android:background="@drawable/bg_circle_icon_teal">
+            <ImageView
+                android:layout_width="@dimen/icon_size_lg"
+                android:layout_height="@dimen/icon_size_lg"
+                android:layout_gravity="center"
+                android:contentDescription="Heart"
+                android:src="@drawable/ic_heart_pulse"
+                app:tint="@color/primary" />
+        </FrameLayout>
+        <LinearLayout
+            android:layout_width="@dimen/space_zero"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/card_gap"
+            android:layout_weight="@integer/weight_one"
+            android:orientation="vertical">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Xin chào An, hôm nay bạn thấy..."
+                android:textAppearance="@style/TextAppearance.FamilyCare.TitleMedium"
+                android:textColor="@color/primary" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Đã cập nhật lúc 07:30 sáng nay"
+                android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
+                android:textColor="@color/on_surface_variant" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_sm"
+            android:background="@drawable/bg_pill_mint_light"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="@dimen/space_10dp"
+            android:paddingVertical="@dimen/space_6dp">
+            <View
+                android:layout_width="@dimen/space_10dp"
+                android:layout_height="@dimen/space_10dp"
+                android:background="@drawable/bg_green_dot" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_6dp"
+                android:includeFontPadding="false"
+                android:text="Tốt"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                android:textColor="@color/primary" />
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

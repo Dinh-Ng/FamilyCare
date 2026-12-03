@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/section_gap"
+    android:orientation="vertical">
+    <com.google.android.material.card.MaterialCardView
+        style="@style/Widget.FamilyCare.Card.Level1"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:cardBackgroundColor="@color/surface_container_lowest"
+        app:cardCornerRadius="@dimen/space_zero"
+        app:cardElevation="@dimen/card_elevation"
+        app:strokeWidth="@dimen/space_zero">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/space_10dp"
+            android:paddingVertical="@dimen/card_gap">
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:layout_toStartOf="@+id/badgeTrend"
+                    android:orientation="vertical">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Xu hướng Huyết áp 7 ngày"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.TitleLarge"
+                        android:textColor="@color/on_surface" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_2dp"
+                        android:text="Hôm qua và hôm nay duy trì mức an toàn rất tốt"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
+                        android:textColor="@color/on_surface_variant" />
+                </LinearLayout>
+                <LinearLayout
+                    android:id="@+id/badgeTrend"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:background="@drawable/bg_pill_mint_light"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="@dimen/space_10dp"
+                    android:paddingVertical="@dimen/space_5dp">
+                    <View
+                        android:layout_width="@dimen/space_10dp"
+                        android:layout_height="@dimen/space_10dp"
+                        android:background="@drawable/bg_green_dot" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/space_6dp"
+                        android:includeFontPadding="false"
+                        android:text="Vùng&#10;chuẩn"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                        android:textColor="@color/primary" />
+                </LinearLayout>
+            </RelativeLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/chart_container_height"
+                android:layout_marginTop="@dimen/space_sm"
+                android:background="@drawable/bg_chart_box"
+                android:orientation="vertical"
+                android:padding="@dimen/space_10dp">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Vùng tối ưu (115 - 130 mmHg)"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                    android:textColor="@color/primary" />
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/space_zero"
+                    android:layout_weight="@integer/weight_one">
+                    <ImageView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:layout_gravity="center"
+                        android:contentDescription="Chart"
+                        android:scaleType="fitXY"
+                        android:src="@drawable/ic_bp_trend_chart" />
+                </FrameLayout>
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_sm"
+                android:orientation="horizontal"
+                android:weightSum="@integer/weight_seven">
+                <TextView
+                    android:layout_width="@dimen/space_zero"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="@integer/weight_one"
+                    android:gravity="center"
+                    android:text="T2"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                    android:textColor="@color/on_surface_variant" />
+                <TextView
+                    android:layout_width="@dimen/space_zero"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="@integer/weight_one"
+                    android:gravity="center"
+                    android:text="T3"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                    android:textColor="@color/on_surface_variant" />
+                <TextView
+                    android:layout_width="@dimen/space_zero"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="@integer/weight_one"
+                    android:gravity="center"
+                    android:text="T4"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                    android:textColor="@color/on_surface_variant" />
+                <TextView
+                    android:layout_width="@dimen/space_zero"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="@integer/weight_one"
+                    android:gravity="center"
+                    android:text="T5"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                    android:textColor="@color/on_surface_variant" />
+                <TextView
+                    android:layout_width="@dimen/space_zero"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="@integer/weight_one"
+                    android:gravity="center"
+                    android:text="T6"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                    android:textColor="@color/on_surface_variant" />
+                <TextView
+                    android:layout_width="@dimen/space_zero"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="@integer/weight_one"
+                    android:gravity="center"
+                    android:text="H.qua"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                    android:textColor="@color/on_surface_variant" />
+                <TextView
+                    android:layout_width="@dimen/space_zero"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="@integer/weight_one"
+                    android:gravity="center"
+                    android:text="H.nay"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                    android:textColor="@color/primary" />
+            </LinearLayout>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+</LinearLayout>
