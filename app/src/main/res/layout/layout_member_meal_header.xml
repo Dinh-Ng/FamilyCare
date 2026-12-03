@@ -53,7 +53,7 @@
                 android:layout_height="wrap_content"
                 android:maxLines="1"
                 android:ellipsize="end"
-                android:text="Bữa ăn của Bác"
+                android:text="Bữa ăn hôm nay"
                 android:textColor="@color/on_surface" />
 
             <TextView
