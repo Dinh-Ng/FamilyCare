@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
+    android:width="@dimen/icon_size_lg"
+    android:height="@dimen/icon_size_lg"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <!-- 3 Horizontal List Lines -->
     <path
-        android:fillColor="#00000000"
+        android:fillColor="@color/scrim_transparent"
         android:strokeColor="@color/outline_variant"
         android:strokeWidth="2"
         android:strokeLineCap="round"
         android:pathData="M3,6h14" />
     <path
-        android:fillColor="#00000000"
+        android:fillColor="@color/scrim_transparent"
         android:strokeColor="@color/outline_variant"
         android:strokeWidth="2"
         android:strokeLineCap="round"
         android:pathData="M3,11h14" />
     <path
-        android:fillColor="#00000000"
+        android:fillColor="@color/scrim_transparent"
         android:strokeColor="@color/outline_variant"
         android:strokeWidth="2"
         android:strokeLineCap="round"
@@ -26,7 +26,7 @@
 
     <!-- Pencil Icon at Bottom Right -->
     <path
-        android:fillColor="#00000000"
+        android:fillColor="@color/scrim_transparent"
         android:strokeColor="@color/outline_variant"
         android:strokeWidth="1.8"
         android:strokeLineCap="round"

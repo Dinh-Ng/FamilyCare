@@ -13,7 +13,7 @@
         android:layout_height="match_parent"
         android:clipToPadding="false"
         android:overScrollMode="never"
-        android:paddingBottom="84dp">
+        android:paddingBottom="@dimen/health_scroll_padding_bottom">
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

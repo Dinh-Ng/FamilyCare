@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
+    android:width="@dimen/icon_size_lg"
+    android:height="@dimen/icon_size_lg"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <!-- Heart Outline -->
     <path
-        android:fillColor="#00000000"
+        android:fillColor="@color/scrim_transparent"
         android:strokeColor="@color/primary"
         android:strokeWidth="1.8"
         android:strokeLineCap="round"
@@ -15,7 +15,7 @@
 
     <!-- Horizontal line & ECG pulse -->
     <path
-        android:fillColor="#00000000"
+        android:fillColor="@color/scrim_transparent"
         android:strokeColor="@color/primary"
         android:strokeWidth="1.6"
         android:strokeLineCap="round"
@@ -24,7 +24,7 @@
 
     <!-- V-shape curve underneath -->
     <path
-        android:fillColor="#00000000"
+        android:fillColor="@color/scrim_transparent"
         android:strokeColor="@color/primary"
         android:strokeWidth="1.6"
         android:strokeLineCap="round"

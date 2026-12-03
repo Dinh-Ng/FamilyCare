@@ -118,8 +118,20 @@
     <dimen name="health_size_36dp">36dp</dimen>
     <dimen name="health_text_size_12_5sp">12.5sp</dimen>
 
+    <!-- Additional Icon & Stroke Dimensions -->
+    <dimen name="icon_size_22dp">22dp</dimen>
+    <dimen name="stroke_1_5">1.5dp</dimen>
+    <dimen name="stroke_1_6">1.6dp</dimen>
+    <dimen name="stroke_1_7">1.7dp</dimen>
+    <dimen name="stroke_1_8">1.8dp</dimen>
+    <dimen name="stroke_1_9">1.9dp</dimen>
+    <dimen name="stroke_2_1">2.1dp</dimen>
+    <dimen name="stroke_2_2">2.2dp</dimen>
+    <dimen name="health_scroll_padding_bottom">84dp</dimen>
+
     <!-- Integer Resources -->
     <integer name="max_lines_single">1</integer>
     <integer name="weight_sum_seven">7</integer>
     <integer name="layout_weight_one">1</integer>
+    <integer name="viewport_size_24">24</integer>
 </resources>

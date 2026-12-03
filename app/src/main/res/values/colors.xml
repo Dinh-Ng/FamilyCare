@@ -71,4 +71,5 @@
     <color name="health_mint_pill_bg">#D5F7EC</color>
     <color name="health_mint_circle_bg">#A8F0DB</color>
     <color name="health_chart_container_bg">#EAF8F3</color>
+    <color name="teal_icon">#0F766E</color>
 </resources>
