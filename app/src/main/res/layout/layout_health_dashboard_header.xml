@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/topBarHealth"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/top_bar_height"
+    android:background="@color/surface"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingHorizontal="@dimen/screen_margin_horizontal">
+    <TextView
+        android:id="@+id/tvHeaderFamilyTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:includeFontPadding="false"
+        android:maxLines="@integer/max_lines_single"
+        android:text="Gia đình An Nhiên"
+        android:textAppearance="@style/TextAppearance.FamilyCare.TitleLarge"
+        android:textColor="@color/on_surface" />
+    <TextView
+        android:id="@+id/tvHeaderRoleBadge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/health_spacing_10dp"
+        android:background="@drawable/bg_badge_mint_pill"
+        android:includeFontPadding="false"
+        android:paddingHorizontal="@dimen/space_md"
+        android:paddingVertical="@dimen/space_xs"
+        android:text="Thành viên"
+        android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+        android:textColor="@color/secondary" />
+</LinearLayout>
