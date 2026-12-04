@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:pivotX="12"
+        android:pivotY="12"
+        android:rotation="-45">
+
+        <!-- Viền viên thuốc con nhộng -->
+        <path
+            android:fillColor="@android:color/transparent"
+            android:pathData="M5.5,8.5h13a3.5,3.5 0,0,1 0,7h-13a3.5,3.5 0,0,1 0,-7z"
+            android:strokeColor="#09483B"
+            android:strokeWidth="2.0"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+
+        <!-- Đường chia đôi viên thuốc -->
+        <path
+            android:fillColor="@android:color/transparent"
+            android:pathData="M12,8.5v7"
+            android:strokeColor="#09483B"
+            android:strokeWidth="2.0"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

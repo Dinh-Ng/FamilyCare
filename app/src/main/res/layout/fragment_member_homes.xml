@@ -1,0 +1,868 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/surface">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:paddingBottom="96dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/screen_margin_horizontal"
+            android:paddingTop="@dimen/space_md"
+            android:paddingEnd="@dimen/screen_margin_horizontal"
+            android:paddingBottom="@dimen/space_xl">
+
+            <!-- 1. Header: Gia đình An Nhiên + Badge Thành viên + Icon Tài khoản -->
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="@dimen/space_xs"
+                android:paddingBottom="@dimen/space_sm">
+
+                <TextView
+                    android:id="@+id/tvFamilyTitle"
+                    style="@style/TextAppearance.FamilyCare.TitleLarge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Gia đình An Nhiên"
+                    android:textColor="@color/on_surface"
+                    android:textStyle="bold"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
+
+                <TextView
+                    android:id="@+id/tvMemberBadge"
+                    style="@style/TextAppearance.FamilyCare.LabelMedium"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/space_sm"
+                    android:background="@drawable/bg_member_badge_mint"
+                    android:paddingStart="@dimen/space_md"
+                    android:paddingTop="@dimen/space_xs"
+                    android:paddingEnd="@dimen/space_md"
+                    android:paddingBottom="@dimen/space_xs"
+                    android:text="Thành viên"
+                    android:textColor="@color/on_secondary_container"
+                    android:textStyle="bold"
+                    app:layout_constraintBottom_toBottomOf="@id/tvFamilyTitle"
+                    app:layout_constraintStart_toEndOf="@id/tvFamilyTitle"
+                    app:layout_constraintTop_toTopOf="@id/tvFamilyTitle" />
+
+                <ImageView
+                    android:id="@+id/btnUserAccount"
+                    android:layout_width="@dimen/container_size_40dp"
+                    android:layout_height="@dimen/container_size_40dp"
+                    android:contentDescription="Tài khoản"
+                    android:src="@drawable/ic_member_user_account"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
+
+            </androidx.constraintlayout.widget.ConstraintLayout>
+
+            <!-- 2. Thẻ Lời chào & Lời dặn từ Con gái Mai -->
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.FamilyCare.Card.Level1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <!-- Hàng trên: Avatar & Lời chào -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <FrameLayout
+                            android:layout_width="@dimen/avatar_size_64dp"
+                            android:layout_height="@dimen/avatar_size_64dp"
+                            android:layout_marginEnd="@dimen/space_md">
+
+                            <com.google.android.material.imageview.ShapeableImageView
+                                android:id="@+id/ivMemberAvatar"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:scaleType="centerCrop"
+                                android:src="@drawable/onghung"
+                                app:shapeAppearanceOverlay="@style/ShapeAppearance.FamilyCare.Circular" />
+
+                            <ImageView
+                                android:layout_width="@dimen/icon_size_md"
+                                android:layout_height="@dimen/icon_size_md"
+                                android:layout_gravity="bottom|end"
+                                android:background="@drawable/bg_member_speech_circle"
+                                android:contentDescription="Trạng thái"
+                                android:padding="@dimen/space_2dp"
+                                android:src="@drawable/ic_member_check_circle"
+                                app:tint="@color/white" />
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tvDateHeader"
+                                style="@style/TextAppearance.FamilyCare.LabelSmall"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFeatureSettings="tnum"
+                                android:text="HÔM NAY, THỨ TƯ 24 THÁNG 10"
+                                android:textColor="@color/on_surface_variant"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvGreetingTitle"
+                                style="@style/TextAppearance.FamilyCare.HeadlineSmall"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/space_xs"
+                                android:text="Chào Bác Hùng, chúc ngày an lành!"
+                                android:textColor="@color/on_surface"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                    </LinearLayout>
+
+                    <!-- Hàng dưới: Lời dặn từ Con gái Mai -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_md"
+                        android:background="@drawable/bg_member_note_card"
+                        android:orientation="horizontal"
+                        android:padding="@dimen/space_md">
+
+                        <ImageView
+                            android:layout_width="@dimen/container_size_40dp"
+                            android:layout_height="@dimen/container_size_40dp"
+                            android:layout_marginEnd="@dimen/space_md"
+                            android:background="@drawable/bg_member_speech_circle"
+                            android:contentDescription="Lời dặn"
+                            android:padding="@dimen/space_sm"
+                            android:src="@drawable/ic_member_speech_bubble" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/TextAppearance.FamilyCare.TitleSmall"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Lời dặn từ Con gái Mai:"
+                                android:textColor="@color/tertiary"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                style="@style/TextAppearance.FamilyCare.BodyMedium"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/space_xs"
+                                android:text="&quot;Bố nhớ uống cốc nước ấm trước khi ăn sáng và uống thuốc nhé!&quot;"
+                                android:textColor="@color/on_surface"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                    </LinearLayout>
+
+                </LinearLayout>
+
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- 3. Thẻ Tiến độ hoàn thành -->
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.FamilyCare.Card.Level1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md">
+
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="@dimen/space_xs"
+                    android:paddingBottom="@dimen/space_xs">
+
+                    <TextView
+                        android:id="@+id/tvProgressLabel"
+                        style="@style/TextAppearance.FamilyCare.HeadlineSmall"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:text="1/3 Đã hoàn thành"
+                        android:textColor="@color/primary"
+                        android:textStyle="bold"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintEnd_toStartOf="@id/flProgressRing"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent" />
+
+                    <FrameLayout
+                        android:id="@+id/flProgressRing"
+                        android:layout_width="72dp"
+                        android:layout_height="72dp"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintTop_toTopOf="parent">
+
+                        <ImageView
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="Vòng tiến độ"
+                            android:src="@drawable/bg_circular_progress_arc" />
+
+                        <TextView
+                            style="@style/TextAppearance.FamilyCare.TitleMedium"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
+                            android:fontFeatureSettings="tnum"
+                            android:text="33%"
+                            android:textColor="@color/on_surface"
+                            android:textStyle="bold" />
+                    </FrameLayout>
+
+                </androidx.constraintlayout.widget.ConstraintLayout>
+
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- 4. Tiêu đề mục "Lịch hôm nay" -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/section_gap"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="@dimen/icon_size_lg"
+                    android:layout_height="@dimen/icon_size_lg"
+                    android:layout_marginEnd="@dimen/space_sm"
+                    android:contentDescription="Lịch"
+                    android:src="@drawable/ic_member_capsule_header"
+                    app:tint="@color/primary" />
+
+                <TextView
+                    style="@style/TextAppearance.FamilyCare.HeadlineMedium"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Lịch hôm nay"
+                    android:textColor="@color/on_surface"
+                    android:textStyle="bold" />
+
+            </LinearLayout>
+
+            <!-- 4.1 Nhóm Sáng (08:00) -->
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent">
+
+                    <ImageView
+                        android:layout_width="@dimen/badge_dot_size"
+                        android:layout_height="@dimen/badge_dot_size"
+                        android:layout_marginEnd="@dimen/space_sm"
+                        android:contentDescription="Dot"
+                        android:src="@drawable/bg_green_dot" />
+
+                    <TextView
+                        style="@style/TextAppearance.FamilyCare.TitleMedium"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Sáng "
+                        android:textColor="@color/on_surface"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        style="@style/TextAppearance.FamilyCare.BodyMedium"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:text="(08:00)"
+                        android:textColor="@color/on_surface_variant" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_member_badge_mint"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="@dimen/space_md"
+                    android:paddingTop="@dimen/space_xs"
+                    android:paddingEnd="@dimen/space_md"
+                    android:paddingBottom="@dimen/space_xs"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="parent">
+
+                    <ImageView
+                        android:layout_width="@dimen/icon_size_sm"
+                        android:layout_height="@dimen/icon_size_sm"
+                        android:layout_marginEnd="@dimen/space_xs"
+                        android:contentDescription="Đã uống"
+                        android:src="@drawable/ic_member_check_circle" />
+
+                    <TextView
+                        style="@style/TextAppearance.FamilyCare.LabelMedium"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:text="Đã uống 08:05"
+                        android:textColor="@color/primary"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+            </androidx.constraintlayout.widget.ConstraintLayout>
+
+            <!-- Thẻ Sáng: Amlodipine 5mg (Thiết kế mới dạng pill card) -->
+            <LinearLayout
+                android:id="@+id/cardItemAmlodipine"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:layout_marginTop="@dimen/card_gap"
+                android:background="@drawable/bg_member_pill_card"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="@dimen/space_md">
+
+                <ImageView
+                    android:layout_width="@dimen/container_size_40dp"
+                    android:layout_height="@dimen/container_size_40dp"
+                    android:layout_marginEnd="@dimen/space_md"
+                    android:background="@drawable/bg_mint_circle"
+                    android:contentDescription="Thuốc"
+                    android:padding="@dimen/space_sm"
+                    android:src="@drawable/ic_bill_medicine"
+                    app:tint="@color/primary" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            style="@style/TextAppearance.FamilyCare.TitleMedium"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFeatureSettings="tnum"
+                            android:text="Amlodipine 5mg"
+                            android:textColor="@color/on_surface"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            style="@style/TextAppearance.FamilyCare.LabelSmall"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/space_sm"
+                            android:background="@drawable/bg_member_qty_pill"
+                            android:fontFeatureSettings="tnum"
+                            android:paddingStart="@dimen/space_sm"
+                            android:paddingTop="2dp"
+                            android:paddingEnd="@dimen/space_sm"
+                            android:paddingBottom="2dp"
+                            android:text="1 viên"
+                            android:textColor="@color/primary"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="14dp"
+                            android:layout_height="14dp"
+                            android:layout_marginEnd="4dp"
+                            android:contentDescription="Bữa ăn"
+                            android:src="@drawable/ic_spoon_fork"
+                            app:tint="@color/tertiary" />
+
+                        <TextView
+                            style="@style/TextAppearance.FamilyCare.BodySmall"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFeatureSettings="tnum"
+                            android:text="Uống 1 viên sau ăn sáng"
+                            android:textColor="@color/on_surface_variant" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="@dimen/icon_size_md"
+                    android:layout_height="@dimen/icon_size_md"
+                    android:layout_marginStart="@dimen/space_sm"
+                    android:contentDescription="Chi tiết"
+                    android:src="@drawable/ic_arrow_right"
+                    app:tint="@color/outline_variant" />
+
+            </LinearLayout>
+
+            <!-- 4.2 Nhóm Trưa (11:30) -->
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/section_gap">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent">
+
+                    <ImageView
+                        android:layout_width="@dimen/badge_dot_size"
+                        android:layout_height="@dimen/badge_dot_size"
+                        android:layout_marginEnd="@dimen/space_sm"
+                        android:contentDescription="Dot"
+                        android:src="@drawable/bg_green_dot" />
+
+                    <TextView
+                        style="@style/TextAppearance.FamilyCare.TitleMedium"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Trưa "
+                        android:textColor="@color/on_surface"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        style="@style/TextAppearance.FamilyCare.BodyMedium"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:text="(11:30)"
+                        android:textColor="@color/on_surface_variant" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_member_badge_coral"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="@dimen/space_md"
+                    android:paddingTop="@dimen/space_xs"
+                    android:paddingEnd="@dimen/space_md"
+                    android:paddingBottom="@dimen/space_xs"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="parent">
+
+                    <ImageView
+                        android:layout_width="@dimen/icon_size_sm"
+                        android:layout_height="@dimen/icon_size_sm"
+                        android:layout_marginEnd="@dimen/space_xs"
+                        android:contentDescription="Sắp đến giờ"
+                        android:src="@drawable/ic_member_clock_red" />
+
+                    <TextView
+                        style="@style/TextAppearance.FamilyCare.LabelMedium"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Sắp đến giờ"
+                        android:textColor="@color/tertiary"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+            </androidx.constraintlayout.widget.ConstraintLayout>
+
+            <!-- Thẻ Trưa 1: Metformin 500mg -->
+            <LinearLayout
+                android:id="@+id/cardItemMetformin"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:layout_marginTop="@dimen/card_gap"
+                android:background="@drawable/bg_member_pill_card"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="@dimen/space_md">
+
+                <ImageView
+                    android:layout_width="@dimen/container_size_40dp"
+                    android:layout_height="@dimen/container_size_40dp"
+                    android:layout_marginEnd="@dimen/space_md"
+                    android:background="@drawable/bg_mint_circle"
+                    android:contentDescription="Thuốc"
+                    android:padding="@dimen/space_sm"
+                    android:src="@drawable/ic_bill_medicine"
+                    app:tint="@color/primary" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            style="@style/TextAppearance.FamilyCare.TitleMedium"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFeatureSettings="tnum"
+                            android:text="Metformin 500mg"
+                            android:textColor="@color/on_surface"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            style="@style/TextAppearance.FamilyCare.LabelSmall"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/space_sm"
+                            android:background="@drawable/bg_member_qty_pill"
+                            android:fontFeatureSettings="tnum"
+                            android:paddingStart="@dimen/space_sm"
+                            android:paddingTop="2dp"
+                            android:paddingEnd="@dimen/space_sm"
+                            android:paddingBottom="2dp"
+                            android:text="1 viên"
+                            android:textColor="@color/primary"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="14dp"
+                            android:layout_height="14dp"
+                            android:layout_marginEnd="4dp"
+                            android:contentDescription="Bữa ăn"
+                            android:src="@drawable/ic_spoon_fork"
+                            app:tint="@color/tertiary" />
+
+                        <TextView
+                            style="@style/TextAppearance.FamilyCare.BodySmall"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Uống ngay sau khi ăn no"
+                            android:textColor="@color/on_surface_variant" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="@dimen/icon_size_md"
+                    android:layout_height="@dimen/icon_size_md"
+                    android:layout_marginStart="@dimen/space_sm"
+                    android:contentDescription="Chi tiết"
+                    android:src="@drawable/ic_arrow_right"
+                    app:tint="@color/outline_variant" />
+
+            </LinearLayout>
+
+            <!-- Thẻ Trưa 2: Viên bổ mắt Lutein -->
+            <LinearLayout
+                android:id="@+id/cardItemLutein"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:layout_marginTop="@dimen/space_sm"
+                android:background="@drawable/bg_member_pill_card"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="@dimen/space_md">
+
+                <ImageView
+                    android:layout_width="@dimen/container_size_40dp"
+                    android:layout_height="@dimen/container_size_40dp"
+                    android:layout_marginEnd="@dimen/space_md"
+                    android:background="@drawable/bg_mint_circle"
+                    android:contentDescription="Thuốc bổ mắt"
+                    android:padding="@dimen/space_sm"
+                    android:src="@drawable/ic_eye"
+                    app:tint="@color/primary" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            style="@style/TextAppearance.FamilyCare.TitleMedium"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Viên bổ mắt Lutein"
+                            android:textColor="@color/on_surface"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            style="@style/TextAppearance.FamilyCare.LabelSmall"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/space_sm"
+                            android:background="@drawable/bg_member_qty_pill"
+                            android:fontFeatureSettings="tnum"
+                            android:paddingStart="@dimen/space_sm"
+                            android:paddingTop="2dp"
+                            android:paddingEnd="@dimen/space_sm"
+                            android:paddingBottom="2dp"
+                            android:text="1 viên"
+                            android:textColor="@color/primary"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        style="@style/TextAppearance.FamilyCare.BodySmall"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Uống cùng bữa ăn trưa"
+                        android:textColor="@color/on_surface_variant" />
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="@dimen/icon_size_md"
+                    android:layout_height="@dimen/icon_size_md"
+                    android:layout_marginStart="@dimen/space_sm"
+                    android:contentDescription="Chi tiết"
+                    android:src="@drawable/ic_arrow_right"
+                    app:tint="@color/outline_variant" />
+
+            </LinearLayout>
+
+            <!-- 4.3 Nhóm Tối (19:30) -->
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/section_gap">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent">
+
+                    <ImageView
+                        android:layout_width="@dimen/badge_dot_size"
+                        android:layout_height="@dimen/badge_dot_size"
+                        android:layout_marginEnd="@dimen/space_sm"
+                        android:contentDescription="Dot"
+                        android:src="@drawable/bg_dot_teal" />
+
+                    <TextView
+                        style="@style/TextAppearance.FamilyCare.TitleMedium"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Tối "
+                        android:textColor="@color/on_surface"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        style="@style/TextAppearance.FamilyCare.BodyMedium"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:text="(19:30)"
+                        android:textColor="@color/on_surface_variant" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_member_badge_gray"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="@dimen/space_md"
+                    android:paddingTop="@dimen/space_xs"
+                    android:paddingEnd="@dimen/space_md"
+                    android:paddingBottom="@dimen/space_xs"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="parent">
+
+                    <TextView
+                        style="@style/TextAppearance.FamilyCare.LabelMedium"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Chưa đến giờ"
+                        android:textColor="@color/on_surface_variant" />
+                </LinearLayout>
+
+            </androidx.constraintlayout.widget.ConstraintLayout>
+
+            <!-- Thẻ Tối: Thuốc an thần & Tim mạch -->
+            <LinearLayout
+                android:id="@+id/cardItemSedative"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:layout_marginTop="@dimen/card_gap"
+                android:background="@drawable/bg_member_pill_card"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="@dimen/space_md">
+
+                <ImageView
+                    android:layout_width="@dimen/container_size_40dp"
+                    android:layout_height="@dimen/container_size_40dp"
+                    android:layout_marginEnd="@dimen/space_md"
+                    android:background="@drawable/bg_circle_icon"
+                    android:contentDescription="Thuốc buổi tối"
+                    android:padding="@dimen/space_sm"
+                    android:src="@drawable/ic_moon"
+                    app:tint="@color/on_surface" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            style="@style/TextAppearance.FamilyCare.TitleMedium"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Thuốc an thần &amp; Tim mạch"
+                            android:textColor="@color/on_surface"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            style="@style/TextAppearance.FamilyCare.LabelSmall"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/space_sm"
+                            android:background="@drawable/bg_member_qty_pill"
+                            android:fontFeatureSettings="tnum"
+                            android:paddingStart="@dimen/space_sm"
+                            android:paddingTop="2dp"
+                            android:paddingEnd="@dimen/space_sm"
+                            android:paddingBottom="2dp"
+                            android:text="1 viên"
+                            android:textColor="@color/primary"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        style="@style/TextAppearance.FamilyCare.BodySmall"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:fontFeatureSettings="tnum"
+                        android:text="1 viên trước giờ ngủ 30 phút"
+                        android:textColor="@color/on_surface_variant" />
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="@dimen/icon_size_md"
+                    android:layout_height="@dimen/icon_size_md"
+                    android:layout_marginStart="@dimen/space_sm"
+                    android:contentDescription="Chi tiết"
+                    android:src="@drawable/ic_arrow_right"
+                    app:tint="@color/outline_variant" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <!-- 5. Nút nổi "+ Thêm lịch" phía dưới cùng bên phải -->
+    <LinearLayout
+        android:id="@+id/btnAddMemberSchedule"
+        android:layout_width="wrap_content"
+        android:layout_height="@dimen/schedule_fab_height"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="@dimen/screen_margin_horizontal"
+        android:layout_marginBottom="@dimen/space_lg"
+        android:background="@drawable/bg_teal_pill"
+        android:clickable="true"
+        android:elevation="8dp"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/space_xl"
+        android:paddingEnd="@dimen/space_xl">
+
+        <ImageView
+            android:layout_width="@dimen/icon_size_md"
+            android:layout_height="@dimen/icon_size_md"
+            android:layout_marginEnd="@dimen/space_sm"
+            android:contentDescription="Thêm"
+            android:src="@drawable/ic_plus"
+            app:tint="@color/white" />
+
+        <TextView
+            style="@style/TextAppearance.FamilyCare.LabelLarge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Thêm lịch"
+            android:textColor="@color/white"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+</FrameLayout>

@@ -11,6 +11,20 @@ class MemberHomeFragment : Fragment() {
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View {
-        return inflater.inflate(R.layout.fragment_member_home, container, false)
+        return inflater.inflate(R.layout.fragment_member_homes, container, false)
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        val showPopup = {
+            val bottomSheet = MedicationDetailBottomSheet()
+            bottomSheet.show(parentFragmentManager, "MedicationDetailBottomSheet")
+        }
+
+        view.findViewById<View>(R.id.cardItemAmlodipine)?.setOnClickListener { showPopup() }
+        view.findViewById<View>(R.id.cardItemMetformin)?.setOnClickListener { showPopup() }
+        view.findViewById<View>(R.id.cardItemLutein)?.setOnClickListener { showPopup() }
+        view.findViewById<View>(R.id.cardItemSedative)?.setOnClickListener { showPopup() }
     }
 }
