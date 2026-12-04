@@ -1,0 +1,88 @@
+package com.familycare.util
+
+import android.content.Context
+import android.content.SharedPreferences
+import com.familycare.HomeActivity
+import com.familycare.data.model.User
+
+/**
+ * Centralized local session cache for uid, familyId, role, and basic profile info.
+ * Uses the same SharedPreferences file and role key as [HomeActivity] so existing
+ * navigation code remains compatible.
+ */
+class SessionManager(context: Context) {
+
+    private val prefs: SharedPreferences = context.applicationContext
+        .getSharedPreferences(HomeActivity.PREFS_NAME, Context.MODE_PRIVATE)
+
+    fun saveUserSession(user: User) {
+        prefs.edit().apply {
+            putString(KEY_UID, user.uid)
+            putString(KEY_FULL_NAME, user.fullName)
+            putString(KEY_EMAIL, user.email)
+            putString(KEY_FAMILY_ID, user.familyId)
+            putString(HomeActivity.KEY_USER_ROLE, toUiRole(user.role))
+            apply()
+        }
+    }
+
+    fun saveRole(uiOrFirestoreRole: String) {
+        prefs.edit()
+            .putString(HomeActivity.KEY_USER_ROLE, toUiRole(uiOrFirestoreRole))
+            .apply()
+    }
+
+    fun saveFamilyInfo(familyId: String, familyName: String? = null) {
+        prefs.edit().apply {
+            putString(KEY_FAMILY_ID, familyId)
+            if (familyName != null) {
+                putString(KEY_FAMILY_NAME, familyName)
+            }
+            apply()
+        }
+    }
+
+    fun getUid(): String? = prefs.getString(KEY_UID, null)
+
+    fun getFullName(): String? = prefs.getString(KEY_FULL_NAME, null)
+
+    fun getEmail(): String? = prefs.getString(KEY_EMAIL, null)
+
+    fun getFamilyId(): String? = prefs.getString(KEY_FAMILY_ID, null)
+
+    fun getFamilyName(): String? = prefs.getString(KEY_FAMILY_NAME, null)
+
+    fun getRole(): String =
+        prefs.getString(HomeActivity.KEY_USER_ROLE, HomeActivity.ROLE_PARENT)
+            ?: HomeActivity.ROLE_PARENT
+
+    fun isLoggedIn(): Boolean = !getUid().isNullOrBlank()
+
+    fun clearSession() {
+        prefs.edit().clear().apply()
+    }
+
+    companion object {
+        private const val KEY_UID = "user_uid"
+        private const val KEY_FULL_NAME = "user_full_name"
+        private const val KEY_EMAIL = "user_email"
+        private const val KEY_FAMILY_ID = "user_family_id"
+        private const val KEY_FAMILY_NAME = "user_family_name"
+
+        /**
+         * Maps Firestore role ("ADMIN" / "MEMBER") to UI navigation role ("PARENT" / "MEMBER").
+         */
+        fun toUiRole(role: String): String = when (role.uppercase()) {
+            User.ROLE_ADMIN, HomeActivity.ROLE_PARENT -> HomeActivity.ROLE_PARENT
+            else -> HomeActivity.ROLE_MEMBER
+        }
+
+        /**
+         * Maps UI navigation role ("PARENT" / "MEMBER") to Firestore role ("ADMIN" / "MEMBER").
+         */
+        fun toFirestoreRole(role: String): String = when (role.uppercase()) {
+            HomeActivity.ROLE_PARENT, User.ROLE_ADMIN -> User.ROLE_ADMIN
+            else -> User.ROLE_MEMBER
+        }
+    }
+}
