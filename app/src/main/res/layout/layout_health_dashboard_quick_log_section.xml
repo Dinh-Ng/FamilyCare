@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/section_gap"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <ImageView
+            android:layout_width="@dimen/icon_size_lg"
+            android:layout_height="@dimen/icon_size_lg"
+            android:contentDescription="Add icon"
+            android:src="@drawable/ic_plus_circle_teal" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_sm"
+            android:includeFontPadding="false"
+            android:text="Ghi nhận nhanh chỉ số"
+            android:textAppearance="@style/TextAppearance.FamilyCare.TitleMedium"
+            android:textColor="@color/on_surface" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/card_gap"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardQuickLogBloodPressure"
+            android:layout_width="@dimen/zero"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/space_6dp"
+            android:layout_weight="@integer/layout_weight_one"
+            app:cardBackgroundColor="@color/surface_container_lowest"
+            app:cardCornerRadius="@dimen/zero"
+            app:cardElevation="@dimen/card_elevation"
+            app:strokeWidth="@dimen/zero">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/health_spacing_14dp">
+                <RelativeLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+                    <ImageView
+                        android:layout_width="@dimen/health_icon_action_size"
+                        android:layout_height="@dimen/health_icon_action_size"
+                        android:layout_alignParentStart="true"
+                        android:background="@drawable/bg_circle_mint_light"
+                        android:contentDescription="Blood Pressure Icon"
+                        android:padding="@dimen/health_spacing_9dp"
+                        android:src="@drawable/ic_health_dashboard_blood_pressure_card"
+                        app:tint="@color/primary" />
+                    <ImageView
+                        android:layout_width="@dimen/health_icon_item_size"
+                        android:layout_height="@dimen/health_icon_item_size"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:contentDescription="Edit Note Option"
+                        android:src="@drawable/ic_health_dashboard_list_edit" />
+                </RelativeLayout>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/health_spacing_12dp"
+                    android:includeFontPadding="false"
+                    android:text="Đo huyết áp"
+                    android:textColor="@color/on_surface_variant"
+                    android:textSize="@dimen/health_text_size_15sp" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_2dp"
+                    android:includeFontPadding="false"
+                    android:text="Huyết áp"
+                    android:textColor="@color/on_surface"
+                    android:textSize="@dimen/health_text_size_20sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/health_spacing_10dp"
+                    android:includeFontPadding="false"
+                    android:text="+ Nhập ngay  ›"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                    android:textColor="@color/tertiary_container"
+                    android:textSize="@dimen/health_text_size_15sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardQuickLogBloodSugar"
+            android:layout_width="@dimen/zero"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_6dp"
+            android:layout_weight="@integer/layout_weight_one"
+            app:cardBackgroundColor="@color/surface_container_lowest"
+            app:cardCornerRadius="@dimen/zero"
+            app:cardElevation="@dimen/card_elevation"
+            app:strokeWidth="@dimen/zero">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/health_spacing_14dp">
+                <RelativeLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+                    <ImageView
+                        android:layout_width="@dimen/health_icon_action_size"
+                        android:layout_height="@dimen/health_icon_action_size"
+                        android:layout_alignParentStart="true"
+                        android:background="@drawable/bg_circle_peach_light"
+                        android:contentDescription="Blood Sugar Icon"
+                        android:padding="@dimen/health_spacing_10dp"
+                        android:src="@drawable/ic_health_dashboard_blood_drop" />
+                    <ImageView
+                        android:layout_width="@dimen/health_icon_item_size"
+                        android:layout_height="@dimen/health_icon_item_size"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:contentDescription="Edit Note Option"
+                        android:src="@drawable/ic_health_dashboard_list_edit" />
+                </RelativeLayout>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/health_spacing_12dp"
+                    android:includeFontPadding="false"
+                    android:text="Đo đường máu"
+                    android:textColor="@color/on_surface_variant"
+                    android:textSize="@dimen/health_text_size_15sp" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_2dp"
+                    android:includeFontPadding="false"
+                    android:text="Đường huyết"
+                    android:textColor="@color/on_surface"
+                    android:textSize="@dimen/health_text_size_20sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/health_spacing_10dp"
+                    android:includeFontPadding="false"
+                    android:text="+ Nhập ngay  ›"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                    android:textColor="@color/tertiary_container"
+                    android:textSize="@dimen/health_text_size_15sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+</LinearLayout>

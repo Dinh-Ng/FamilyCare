@@ -79,5 +79,59 @@
     <dimen name="icon_size_xl">32dp</dimen>
     <dimen name="auth_code_input_height">64dp</dimen>
     <dimen name="auth_hero_icon_size">96dp</dimen>
-</resources>
 
+    <!-- Health Dashboard Specific Dimensions -->
+    <dimen name="health_icon_greeting_size">48dp</dimen>
+    <dimen name="health_icon_action_size">40dp</dimen>
+    <dimen name="health_icon_vitals_size">36dp</dimen>
+    <dimen name="health_icon_small_size">16dp</dimen>
+    <dimen name="health_icon_medium_size">18dp</dimen>
+    <dimen name="health_icon_item_size">20dp</dimen>
+    <dimen name="health_icon_header_size">22dp</dimen>
+    <dimen name="health_spacing_2dp">2dp</dimen>
+    <dimen name="health_spacing_3dp">3dp</dimen>
+    <dimen name="health_spacing_4dp">4dp</dimen>
+    <dimen name="health_spacing_6dp">6dp</dimen>
+    <dimen name="health_spacing_8dp">8dp</dimen>
+    <dimen name="health_spacing_10dp">10dp</dimen>
+    <dimen name="health_spacing_12dp">12dp</dimen>
+    <dimen name="health_spacing_14dp">14dp</dimen>
+    <dimen name="health_spacing_16dp">16dp</dimen>
+    <dimen name="health_spacing_18dp">18dp</dimen>
+    <dimen name="health_spacing_margin_end_64dp">64dp</dimen>
+    <dimen name="health_spacing_bar_height">10dp</dimen>
+    <dimen name="health_spacing_bar_width">220dp</dimen>
+    <dimen name="health_chart_height">140dp</dimen>
+    <dimen name="health_text_size_13sp">13sp</dimen>
+    <dimen name="health_text_size_13_5sp">13.5sp</dimen>
+    <dimen name="health_text_size_14sp">14sp</dimen>
+    <dimen name="health_text_size_15sp">15sp</dimen>
+    <dimen name="health_text_size_16sp">16sp</dimen>
+    <dimen name="health_text_size_18sp">18sp</dimen>
+    <dimen name="health_text_size_19sp">19sp</dimen>
+    <dimen name="health_text_size_20sp">20sp</dimen>
+    <dimen name="health_text_size_28sp">28sp</dimen>
+    <dimen name="health_text_size_46sp">46sp</dimen>
+    <dimen name="health_size_40dp">40dp</dimen>
+    <dimen name="health_spacing_9dp">9dp</dimen>
+    <dimen name="health_size_20dp">20dp</dimen>
+    <dimen name="health_size_36dp">36dp</dimen>
+    <dimen name="health_text_size_12_5sp">12.5sp</dimen>
+
+    <!-- Additional Icon & Stroke Dimensions -->
+    <dimen name="icon_size_22dp">22dp</dimen>
+    <dimen name="stroke_1_5">1.5dp</dimen>
+    <dimen name="stroke_1_6">1.6dp</dimen>
+    <dimen name="stroke_1_7">1.7dp</dimen>
+    <dimen name="stroke_1_8">1.8dp</dimen>
+    <dimen name="stroke_1_9">1.9dp</dimen>
+    <dimen name="stroke_2_1">2.1dp</dimen>
+    <dimen name="stroke_2_2">2.2dp</dimen>
+    <dimen name="health_scroll_padding_bottom">84dp</dimen>
+
+    <!-- Integer Resources -->
+    <integer name="max_lines_single">1</integer>
+    <integer name="weight_sum_seven">7</integer>
+    <integer name="layout_weight_one">1</integer>
+    <integer name="viewport_size_24">24</integer>
+</resources>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="@dimen/icon_size_lg"
+    android:height="@dimen/icon_size_lg"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Blood Drop Outline -->
+    <path
+        android:fillColor="@color/scrim_transparent"
+        android:strokeColor="@color/tertiary"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M12,3 C12,3 5,10 5,14.5 C5,18.09 7.91,21 11.5,21 C15.09,21 18,18.09 18,14.5 C18,10 12,3 12,3 Z" />
+
+    <!-- Inner Curved Arc mirroring the bottom-left droplet contour -->
+    <path
+        android:fillColor="@color/scrim_transparent"
+        android:strokeColor="@color/tertiary"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:pathData="M8.2,15 C8.6,16.8 10.2,17.8 12,17.2" />
+</vector>

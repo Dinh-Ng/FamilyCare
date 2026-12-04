@@ -66,4 +66,10 @@
     <color name="brand_heading_dark">#0F2C23</color>
     <color name="alert_light_red_bg">#FEE2E2</color>
     <color name="alert_icon_red">#B0462C</color>
+
+    <!-- Health Dashboard Colors -->
+    <color name="health_mint_pill_bg">#D5F7EC</color>
+    <color name="health_mint_circle_bg">#A8F0DB</color>
+    <color name="health_chart_container_bg">#EAF8F3</color>
+    <color name="teal_icon">#0F766E</color>
 </resources>
