@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/surface"
+    android:orientation="vertical">
+    <include
+        android:id="@+id/layoutDashboardHeader"
+        layout="@layout/layout_health_dashboard_header" />
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/scrollViewHealthDashboard"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:overScrollMode="never"
+        android:paddingBottom="@dimen/health_scroll_padding_bottom">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/screen_margin_horizontal"
+            android:paddingBottom="@dimen/space_md">
+            <include
+                android:id="@+id/cardUserGreeting"
+                layout="@layout/layout_health_dashboard_greeting_card" />
+            <include
+                android:id="@+id/sectionQuickLog"
+                layout="@layout/layout_health_dashboard_quick_log_section" />
+            <include
+                android:id="@+id/cardLatestVitals"
+                layout="@layout/layout_health_dashboard_vitals_card" />
+            <include
+                android:id="@+id/cardTrendBloodPressure"
+                layout="@layout/layout_health_dashboard_trend_card" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

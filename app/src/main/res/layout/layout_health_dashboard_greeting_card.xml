@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/cardUserGreeting"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/space_sm"
+    app:cardBackgroundColor="@color/surface_container_lowest"
+    app:cardCornerRadius="@dimen/zero"
+    app:cardElevation="@dimen/card_elevation"
+    app:strokeWidth="@dimen/zero">
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="@dimen/space_md">
+        <ImageView
+            android:id="@+id/ivGreetingIcon"
+            android:layout_width="@dimen/health_icon_greeting_size"
+            android:layout_height="@dimen/health_icon_greeting_size"
+            android:layout_alignParentStart="true"
+            android:layout_centerVertical="true"
+            android:background="@drawable/bg_circle_mint_light"
+            android:contentDescription="Status Icon"
+            android:padding="@dimen/space_md"
+            android:src="@drawable/ic_health_dashboard_pulse_heart"
+            app:tint="@color/primary" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_centerVertical="true"
+            android:layout_marginStart="@dimen/space_md"
+            android:layout_marginEnd="@dimen/health_spacing_margin_end_64dp"
+            android:layout_toEndOf="@id/ivGreetingIcon"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/tvGreetingTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="@integer/max_lines_single"
+                android:text="Xin chào An, hôm nay bạn thấ..."
+                android:textAppearance="@style/TextAppearance.FamilyCare.TitleSmall"
+                android:textColor="@color/on_surface" />
+            <TextView
+                android:id="@+id/tvGreetingSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/health_spacing_2dp"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="@integer/max_lines_single"
+                android:text="Đã cập nhật lúc 07:30 sáng nay"
+                android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
+                android:textColor="@color/on_surface_variant" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/badgeGreetingStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentEnd="true"
+            android:layout_alignParentTop="true"
+            android:background="@drawable/bg_badge_mint_pill"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="@dimen/space_sm"
+            android:paddingVertical="@dimen/space_xs">
+            <View
+                android:layout_width="@dimen/badge_dot_size"
+                android:layout_height="@dimen/badge_dot_size"
+                android:layout_marginEnd="@dimen/space_xs"
+                android:background="@drawable/bg_green_dot" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:text="Tốt"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                android:textColor="@color/secondary" />
+        </LinearLayout>
+    </RelativeLayout>
+</com.google.android.material.card.MaterialCardView>

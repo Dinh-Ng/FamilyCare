@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/cardTrendBloodPressure"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/section_gap"
+    app:cardBackgroundColor="@color/surface_container_lowest"
+    app:cardCornerRadius="@dimen/zero"
+    app:cardElevation="@dimen/card_elevation"
+    app:strokeWidth="@dimen/zero">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/space_md">
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentStart="true"
+                android:layout_toStartOf="@id/badgeTrendStatus"
+                android:orientation="vertical">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:text="Xu hướng Huyết áp 7 ngày"
+                    android:textColor="@color/on_surface"
+                    android:textSize="@dimen/health_text_size_19sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/health_spacing_4dp"
+                    android:includeFontPadding="false"
+                    android:text="Hôm qua và hôm nay duy trì mức an\ntoàn rất tốt"
+                    android:textColor="@color/on_surface_variant"
+                    android:textSize="@dimen/health_text_size_15sp" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/badgeTrendStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:background="@drawable/bg_badge_mint_pill"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="@dimen/health_spacing_18dp"
+                android:paddingVertical="@dimen/health_spacing_8dp">
+                <View
+                    android:layout_width="@dimen/badge_dot_size"
+                    android:layout_height="@dimen/badge_dot_size"
+                    android:layout_marginEnd="@dimen/space_6dp"
+                    android:background="@drawable/bg_green_dot" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:text="Vùng chuẩn"
+                    android:textColor="@color/secondary"
+                    android:textSize="@dimen/health_text_size_13_5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </RelativeLayout>
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/radius_md"
+            app:cardBackgroundColor="@color/health_chart_container_bg"
+            app:cardCornerRadius="@dimen/zero"
+            app:cardElevation="@dimen/zero"
+            app:strokeWidth="@dimen/zero">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingVertical="@dimen/health_spacing_12dp">
+                <com.familycare.ui.health.HealthBloodPressureTrendView
+                    android:id="@+id/chartTrendView"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/health_chart_height" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/health_spacing_12dp"
+            android:paddingHorizontal="@dimen/space_sm"
+            android:weightSum="@integer/weight_sum_seven">
+            <TextView
+                android:layout_width="@dimen/zero"
+                android:layout_height="wrap_content"
+                android:layout_weight="@integer/layout_weight_one"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:text="T2"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                android:textColor="@color/on_surface_variant"
+                android:textSize="@dimen/health_text_size_14sp" />
+            <TextView
+                android:layout_width="@dimen/zero"
+                android:layout_height="wrap_content"
+                android:layout_weight="@integer/layout_weight_one"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:text="T3"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                android:textColor="@color/on_surface_variant"
+                android:textSize="@dimen/health_text_size_14sp" />
+            <TextView
+                android:layout_width="@dimen/zero"
+                android:layout_height="wrap_content"
+                android:layout_weight="@integer/layout_weight_one"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:text="T4"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                android:textColor="@color/on_surface_variant"
+                android:textSize="@dimen/health_text_size_14sp" />
+            <TextView
+                android:layout_width="@dimen/zero"
+                android:layout_height="wrap_content"
+                android:layout_weight="@integer/layout_weight_one"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:text="T5"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                android:textColor="@color/on_surface_variant"
+                android:textSize="@dimen/health_text_size_14sp" />
+            <TextView
+                android:layout_width="@dimen/zero"
+                android:layout_height="wrap_content"
+                android:layout_weight="@integer/layout_weight_one"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:text="T6"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                android:textColor="@color/on_surface_variant"
+                android:textSize="@dimen/health_text_size_14sp" />
+            <TextView
+                android:layout_width="@dimen/zero"
+                android:layout_height="wrap_content"
+                android:layout_weight="@integer/layout_weight_one"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:text="H.qua"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                android:textColor="@color/on_surface_variant"
+                android:textSize="@dimen/health_text_size_14sp" />
+            <TextView
+                android:layout_width="@dimen/zero"
+                android:layout_height="wrap_content"
+                android:layout_weight="@integer/layout_weight_one"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:text="H.nay"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                android:textColor="@color/primary"
+                android:textSize="@dimen/health_text_size_14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

@@ -7,6 +7,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
+import com.familycare.ui.health.HealthDashboardFragment
 import com.familycare.ui.health.HealthFragment
 import com.familycare.ui.home.HomeFragment
 import com.familycare.ui.home.MemberHomeFragment
@@ -129,7 +130,8 @@ class HomeActivity : AppCompatActivity() {
     private fun createFragment(tabId: Int): Fragment? = when (tabId) {
         R.id.nav_home -> HomeFragment()
         R.id.nav_member_schedule -> MemberHomeFragment()
-        R.id.nav_health, R.id.nav_member_health -> HealthFragment()
+        R.id.nav_health -> HealthFragment()
+        R.id.nav_member_health -> HealthDashboardFragment()
         R.id.nav_nutrition -> NutritionFragment()
         R.id.nav_member_meal -> MemberMealFragment()
         R.id.nav_schedule -> ScheduleFragment()
