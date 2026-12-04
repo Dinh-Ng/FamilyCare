@@ -1,0 +1,118 @@
+package com.familycare.data.repository
+
+import com.familycare.data.model.User
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.UserProfileChangeRequest
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.tasks.await
+
+/**
+ * Repository handling Firebase Authentication (Email/Password & Google Sign-In)
+ * and synchronizing user profiles in Firestore `users/{uid}`.
+ */
+class AuthRepository(
+    private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
+    private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
+) {
+
+    private val usersCollection = db.collection(COLLECTION_USERS)
+
+    val currentUser: FirebaseUser?
+        get() = auth.currentUser
+
+    val currentUid: String?
+        get() = auth.currentUser?.uid
+
+    suspend fun signInWithEmail(email: String, password: String): Result<User> = runCatching {
+        val authResult = auth.signInWithEmailAndPassword(email.trim(), password).await()
+        val firebaseUser = authResult.user
+            ?: throw IllegalStateException("Đăng nhập thất bại: không tìm thấy thông tin người dùng.")
+        ensureUserDocument(firebaseUser)
+    }
+
+    suspend fun registerWithEmail(
+        fullName: String,
+        email: String,
+        password: String
+    ): Result<User> = runCatching {
+        val authResult = auth.createUserWithEmailAndPassword(email.trim(), password).await()
+        val firebaseUser = authResult.user
+            ?: throw IllegalStateException("Đăng ký thất bại: không thể tạo tài khoản.")
+
+        val trimmedName = fullName.trim()
+        if (trimmedName.isNotEmpty()) {
+            val profileUpdates = UserProfileChangeRequest.Builder()
+                .setDisplayName(trimmedName)
+                .build()
+            firebaseUser.updateProfile(profileUpdates).await()
+        }
+
+        val newUser = User(
+            uid = firebaseUser.uid,
+            fullName = trimmedName,
+            email = firebaseUser.email ?: email.trim(),
+            role = User.ROLE_MEMBER
+        )
+        writeUserBatch(newUser)
+        newUser
+    }
+
+    suspend fun signInWithGoogle(idToken: String): Result<User> = runCatching {
+        val credential = GoogleAuthProvider.getCredential(idToken, null)
+        val authResult = auth.signInWithCredential(credential).await()
+        val firebaseUser = authResult.user
+            ?: throw IllegalStateException("Đăng nhập Google thất bại.")
+        ensureUserDocument(firebaseUser)
+    }
+
+    suspend fun sendPasswordResetEmail(email: String): Result<Unit> = runCatching {
+        auth.sendPasswordResetEmail(email.trim()).await()
+    }
+
+    suspend fun fetchUser(uid: String): Result<User?> = runCatching {
+        val snapshot = usersCollection.document(uid).get().await()
+        snapshot.toObject(User::class.java)
+    }
+
+    suspend fun updateUserRole(uid: String, role: String): Result<Unit> = runCatching {
+        val batch = db.batch()
+        val userRef = usersCollection.document(uid)
+        batch.update(userRef, FIELD_ROLE, role)
+        batch.commit().await()
+    }
+
+    fun signOut() {
+        auth.signOut()
+    }
+
+    private suspend fun ensureUserDocument(firebaseUser: FirebaseUser): User {
+        val docRef = usersCollection.document(firebaseUser.uid)
+        val snapshot = docRef.get().await()
+        val existing = snapshot.toObject(User::class.java)
+        if (existing != null) {
+            return existing
+        }
+
+        val fallbackUser = User(
+            uid = firebaseUser.uid,
+            fullName = firebaseUser.displayName.orEmpty(),
+            email = firebaseUser.email.orEmpty(),
+            role = User.ROLE_MEMBER
+        )
+        writeUserBatch(fallbackUser)
+        return fallbackUser
+    }
+
+    private suspend fun writeUserBatch(user: User) {
+        val batch = db.batch()
+        batch.set(usersCollection.document(user.uid), user)
+        batch.commit().await()
+    }
+
+    companion object {
+        private const val COLLECTION_USERS = "users"
+        private const val FIELD_ROLE = "role"
+    }
+}
