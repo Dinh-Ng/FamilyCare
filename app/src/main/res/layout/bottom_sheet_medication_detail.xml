@@ -34,7 +34,7 @@
             android:background="@drawable/bg_mint_circle"
             android:contentDescription="Icon thuốc"
             android:padding="@dimen/space_sm"
-            android:src="@drawable/ic_medicine_jar_spoon"
+            android:src="@drawable/ic_medical_item"
             app:tint="@color/primary" />
 
         <!-- Title & Subtitle -->
@@ -85,33 +85,6 @@
         android:layout_marginBottom="@dimen/space_md"
         android:background="@color/surface_container" />
 
-    <!-- 3. Card "LÀM GÌ:" -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="@dimen/space_md"
-        android:background="@drawable/bg_member_sheet_card"
-        android:orientation="vertical"
-        android:padding="@dimen/space_md">
-
-        <TextView
-            style="@style/TextAppearance.FamilyCare.LabelSmall"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="LÀM GÌ:"
-            android:textColor="@color/on_surface_variant"
-            android:textStyle="bold" />
-
-        <TextView
-            style="@style/TextAppearance.FamilyCare.TitleMedium"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_xs"
-            android:fontFeatureSettings="tnum"
-            android:text="Metformin 500mg - 1 viên"
-            android:textColor="@color/on_surface"
-            android:textStyle="bold" />
-    </LinearLayout>
 
     <!-- 4. Card "LÀM LÚC NÀO:" -->
     <LinearLayout
@@ -160,48 +133,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="@dimen/space_lg"
-        android:background="@drawable/bg_member_note_card"
-        android:orientation="vertical"
-        android:padding="@dimen/space_md">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:layout_width="@dimen/icon_size_md"
-                android:layout_height="@dimen/icon_size_md"
-                android:layout_marginEnd="@dimen/space_sm"
-                android:contentDescription="Ghi chú"
-                android:src="@drawable/ic_member_speech_bubble"
-                app:tint="@color/tertiary" />
-
-            <TextView
-                style="@style/TextAppearance.FamilyCare.TitleSmall"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Lời ghi chú kèm theo:"
-                android:textColor="@color/tertiary"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <TextView
-            style="@style/TextAppearance.FamilyCare.BodyMedium"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_sm"
-            android:text="&quot;Nhớ uống sau khi ăn cơm trưa no, không uống lúc đói. Đã có cốc nước ấm sẵn ở bàn.&quot;"
-            android:textColor="@color/on_surface"
-            android:textStyle="italic" />
-    </LinearLayout>
-
-    <!-- 6. Trạng thái hiện tại Row -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="@dimen/space_lg"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -224,13 +155,6 @@
             android:paddingTop="@dimen/space_xs"
             android:paddingEnd="@dimen/space_md"
             android:paddingBottom="@dimen/space_xs">
-
-            <ImageView
-                android:layout_width="@dimen/icon_size_sm"
-                android:layout_height="@dimen/icon_size_sm"
-                android:layout_marginEnd="@dimen/space_xs"
-                android:contentDescription="Trạng thái"
-                android:src="@drawable/ic_member_clock_red" />
 
             <TextView
                 style="@style/TextAppearance.FamilyCare.LabelMedium"
@@ -270,14 +194,14 @@
                 android:layout_height="@dimen/icon_size_md"
                 android:layout_marginEnd="@dimen/space_sm"
                 android:contentDescription="Bỏ qua"
-                android:src="@drawable/ic_member_minus_circle"
+                android:src="@drawable/ic_minus_circle"
                 app:tint="@color/on_surface" />
 
             <TextView
                 style="@style/TextAppearance.FamilyCare.LabelLarge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Bỏ qua bữa này"
+                android:text="Bỏ qua"
                 android:textColor="@color/on_surface"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -309,7 +233,7 @@
                 style="@style/TextAppearance.FamilyCare.LabelLarge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Đã uống đủ"
+                android:text="Đã uống"
                 android:textColor="@color/white"
                 android:textStyle="bold" />
         </LinearLayout>

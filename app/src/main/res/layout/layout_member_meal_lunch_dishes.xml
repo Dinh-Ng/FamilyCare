@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_member_meal_food_tile"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="@dimen/card_gap">
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:layout_width="@dimen/container_size_40dp"
+            android:layout_height="@dimen/container_size_40dp"
+            android:contentDescription="Canh bầu nấu tôm"
+            android:scaleType="centerCrop"
+            android:src="@drawable/buacom"
+            app:shapeAppearanceOverlay="@style/ShapeAppearance.FamilyCare.Circular" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_sm"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/TextAppearance.FamilyCare.TitleSmall"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Canh bầu nấu tôm tươi"
+                android:textColor="@color/on_surface" />
+
+            <TextView
+                style="@style/TextAppearance.FamilyCare.BodySmall"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_sm"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:text="Thanh nhẹ, nước canh ngọt lành tự nhiên"
+                android:textColor="@color/on_surface_variant" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_sm"
+        android:background="@drawable/bg_member_meal_food_tile"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="@dimen/card_gap">
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:layout_width="@dimen/container_size_40dp"
+            android:layout_height="@dimen/container_size_40dp"
+            android:contentDescription="Cá lóc hấp hành gừng"
+            android:scaleType="centerCrop"
+            android:src="@drawable/buacom"
+            app:shapeAppearanceOverlay="@style/ShapeAppearance.FamilyCare.Circular" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_sm"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/TextAppearance.FamilyCare.TitleSmall"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Cá lóc hấp hành gừng"
+                android:textColor="@color/on_surface" />
+
+            <TextView
+                style="@style/TextAppearance.FamilyCare.BodySmall"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_sm"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:text="Thịt cá mềm thơm, không xương dăm, dễ tiêu hóa"
+                android:textColor="@color/on_surface_variant" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_sm"
+        android:background="@drawable/bg_member_meal_food_tile"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="@dimen/card_gap">
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:layout_width="@dimen/container_size_40dp"
+            android:layout_height="@dimen/container_size_40dp"
+            android:contentDescription="Cơm gạo lứt"
+            android:scaleType="centerCrop"
+            android:src="@drawable/buacom"
+            app:shapeAppearanceOverlay="@style/ShapeAppearance.FamilyCare.Circular" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_sm"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/TextAppearance.FamilyCare.TitleSmall"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Cơm gạo lứt dẻo mềm"
+                android:textColor="@color/on_surface" />
+
+            <TextView
+                style="@style/TextAppearance.FamilyCare.BodySmall"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_sm"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:text="Nấu chín kỹ, mềm hạt, hỗ trợ ổn định đường huyết"
+                android:textColor="@color/on_surface_variant" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

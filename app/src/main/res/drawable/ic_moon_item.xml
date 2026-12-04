@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- Mặt trăng lưỡi liềm dạng nét viền -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M19.8,17.2C18.0,19.5 15.2,21.0 12.0,21.0C7.0,21.0 3.0,17.0 3.0,12.0C3.0,7.0 7.0,3.0 12.0,3.0C15.2,3.0 18.0,4.5 19.8,6.8C15.6,7.4 13.0,10.3 13.0,12.0C13.0,13.7 15.6,16.6 19.8,17.2Z"
+        android:strokeColor="#000000"
+        android:strokeWidth="2.0"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

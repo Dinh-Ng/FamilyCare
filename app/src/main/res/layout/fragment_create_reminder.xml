@@ -1,0 +1,394 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_bottom_sheet_container"
+    android:orientation="vertical"
+    android:fitsSystemWindows="true">
+
+    <!-- Top Header Bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/top_bar_height"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/screen_margin_horizontal"
+        android:paddingEnd="@dimen/screen_margin_horizontal">
+
+        <ImageView
+            android:id="@+id/btnCloseCreateReminder"
+            android:layout_width="@dimen/touch_target_min"
+            android:layout_height="@dimen/touch_target_min"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="Đóng"
+            android:padding="12dp"
+            android:src="@drawable/ic_member_close_x" />
+
+        <TextView
+            style="@style/TextAppearance.FamilyCare.TitleLarge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_sm"
+            android:text="Tạo nhắc nhở mới"
+            android:textColor="@color/on_surface"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:paddingStart="@dimen/screen_margin_horizontal"
+        android:paddingEnd="@dimen/screen_margin_horizontal"
+        android:paddingBottom="@dimen/space_xl">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="@dimen/space_xl">
+
+            <!-- 1. Chọn loại lịch nhắc -->
+
+            <TextView
+                style="@style/TextAppearance.FamilyCare.TitleMedium"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_sm"
+                android:text="Chọn loại lịch nhắc"
+                android:textColor="@color/on_surface"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <!-- Type Card 1: Uống thuốc (Selected) -->
+
+                <!-- Type Card 2: Đo huyết áp (Unselected) -->
+
+                <LinearLayout
+                    android:id="@+id/cardTypeMedicine"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/space_sm"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_role_card_selected"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="@dimen/space_md">
+
+                    <ImageView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_mint_circle"
+                        android:contentDescription="Uống thuốc"
+                        android:padding="10dp"
+                        android:src="@drawable/ic_medical_help"
+                        app:tint="@color/primary" />
+
+                    <TextView
+                        style="@style/TextAppearance.FamilyCare.TitleSmall"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_sm"
+                        android:text="Uống thuốc"
+                        android:textColor="@color/on_surface"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/cardTypeVitals"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/space_sm"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_login_card"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="@dimen/space_md">
+
+                    <ImageView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_mint_cicrle_red"
+                        android:contentDescription="Đo huyết áp"
+                        android:padding="10dp"
+                        android:src="@drawable/ic_ecg_monitor"
+                        app:tint="@color/tertiary" />
+
+                    <TextView
+                        style="@style/TextAppearance.FamilyCare.TitleSmall"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_sm"
+                        android:text="Đo huyết áp"
+                        android:textColor="@color/on_surface"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/cardCalender"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/space_sm"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_login_card"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="@dimen/space_md">
+
+                    <ImageView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_mint_circle"
+                        android:contentDescription="Uống thuốc"
+                        android:padding="10dp"
+                        android:src="@drawable/ic_calender"
+                        app:tint="@color/primary" />
+
+                    <TextView
+                        style="@style/TextAppearance.FamilyCare.TitleSmall"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_sm"
+                        android:text="Đo huyết áp"
+                        android:textColor="@color/on_surface"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+            </LinearLayout>
+
+            <!-- 2. Tên lịch / Tên thuốc -->
+            <TextView
+                style="@style/TextAppearance.FamilyCare.TitleMedium"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/section_gap"
+                android:text="Tên lịch / Tên thuốc"
+                android:textColor="@color/on_surface"
+                android:textStyle="bold" />
+
+            <!-- Input Box -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/cta_height_primary"
+                android:layout_marginTop="@dimen/space_md"
+                android:background="@drawable/bg_member_item_card"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/space_md"
+                android:paddingEnd="@dimen/space_md">
+
+                <ImageView
+                    android:layout_width="@dimen/icon_size_lg"
+                    android:layout_height="@dimen/icon_size_lg"
+                    android:layout_marginEnd="@dimen/space_sm"
+                    android:contentDescription="Edit"
+                    android:src="@drawable/ic_edit_note"
+                    app:tint="@color/primary" />
+
+                <EditText
+                    android:id="@+id/etReminderName"
+                    style="@style/TextAppearance.FamilyCare.BodyMedium"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@null"
+                    android:hint="Ví dụ: Uống thuốc huyết áp..."
+                    android:inputType="textCapSentences"
+                    android:singleLine="true"
+                    android:textColor="@color/on_surface"
+                    android:textColorHint="@color/outline" />
+            </LinearLayout>
+
+            <!-- Suggestion Chips Row 1 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/chipMetformin"
+                    style="@style/TextAppearance.FamilyCare.LabelMedium"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/chip_height"
+                    android:layout_marginEnd="@dimen/space_sm"
+                    android:background="@drawable/bg_gray_badge"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingStart="@dimen/space_lg"
+                    android:paddingEnd="@dimen/space_lg"
+                    android:text="Metformin 500mg"
+                    android:textColor="@color/on_surface_variant"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/chipAmlodipine"
+                    style="@style/TextAppearance.FamilyCare.LabelMedium"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/chip_height"
+                    android:background="@drawable/bg_gray_badge"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingStart="@dimen/space_lg"
+                    android:paddingEnd="@dimen/space_lg"
+                    android:text="Amlodipine 5mg"
+                    android:textColor="@color/on_surface_variant"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Time Display & Edit Row -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/cta_height_primary"
+                android:layout_marginTop="@dimen/space_md"
+                android:background="@drawable/bg_member_item_card"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/space_md"
+                android:paddingEnd="@dimen/space_md">
+
+                <ImageView
+                    android:layout_width="@dimen/icon_size_lg"
+                    android:layout_height="@dimen/icon_size_lg"
+                    android:layout_marginEnd="@dimen/space_sm"
+                    android:contentDescription="Thời gian"
+                    android:src="@drawable/ic_sun"
+                    app:tint="@color/primary" />
+
+                <TextView
+                    android:id="@+id/tvReminderTime"
+                    style="@style/TextAppearance.FamilyCare.TitleMedium"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFeatureSettings="tnum"
+                    android:text="08:00"
+                    android:textColor="@color/on_surface"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:layout_width="@dimen/touch_target_min"
+                    android:layout_height="@dimen/touch_target_min"
+                    android:background="@drawable/bg_login_card"
+                    android:contentDescription="Chỉnh sửa giờ"
+                    android:padding="12dp"
+                    android:src="@drawable/ic_reminder_pencil"
+                    app:tint="@color/primary" />
+            </LinearLayout>
+
+            <!-- 4. Lặp lại hàng ngày -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/section_gap"
+                android:background="@drawable/bg_member_item_card"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="@dimen/space_md">
+
+                <ImageView
+                    android:layout_width="@dimen/container_size_40dp"
+                    android:layout_height="@dimen/container_size_40dp"
+                    android:layout_marginEnd="@dimen/space_md"
+                    android:background="@drawable/bg_mint_circle"
+                    android:contentDescription="Lặp lại"
+                    android:padding="10dp"
+                    android:src="@drawable/ic_refresh_cycle"
+                    app:tint="@color/primary" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/TextAppearance.FamilyCare.TitleMedium"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Lặp lại hàng ngày"
+                        android:textColor="@color/on_surface"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        style="@style/TextAppearance.FamilyCare.BodySmall"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Nhắc nhở mỗi ngày đúng giờ"
+                        android:textColor="@color/on_surface_variant" />
+                </LinearLayout>
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchDailyRepeat"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    app:thumbTint="@color/on_primary"
+                    app:trackTint="@color/primary" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <!-- 5. Bottom Save Button -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/surface"
+        android:paddingStart="@dimen/screen_margin_horizontal"
+        android:paddingTop="@dimen/space_sm"
+        android:paddingEnd="@dimen/screen_margin_horizontal"
+        android:paddingBottom="@dimen/space_lg">
+
+        <LinearLayout
+            android:id="@+id/btnSaveReminder"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/cta_height_primary"
+            android:background="@drawable/bg_teal_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/space_xl"
+            android:paddingEnd="@dimen/space_xl">
+
+            <ImageView
+                android:layout_width="@dimen/icon_size_md"
+                android:layout_height="@dimen/icon_size_md"
+                android:layout_marginEnd="@dimen/space_sm"
+                android:contentDescription="Lưu"
+                android:src="@drawable/ic_member_check_circle"
+                app:tint="@color/white" />
+
+            <TextView
+                style="@style/TextAppearance.FamilyCare.LabelLarge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Lưu lịch nhắc"
+                android:textColor="@color/white"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+    </LinearLayout>
+
+</LinearLayout>

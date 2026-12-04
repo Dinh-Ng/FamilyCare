@@ -26,5 +26,11 @@ class MemberHomeFragment : Fragment() {
         view.findViewById<View>(R.id.cardItemMetformin)?.setOnClickListener { showPopup() }
         view.findViewById<View>(R.id.cardItemLutein)?.setOnClickListener { showPopup() }
         view.findViewById<View>(R.id.cardItemSedative)?.setOnClickListener { showPopup() }
+
+        // Open CreateReminderFrament as a BottomSheetDialogFragment when clicking "+ Thêm lịch"
+        view.findViewById<View>(R.id.btnAddMemberSchedule)?.setOnClickListener {
+            val bottomSheet = CreateReminderFrament()
+            bottomSheet.show(parentFragmentManager, "CreateReminderFrament")
+        }
     }
 }

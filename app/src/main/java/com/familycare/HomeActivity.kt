@@ -11,6 +11,7 @@ import com.familycare.ui.health.HealthDashboardFragment
 import com.familycare.ui.health.HealthFragment
 import com.familycare.ui.home.HomeFragment
 import com.familycare.ui.home.MemberHomeFragment
+import com.familycare.ui.nutrition.MemberMealFragment
 import com.familycare.ui.nutrition.NutritionFragment
 import com.familycare.ui.schedule.ScheduleFragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
@@ -131,7 +132,8 @@ class HomeActivity : AppCompatActivity() {
         R.id.nav_member_schedule -> MemberHomeFragment()
         R.id.nav_health -> HealthFragment()
         R.id.nav_member_health -> HealthDashboardFragment()
-        R.id.nav_nutrition, R.id.nav_member_meal -> NutritionFragment()
+        R.id.nav_nutrition -> NutritionFragment()
+        R.id.nav_member_meal -> MemberMealFragment()
         R.id.nav_schedule -> ScheduleFragment()
         else -> null
     }

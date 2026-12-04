@@ -46,11 +46,6 @@
                 android:id="@+id/cardWhoGrowth"
                 layout="@layout/layout_health_who_growth_card" />
 
-            <!-- SECTION 5: Cảnh báo & Tiền sử Y tế Card -->
-            <include
-                android:id="@+id/cardMedicalHistory"
-                layout="@layout/layout_health_medical_card" />
-
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 

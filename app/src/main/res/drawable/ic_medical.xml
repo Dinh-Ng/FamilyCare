@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- Nắp lọ thuốc -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M6.5,7.2h8.5"
+        android:strokeColor="#092922"
+        android:strokeWidth="2.0"
+        android:strokeLineCap="round" />
+
+    <!-- Thân lọ thuốc bo góc -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M7.2,9.5h7.1c0.8,0 1.4,0.6 1.4,1.4v5.7c0,0.8 -0.6,1.4 -1.4,1.4H7.2c-0.8,0 -1.4,-0.6 -1.4,-1.4v-5.7c0,-0.8 0.6,-1.4 1.4,-1.4z"
+        android:strokeColor="#092922"
+        android:strokeWidth="2.0"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Dấu cộng y tế ở giữa thân lọ -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M10.75,11.8v3.8M8.85,13.7h3.8"
+        android:strokeColor="#092922"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round" />
+
+    <!-- Chiếc thìa bên phải -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M18.4,9.5c1.1,0 1.9,0.9 1.9,2.1s-0.8,2.1 -1.9,2.1s-1.9,-0.9 -1.9,-2.1s0.8,-2.1 1.9,-2.1zM18.4,13.7v4.3"
+        android:strokeColor="#092922"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>
