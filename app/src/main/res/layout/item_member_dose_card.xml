@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/cardMemberDoseRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/card_gap"
+    android:background="@drawable/bg_member_pill_card"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="@dimen/space_md">
+
+    <ImageView
+        android:id="@+id/ivMemberDoseIcon"
+        android:layout_width="@dimen/container_size_40dp"
+        android:layout_height="@dimen/container_size_40dp"
+        android:layout_marginEnd="@dimen/space_md"
+        android:background="@drawable/bg_mint_circle"
+        android:contentDescription="Thuốc"
+        android:padding="@dimen/space_sm"
+        android:src="@drawable/ic_bill_medicine"
+        app:tint="@color/primary" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvMemberDoseTitle"
+                style="@style/TextAppearance.FamilyCare.TitleMedium"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFeatureSettings="tnum"
+                android:maxLines="1"
+                android:textColor="@color/on_surface"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvMemberDoseQty"
+                style="@style/TextAppearance.FamilyCare.LabelSmall"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_sm"
+                android:background="@drawable/bg_member_qty_pill"
+                android:fontFeatureSettings="tnum"
+                android:paddingStart="@dimen/space_sm"
+                android:paddingTop="2dp"
+                android:paddingEnd="@dimen/space_sm"
+                android:paddingBottom="2dp"
+                android:textColor="@color/primary"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvMemberDoseSubtitle"
+            style="@style/TextAppearance.FamilyCare.BodySmall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:fontFeatureSettings="tnum"
+            android:textColor="@color/on_surface_variant" />
+    </LinearLayout>
+
+    <ImageView
+        android:layout_width="@dimen/icon_size_md"
+        android:layout_height="@dimen/icon_size_md"
+        android:layout_marginStart="@dimen/space_sm"
+        android:contentDescription="Chi tiết"
+        android:src="@drawable/ic_arrow_right"
+        app:tint="@color/outline_variant" />
+</LinearLayout>

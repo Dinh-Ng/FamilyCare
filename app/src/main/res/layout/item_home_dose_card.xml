@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cardHomeDoseRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/card_gap"
+    android:background="@drawable/bg_card_white"
+    android:clickable="true"
+    android:elevation="@dimen/card_elevation"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="@dimen/card_gap">
+
+    <FrameLayout
+        android:id="@+id/flHomeDoseIconBg"
+        android:layout_width="@dimen/chip_height"
+        android:layout_height="@dimen/chip_height"
+        android:background="@drawable/bg_coral_circle">
+
+        <ImageView
+            android:id="@+id/ivHomeDoseIcon"
+            android:layout_width="@dimen/icon_size_md"
+            android:layout_height="@dimen/icon_size_md"
+            android:layout_gravity="center"
+            android:contentDescription="Trạng thái"
+            android:src="@drawable/ic_white_clock" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="@dimen/space_zero"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/card_gap"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvHomeDoseTitle"
+                style="@style/TextAppearance.FamilyCare.TitleMedium"
+                android:layout_width="@dimen/space_zero"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/on_surface" />
+
+            <TextView
+                android:id="@+id/tvHomeDoseMemberBadge"
+                style="@style/TextAppearance.FamilyCare.LabelSmall"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_xs"
+                android:background="@drawable/bg_gray_badge"
+                android:paddingStart="@dimen/space_sm"
+                android:paddingTop="@dimen/stroke_thin"
+                android:paddingEnd="@dimen/space_sm"
+                android:paddingBottom="@dimen/stroke_thin"
+                android:textColor="@color/on_surface_variant" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvHomeDoseSubtitle"
+            style="@style/TextAppearance.FamilyCare.LabelSmall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:fontFeatureSettings="tnum"
+            android:textColor="@color/on_surface_variant" />
+    </LinearLayout>
+</LinearLayout>
