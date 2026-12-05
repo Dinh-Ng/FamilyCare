@@ -89,20 +89,22 @@
                 android:orientation="vertical">
 
                 <TextView
+                    android:id="@+id/memberWelcomeFamilyName"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:drawableStart="@drawable/ic_home_nav"
                     android:drawablePadding="@dimen/space_xs"
-                    android:text="Tổ ấm Bác Hùng"
+                    android:text="Gia đình của bạn"
                     android:textColor="@color/on_surface"
                     android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/memberWelcomeSubtitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_xs"
-                    android:text="Quản trị: Bố Nam (Con trai) &amp; Mẹ Lan (Con gái)"
+                    android:text="Hồ sơ của bạn đã được liên kết an toàn"
                     android:textColor="@color/on_surface_variant"
                     android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall" />
             </LinearLayout>
