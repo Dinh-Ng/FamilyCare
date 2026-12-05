@@ -45,6 +45,7 @@
             android:orientation="vertical">
 
             <TextView
+                android:id="@+id/tvSheetMedTitle"
                 style="@style/TextAppearance.FamilyCare.TitleLarge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -54,6 +55,7 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/tvSheetMedSubtitle"
                 style="@style/TextAppearance.FamilyCare.BodySmall"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -103,6 +105,7 @@
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/tvSheetWhatToDo"
             style="@style/TextAppearance.FamilyCare.TitleMedium"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -145,6 +148,7 @@
                 android:src="@drawable/ic_member_clock_red" />
 
             <TextView
+                android:id="@+id/tvSheetWhenToDo"
                 style="@style/TextAppearance.FamilyCare.TitleMedium"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -188,6 +192,7 @@
         </LinearLayout>
 
         <TextView
+            android:id="@+id/tvSheetNote"
             style="@style/TextAppearance.FamilyCare.BodyMedium"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -206,6 +211,7 @@
         android:orientation="horizontal">
 
         <TextView
+            android:id="@+id/tvSheetNote"
             style="@style/TextAppearance.FamilyCare.BodyMedium"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -215,6 +221,7 @@
 
         <!-- Status Badge "Sắp đến giờ (11:30)" -->
         <LinearLayout
+            android:id="@+id/sheetStatusContainer"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_member_badge_mint"
@@ -233,6 +240,7 @@
                 android:src="@drawable/ic_member_clock_red" />
 
             <TextView
+                android:id="@+id/tvSheetStatusBadge"
                 style="@style/TextAppearance.FamilyCare.LabelMedium"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -274,6 +282,7 @@
                 app:tint="@color/on_surface" />
 
             <TextView
+                android:id="@+id/tvSkipDoseLabel"
                 style="@style/TextAppearance.FamilyCare.LabelLarge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -306,6 +315,7 @@
                 app:tint="@color/white" />
 
             <TextView
+                android:id="@+id/tvDoneDoseLabel"
                 style="@style/TextAppearance.FamilyCare.LabelLarge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
