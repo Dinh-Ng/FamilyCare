@@ -1,0 +1,194 @@
+package com.familycare.data.repository
+
+import com.familycare.data.model.Family
+import com.familycare.data.model.FamilyMember
+import com.familycare.data.model.HealthProfile
+import com.familycare.data.model.InviteCode
+import com.familycare.data.model.User
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.tasks.await
+import java.security.SecureRandom
+
+/**
+ * Repository handling family creation (Admin) and joining via invite code (Member)
+ * using atomic Firestore WriteBatch operations.
+ */
+class FamilyRepository(
+    private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
+    private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
+) {
+
+    private val familiesCollection = db.collection(COLLECTION_FAMILIES)
+    private val inviteCodesCollection = db.collection(COLLECTION_INVITE_CODES)
+    private val usersCollection = db.collection(COLLECTION_USERS)
+    private val random = SecureRandom()
+
+    /**
+     * Creates a new family as Admin, generates a unique 6-character invite code,
+     * and atomically writes:
+     * 1. families/{familyId}
+     * 2. inviteCodes/{code}
+     * 3. families/{familyId}/members/{uid}
+     * 4. users/{uid} (familyId, role = "ADMIN")
+     */
+    suspend fun createFamily(
+        familyName: String,
+        emergencyPhone: String,
+        creatorName: String = ""
+    ): Result<Family> = runCatching {
+        val currentUser = auth.currentUser
+            ?: throw IllegalStateException("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.")
+        val uid = currentUser.uid
+
+        val trimmedName = familyName.trim()
+        require(trimmedName.isNotEmpty()) { "Vui lòng nhập tên gia đình." }
+
+        val trimmedPhone = emergencyPhone.trim()
+        require(trimmedPhone.isNotEmpty()) { "Vui lòng nhập số điện thoại khẩn cấp." }
+
+        val resolvedCreatorName = creatorName.trim()
+            .ifEmpty { currentUser.displayName.orEmpty().trim() }
+            .ifEmpty { "Quản trị viên" }
+
+        val inviteCodeValue = generateUniqueInviteCode()
+        val familyRef = familiesCollection.document()
+        val familyId = familyRef.id
+
+        val family = Family(
+            id = familyId,
+            name = trimmedName,
+            adminId = uid,
+            inviteCode = inviteCodeValue
+        )
+        val inviteCodeDoc = InviteCode(
+            code = inviteCodeValue,
+            familyId = familyId,
+            familyName = trimmedName,
+            adminId = uid
+        )
+        val adminMember = FamilyMember(
+            uid = uid,
+            displayName = resolvedCreatorName,
+            relation = DEFAULT_ADMIN_RELATION,
+            role = User.ROLE_ADMIN,
+            joinedWithCode = inviteCodeValue,
+            healthProfile = HealthProfile(emergencyPhone = trimmedPhone)
+        )
+
+        val inviteCodeRef = inviteCodesCollection.document(inviteCodeValue)
+        val memberRef = familyRef.collection(COLLECTION_MEMBERS).document(uid)
+        val userRef = usersCollection.document(uid)
+
+        val batch = db.batch()
+        batch.set(familyRef, family)
+        batch.set(inviteCodeRef, inviteCodeDoc)
+        batch.set(memberRef, adminMember)
+        batch.update(
+            userRef,
+            mapOf(
+                FIELD_FAMILY_ID to familyId,
+                FIELD_ROLE to User.ROLE_ADMIN
+            )
+        )
+        batch.commit().await()
+
+        family
+    }
+
+    /**
+     * Joins an existing family using a 6-character invite code via targeted document lookup
+     * (`inviteCodes/{code}`), then atomically writes:
+     * 1. families/{familyId}/members/{uid}
+     * 2. users/{uid} (familyId, role = "MEMBER")
+     */
+    suspend fun joinFamily(
+        inviteCode: String,
+        memberName: String = ""
+    ): Result<InviteCode> = runCatching {
+        val currentUser = auth.currentUser
+            ?: throw IllegalStateException("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.")
+        val uid = currentUser.uid
+
+        val normalizedCode = inviteCode.trim().uppercase()
+        require(normalizedCode.length == INVITE_CODE_LENGTH) {
+            "Mã gia đình phải gồm $INVITE_CODE_LENGTH ký tự."
+        }
+
+        // Targeted document get (Security Rules forbid `list` queries on inviteCodes)
+        val codeSnapshot = inviteCodesCollection.document(normalizedCode).get().await()
+        if (!codeSnapshot.exists()) {
+            throw IllegalArgumentException("Mã gia đình \"$normalizedCode\" không tồn tại. Vui lòng kiểm tra lại.")
+        }
+
+        val invite = codeSnapshot.toObject(InviteCode::class.java)
+            ?: throw IllegalStateException("Không thể đọc thông tin mã gia đình.")
+        if (invite.familyId.isBlank()) {
+            throw IllegalStateException("Mã gia đình không hợp lệ.")
+        }
+
+        val resolvedMemberName = memberName.trim()
+            .ifEmpty { currentUser.displayName.orEmpty().trim() }
+            .ifEmpty { "Thành viên" }
+
+        val member = FamilyMember(
+            uid = uid,
+            displayName = resolvedMemberName,
+            relation = DEFAULT_MEMBER_RELATION,
+            role = User.ROLE_MEMBER,
+            joinedWithCode = normalizedCode
+        )
+
+        val memberRef = familiesCollection.document(invite.familyId)
+            .collection(COLLECTION_MEMBERS)
+            .document(uid)
+        val userRef = usersCollection.document(uid)
+
+        val batch = db.batch()
+        batch.set(memberRef, member)
+        batch.update(
+            userRef,
+            mapOf(
+                FIELD_FAMILY_ID to invite.familyId,
+                FIELD_ROLE to User.ROLE_MEMBER
+            )
+        )
+        batch.commit().await()
+
+        invite
+    }
+
+    private suspend fun generateUniqueInviteCode(): String {
+        repeat(MAX_CODE_GENERATION_ATTEMPTS) {
+            val candidate = buildString(INVITE_CODE_LENGTH) {
+                repeat(INVITE_CODE_LENGTH) {
+                    append(INVITE_CODE_ALPHABET[random.nextInt(INVITE_CODE_ALPHABET.length)])
+                }
+            }
+            val existing = inviteCodesCollection.document(candidate).get().await()
+            if (!existing.exists()) {
+                return candidate
+            }
+        }
+        throw IllegalStateException("Không thể tạo mã gia đình mới. Vui lòng thử lại.")
+    }
+
+    companion object {
+        private const val COLLECTION_FAMILIES = "families"
+        private const val COLLECTION_INVITE_CODES = "inviteCodes"
+        private const val COLLECTION_MEMBERS = "members"
+        private const val COLLECTION_USERS = "users"
+
+        private const val FIELD_FAMILY_ID = "familyId"
+        private const val FIELD_ROLE = "role"
+
+        private const val DEFAULT_ADMIN_RELATION = "Quản trị viên"
+        private const val DEFAULT_MEMBER_RELATION = "Thành viên"
+
+        private const val INVITE_CODE_LENGTH = 6
+        private const val MAX_CODE_GENERATION_ATTEMPTS = 10
+
+        // Excludes ambiguous characters: O, 0, I, 1
+        private const val INVITE_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    }
+}
