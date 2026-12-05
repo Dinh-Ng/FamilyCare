@@ -6,8 +6,8 @@
 - [x] Phase 1: Setup dependencies (`kotlinx-coroutines-play-services`, `lifecycle-viewmodel-ktx`), Data Classes (`data/model/`) & `AuthRepository`
 - [x] Phase 2: Nối backend màn Đăng nhập (`LoginActivity`) & Đăng ký (`RegisterAccountActivity`) với Firebase Auth + `users/{uid}`
 - [x] Phase 3: Luồng Tạo gia đình (`CreateFamilyActivity`) & Nhập mã mời (`JoinFamilyActivity`) dùng `WriteBatch` (`FamilyRepository`)
-- [ ] Phase 4: Lịch thuốc & Nhật ký cữ thuốc (`MedicationRepository`) <-- ĐANG CHUẨN BỊ LÀM
-- [ ] Phase 5: Thực đơn dinh dưỡng (`MealRepository`) & Chỉ số sức khỏe (`HealthMetricRepository`)
+- [x] Phase 4: Lịch thuốc & Nhật ký cữ thuốc (`MedicationRepository`)
+- [ ] Phase 5: Thực đơn dinh dưỡng (`MealRepository`) & Chỉ số sức khỏe (`HealthMetricRepository`) <-- ĐANG CHUẨN BỊ LÀM
 - [ ] Phase 6: Local `AlarmManager` / `WorkManager` đồng bộ lịch uống thuốc
 
 ## 2. Interface Map (Các thành phần hiện có trong codebase)
@@ -36,6 +36,21 @@
     - Public methods:
       - `suspend fun createFamily(familyName: String, emergencyPhone: String, creatorName: String = ""): Result<Family>`
       - `suspend fun joinFamily(inviteCode: String, memberName: String = ""): Result<InviteCode>`
+      - `suspend fun fetchFamilyMembers(familyId: String): Result<List<FamilyMember>>`
+      - `fun observeFamilyMembers(familyId: String): Flow<List<FamilyMember>>`
+  - `MedicationRepository` (`app/src/main/java/com/familycare/data/repository/MedicationRepository.kt`):
+    - Constructor: `MedicationRepository(private val auth: FirebaseAuth = FirebaseAuth.getInstance(), private val db: FirebaseFirestore = FirebaseFirestore.getInstance())`
+    - Public methods:
+      - `suspend fun addMedication(familyId: String, medication: Medication): Result<Medication>`
+      - `suspend fun updateMedication(familyId: String, medication: Medication): Result<Unit>`
+      - `suspend fun setMedicationActive(familyId: String, medId: String, isActive: Boolean): Result<Unit>`
+      - `suspend fun deleteMedication(familyId: String, medId: String): Result<Unit>`
+      - `fun observeActiveMedications(familyId: String, memberId: String? = null): Flow<List<Medication>>`
+      - `suspend fun updateMedicationLogStatus(familyId: String, medId: String, medName: String, dosage: String, memberId: String, date: String, scheduledTime: String, status: String): Result<MedicationLog>`
+      - `fun observeMedicationLogsByDate(familyId: String, date: String, memberId: String? = null): Flow<List<MedicationLog>>`
+    - Companion functions:
+      - `fun buildLogId(medId: String, date: String, scheduledTime: String): String` (`"{medId}_{yyyy-MM-dd}_{HHmm}"`)
+  - `MedicationUiHelper` & `MedicationDoseItem` (`app/src/main/java/com/familycare/util/MedicationUiHelper.kt`): Helper dựng danh sách cữ thuốc theo ngày (`buildDoseItems`), định dạng ngày/tuần và map avatar thành viên (`resolveMemberAvatar`).
   - `SessionManager` (`app/src/main/java/com/familycare/util/SessionManager.kt`):
     - Constructor: `SessionManager(context: Context)`
     - Public methods:
@@ -65,19 +80,27 @@
   - `MemberWelcomeActivity`: Hiển thị tên gia đình thật (`memberWelcomeFamilyName`) và thông tin liên kết (`memberWelcomeSubtitle`) trước khi vào `HomeActivity` (`EXTRA_USER_ROLE = ROLE_MEMBER`).
 - **Home & Navigation (`app/src/main/java/com/familycare/HomeActivity.kt`):**
   - Quản lý `BottomNavigationView` theo role (`bottom_nav_menu` 4 tab cho Bố/Mẹ; `bottom_nav_menu_member` 3 tab cho Ông/Bà) bằng cơ chế `show`/`hide` Fragment.
-  - Các Fragment hiện có: `HomeFragment`, `MemberHomeFragment`, `HealthFragment`, `HealthDashboardFragment`, `NutritionFragment`, `MemberMealFragment`, `ScheduleFragment`, `ReminderDialogFragment`, `MedicationDetailBottomSheet`.
+  - Các màn hình đã nối backend Phase 4 (lịch thuốc & nhật ký cữ thuốc):
+    - `ReminderDialogFragment` (`ui/schedule/ReminderDialogFragment.kt`, package `com.familycare.reminder`): Nạp danh sách thành viên thật từ `FamilyRepository.fetchFamilyMembers()`, chọn giờ/liều/bữa ăn và lưu qua `MedicationRepository.addMedication()`.
+    - `ScheduleFragment` (`ui/schedule/ScheduleFragment.kt`): Hiển thị thanh tuần 7 ngày, bộ lọc thành viên thật (cho `ADMIN`), thẻ tiến độ, danh sách cữ thuốc theo ngày (`item_schedule_dose_card.xml`), hỗ trợ cập nhật trạng thái và xóa lịch thuốc theo quyền `ADMIN` hoặc `createdBy`.
+    - `MedicationDetailBottomSheet` (`ui/home/MedicationDetailBottomSheet.kt`): Nhận dữ liệu cữ thuốc qua `newInstance(familyId, item)`, nối `btnDoneDose` (`TAKEN`) và `btnSkipDose` (`SKIPPED`) qua `MedicationRepository.updateMedicationLogStatus()`.
+    - `HomeFragment` (`ui/home/HomeFragment.kt`): Nối phần `Lịch hôm nay` (`layout_home_schedule_section.xml` + `item_home_dose_card.xml`) với dữ liệu thật; giữ nguyên phần Health & Nutrition cho Phase 5.
+    - `MemberHomeFragment` (`ui/home/MemberHomeFragment.kt`): Nối thẻ tiến độ và danh sách cữ thuốc hôm nay của thành viên (`item_member_dose_card.xml`), mở `MedicationDetailBottomSheet` hoặc `ReminderDialogFragment`.
+  - Các Fragment chưa nối backend (dành cho Phase 5): `HealthFragment`, `HealthDashboardFragment`, `NutritionFragment`, `MemberMealFragment`.
 
 ## 3. Lưu ý & Thay đổi phát sinh (So với docs gốc)
 
 - `app/build.gradle.kts` đã có `firebase-bom:34.0.0`, `firebase-auth`, `firebase-firestore` (và `firebase-storage`, lưu ý không dùng Storage theo rule kiến trúc), plugin `com.google.gms.google-services`, `kotlinx-coroutines-play-services:1.10.1`, `androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7`, `androidx.lifecycle:lifecycle-runtime-ktx:2.8.7`, cùng bộ Credential Manager (`androidx.credentials:credentials:1.5.0`, `androidx.credentials:credentials-play-services-auth:1.5.0`, `com.google.android.libraries.identity.googleid:googleid:1.1.1`).
 - **Google Sign-In / ID Token:** `LoginActivity` tra cứu `default_web_client_id` bằng `resources.getIdentifier(...)` trong `try-catch`; nếu chưa cấu hình Web Client ID trong `google-services.json`, app hiển thị `Toast` thông báo rõ cho người dùng.
 - `app/google-services.json` đã có sẵn trong project.
-- **Kết quả build Phase 3:** `./gradlew assembleDebug` chạy thành công (`BUILD SUCCESSFUL in 10s`, 37 actionable tasks: 12 executed, 25 up-to-date).
+- **Kết quả build Phase 4:** `./gradlew assembleDebug` chạy thành công (`BUILD SUCCESSFUL in 8s`, 37 actionable tasks: 12 executed, 25 up-to-date).
+- **Composite Index Firestore (Lưu ý):** `MedicationRepository.observeActiveMedications()` chỉ query `whereEqualTo("isActive", true)` và `observeMedicationLogsByDate()` chỉ query `whereEqualTo("date", date)` rồi lọc `memberId` ở client để không yêu cầu tạo Composite Index trên Firestore khi chạy ngay trên gói Spark. Nếu sau này muốn lọc `memberId` trên server, cần tạo Composite Index `(isActive, memberId)` trên `medications` và `(date, memberId)` trên `medicationLogs`.
 - Các màn hình hiện dùng `findViewById` (chưa bật `viewBinding = true` trong `build.gradle.kts`).
 
-## 4. Nhiệm vụ tiếp theo cho Agent kế tiếp (Bắt đầu Phase 4)
+## 4. Nhiệm vụ tiếp theo cho Agent kế tiếp (Bắt đầu Phase 5)
 
-1. Tạo `data/repository/MedicationRepository.kt` dùng Coroutines (`.await()`) và Firestore `addSnapshotListener` / `callbackFlow` theo đúng `family_care_backend_architecture.md`:
-   - CRUD lịch thuốc tại `families/{familyId}/medications/{medId}` (lọc `isActive == true` hoặc theo `memberId`).
-   - Ghi nhận và cập nhật nhật ký cữ thuốc tại `families/{familyId}/medicationLogs/{logId}` với quy ước `logId = {medId}_{yyyy-MM-dd}_{HHmm}`, lọc truy vấn theo ngày (`whereEqualTo("date", today)`) để tối ưu chi phí đọc gói Spark.
-2. Nối dữ liệu thật cho các màn hình lịch thuốc / nhắc uống thuốc (`ScheduleFragment`, `HomeFragment`, `MemberHomeFragment`, `ReminderDialogFragment`, `MedicationDetailBottomSheet`) thay cho fake data tĩnh, kèm xử lý loading và thông báo lỗi rõ ràng.
+1. Tạo `data/repository/MealRepository.kt` dùng Coroutines (`.await()`) và `callbackFlow` (`addSnapshotListener` + `awaitClose`) trên `families/{familyId}/meals/{mealId}`:
+   - CRUD thực đơn theo ngày (`whereEqualTo("date", dateString)` để tối ưu chi phí đọc gói Spark) theo các loại bữa `"BREAKFAST"`, `"LUNCH"`, `"DINNER"`.
+2. Tạo `data/repository/HealthMetricRepository.kt` trên `families/{familyId}/healthMetrics/{metricId}`:
+   - Thêm và lắng nghe chỉ số sức khỏe (`BLOOD_PRESSURE`, `HEART_RATE`, `WEIGHT`, `BLOOD_SUGAR`) giới hạn truy vấn (`limit(20)` hoặc theo `memberId`).
+3. Nối dữ liệu thật cho các màn hình Dinh dưỡng & Sức khỏe (`NutritionFragment`, `MemberMealFragment`, `HealthFragment`, `HealthDashboardFragment`) và phần Health/Nutrition còn lại trên `HomeFragment`.
