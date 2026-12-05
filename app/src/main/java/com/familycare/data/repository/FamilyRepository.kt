@@ -7,6 +7,9 @@ import com.familycare.data.model.InviteCode
 import com.familycare.data.model.User
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import java.security.SecureRandom
 
@@ -156,6 +159,54 @@ class FamilyRepository(
         batch.commit().await()
 
         invite
+    }
+
+    /**
+     * Fetches all members of a family once from `families/{familyId}/members`.
+     */
+    suspend fun fetchFamilyMembers(familyId: String): Result<List<FamilyMember>> = runCatching {
+        val trimmedFamilyId = familyId.trim()
+        require(trimmedFamilyId.isNotEmpty()) { "Không tìm thấy mã gia đình." }
+
+        val snapshot = familiesCollection.document(trimmedFamilyId)
+            .collection(COLLECTION_MEMBERS)
+            .get()
+            .await()
+
+        snapshot.documents.mapNotNull { doc ->
+            doc.toObject(FamilyMember::class.java)?.let { member ->
+                if (member.uid.isBlank()) member.copy(uid = doc.id) else member
+            }
+        }
+    }
+
+    /**
+     * Observes real-time updates of `families/{familyId}/members`.
+     */
+    fun observeFamilyMembers(familyId: String): Flow<List<FamilyMember>> = callbackFlow {
+        val trimmedFamilyId = familyId.trim()
+        if (trimmedFamilyId.isEmpty()) {
+            trySend(emptyList())
+            close()
+            return@callbackFlow
+        }
+
+        val registration = familiesCollection.document(trimmedFamilyId)
+            .collection(COLLECTION_MEMBERS)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    close(error)
+                    return@addSnapshotListener
+                }
+                val members = snapshot?.documents.orEmpty().mapNotNull { doc ->
+                    doc.toObject(FamilyMember::class.java)?.let { member ->
+                        if (member.uid.isBlank()) member.copy(uid = doc.id) else member
+                    }
+                }
+                trySend(members)
+            }
+
+        awaitClose { registration.remove() }
     }
 
     private suspend fun generateUniqueInviteCode(): String {
