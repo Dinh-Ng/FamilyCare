@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/cardScheduleDoseRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/space_md"
+    android:background="@drawable/bg_card_teal_stripe"
+    android:clickable="true"
+    android:elevation="@dimen/card_elevation"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="@dimen/space_18dp">
+
+    <FrameLayout
+        android:id="@+id/flDoseIconBg"
+        android:layout_width="@dimen/container_size_52dp"
+        android:layout_height="@dimen/container_size_52dp"
+        android:background="@drawable/bg_mint_circle">
+
+        <ImageView
+            android:id="@+id/ivDoseIcon"
+            android:layout_width="@dimen/icon_size_26dp"
+            android:layout_height="@dimen/icon_size_26dp"
+            android:layout_gravity="center"
+            android:contentDescription="Thuốc"
+            android:src="@drawable/ic_medicine_jar_spoon" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/space_md"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvDoseTitle"
+                style="@style/TextAppearance.FamilyCare.TitleMedium"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/on_surface"
+                android:textSize="@dimen/text_size_16sp" />
+
+            <TextView
+                android:id="@+id/tvDoseTimeBadge"
+                style="@style/TextAppearance.FamilyCare.LabelSmall"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_xs"
+                android:background="@drawable/bg_gray_badge"
+                android:fontFeatureSettings="tnum"
+                android:paddingStart="@dimen/space_sm"
+                android:paddingTop="@dimen/space_xs"
+                android:paddingEnd="@dimen/space_sm"
+                android:paddingBottom="@dimen/space_xs"
+                android:textColor="@color/on_surface_variant" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvDoseSubtitle"
+            style="@style/TextAppearance.FamilyCare.BodySmall"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_6dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textColor="@color/on_surface_variant"
+            android:textSize="@dimen/text_size_14sp" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/btnDoseStatusAction"
+        android:layout_width="@dimen/container_size_40dp"
+        android:layout_height="@dimen/container_size_40dp"
+        android:layout_marginStart="@dimen/space_sm"
+        android:background="@drawable/bg_mint_circle"
+        android:clickable="true"
+        android:focusable="true">
+
+        <ImageView
+            android:id="@+id/ivDoseStatusIcon"
+            android:layout_width="@dimen/icon_size_20dp"
+            android:layout_height="@dimen/icon_size_20dp"
+            android:layout_gravity="center"
+            android:contentDescription="Trạng thái"
+            android:src="@drawable/ic_white_check"
+            app:tint="@color/primary" />
+    </FrameLayout>
+
+    <ImageView
+        android:id="@+id/btnDeleteMedication"
+        android:layout_width="@dimen/container_size_40dp"
+        android:layout_height="@dimen/container_size_40dp"
+        android:layout_marginStart="@dimen/space_xs"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:clickable="true"
+        android:contentDescription="Xóa lịch"
+        android:focusable="true"
+        android:padding="10dp"
+        android:src="@drawable/ic_member_close_x"
+        android:visibility="gone"
+        app:tint="@color/on_surface_variant" />
+</LinearLayout>

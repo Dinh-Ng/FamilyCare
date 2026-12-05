@@ -12,6 +12,7 @@
     app:cardElevation="@dimen/card_elevation">
 
     <LinearLayout
+        android:id="@+id/scheduleWeekStripContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"

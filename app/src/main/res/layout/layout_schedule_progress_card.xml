@@ -59,6 +59,7 @@
                     android:orientation="horizontal">
 
                     <TextView
+                        android:id="@+id/tvScheduleProgressCount"
                         style="@style/TextAppearance.FamilyCare.HeadlineLarge"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -68,6 +69,7 @@
                         android:textSize="28sp" />
 
                     <TextView
+                        android:id="@+id/tvScheduleProgressBadge"
                         style="@style/TextAppearance.FamilyCare.LabelSmall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -109,6 +111,7 @@
 
                 <!-- Prominent "60%" text with gold/bronze shadow -->
                 <TextView
+                    android:id="@+id/tvScheduleProgressPercent"
                     style="@style/TextAppearance.FamilyCare.HeadlineMedium"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -127,6 +130,7 @@
 
         <!-- Segmented Progress Bar (5 bars) -->
         <LinearLayout
+            android:id="@+id/scheduleProgressSegments"
             android:layout_width="match_parent"
             android:layout_height="6dp"
             android:layout_marginTop="@dimen/card_gap"
