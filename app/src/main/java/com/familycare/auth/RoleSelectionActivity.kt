@@ -7,24 +7,39 @@ import android.os.Bundle
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import com.familycare.HomeActivity
 import com.familycare.R
+import com.familycare.data.repository.AuthRepository
+import com.familycare.util.SessionManager
+import kotlinx.coroutines.launch
 
 class RoleSelectionActivity : AppCompatActivity() {
     private enum class Role { PARENT, MEMBER }
 
     private var selectedRole = Role.PARENT
+    private lateinit var authRepository: AuthRepository
+    private lateinit var sessionManager: SessionManager
+    private lateinit var continueButton: Button
+    private lateinit var parentCard: LinearLayout
+    private lateinit var memberCard: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_role_selection)
+
+        authRepository = AuthRepository()
+        sessionManager = SessionManager(this)
+
         findViewById<TextView>(R.id.btnRoleBack).setOnClickListener { finish() }
 
-        val parentCard = findViewById<LinearLayout>(R.id.parentRoleCard)
-        val memberCard = findViewById<LinearLayout>(R.id.memberRoleCard)
+        parentCard = findViewById(R.id.parentRoleCard)
+        memberCard = findViewById(R.id.memberRoleCard)
         val parentCheck = findViewById<TextView>(R.id.parentRoleCheck)
         val memberCheck = findViewById<TextView>(R.id.memberRoleCheck)
-        val continueButton = findViewById<Button>(R.id.continueRoleButton)
+        continueButton = findViewById(R.id.continueRoleButton)
 
         fun renderSelection() {
             val parentSelected = selectedRole == Role.PARENT
@@ -69,24 +84,59 @@ class RoleSelectionActivity : AppCompatActivity() {
             renderSelection()
         }
         continueButton.setOnClickListener {
-            val roleValue = if (selectedRole == Role.PARENT) {
-                com.familycare.HomeActivity.ROLE_PARENT
+            val uiRole = if (selectedRole == Role.PARENT) {
+                HomeActivity.ROLE_PARENT
             } else {
-                com.familycare.HomeActivity.ROLE_MEMBER
+                HomeActivity.ROLE_MEMBER
             }
-            getSharedPreferences(com.familycare.HomeActivity.PREFS_NAME, MODE_PRIVATE)
-                .edit()
-                .putString(com.familycare.HomeActivity.KEY_USER_ROLE, roleValue)
-                .apply()
+            val firestoreRole = SessionManager.toFirestoreRole(uiRole)
+            val uid = authRepository.currentUid ?: sessionManager.getUid()
+            if (uid.isNullOrBlank()) {
+                Toast.makeText(
+                    this,
+                    "Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                    Toast.LENGTH_SHORT
+                ).show()
+                startActivity(Intent(this, LoginActivity::class.java))
+                finish()
+                return@setOnClickListener
+            }
 
-            val destination = if (selectedRole == Role.PARENT) {
-                CreateFamilyActivity::class.java
-            } else {
-                JoinFamilyActivity::class.java
+            setLoading(true)
+            lifecycleScope.launch {
+                authRepository.updateUserRole(uid, firestoreRole)
+                    .onSuccess {
+                        sessionManager.saveRole(uiRole)
+                        val destination = if (selectedRole == Role.PARENT) {
+                            CreateFamilyActivity::class.java
+                        } else {
+                            JoinFamilyActivity::class.java
+                        }
+                        setLoading(false)
+                        renderSelection()
+                        startActivity(Intent(this@RoleSelectionActivity, destination))
+                    }
+                    .onFailure { error ->
+                        setLoading(false)
+                        renderSelection()
+                        Toast.makeText(
+                            this@RoleSelectionActivity,
+                            error.localizedMessage ?: "Không thể cập nhật vai trò",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
             }
-            startActivity(Intent(this, destination))
         }
 
         renderSelection()
+    }
+
+    private fun setLoading(isLoading: Boolean) {
+        continueButton.isEnabled = !isLoading
+        parentCard.isEnabled = !isLoading
+        memberCard.isEnabled = !isLoading
+        if (isLoading) {
+            continueButton.text = "Đang lưu vai trò..."
+        }
     }
 }
