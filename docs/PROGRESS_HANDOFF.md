@@ -5,8 +5,8 @@
 - [x] Phase 0: Hoàn thiện toàn bộ giao diện UI/UX (Auth flow, Bottom Navigation theo role, các màn hình chính của Bố/Mẹ & Ông/Bà với fake data tĩnh)
 - [x] Phase 1: Setup dependencies (`kotlinx-coroutines-play-services`, `lifecycle-viewmodel-ktx`), Data Classes (`data/model/`) & `AuthRepository`
 - [x] Phase 2: Nối backend màn Đăng nhập (`LoginActivity`) & Đăng ký (`RegisterAccountActivity`) với Firebase Auth + `users/{uid}`
-- [ ] Phase 3: Luồng Tạo gia đình (`CreateFamilyActivity`) & Nhập mã mời (`JoinFamilyActivity`) dùng `WriteBatch` (`FamilyRepository`) <-- ĐANG CHUẨN BỊ LÀM
-- [ ] Phase 4: Lịch thuốc & Nhật ký cữ thuốc (`MedicationRepository`)
+- [x] Phase 3: Luồng Tạo gia đình (`CreateFamilyActivity`) & Nhập mã mời (`JoinFamilyActivity`) dùng `WriteBatch` (`FamilyRepository`)
+- [ ] Phase 4: Lịch thuốc & Nhật ký cữ thuốc (`MedicationRepository`) <-- ĐANG CHUẨN BỊ LÀM
 - [ ] Phase 5: Thực đơn dinh dưỡng (`MealRepository`) & Chỉ số sức khỏe (`HealthMetricRepository`)
 - [ ] Phase 6: Local `AlarmManager` / `WorkManager` đồng bộ lịch uống thuốc
 
@@ -31,6 +31,11 @@
       - `suspend fun fetchUser(uid: String): Result<User?>`
       - `suspend fun updateUserRole(uid: String, role: String): Result<Unit>`
       - `fun signOut()`
+  - `FamilyRepository` (`app/src/main/java/com/familycare/data/repository/FamilyRepository.kt`):
+    - Constructor: `FamilyRepository(private val auth: FirebaseAuth = FirebaseAuth.getInstance(), private val db: FirebaseFirestore = FirebaseFirestore.getInstance())`
+    - Public methods:
+      - `suspend fun createFamily(familyName: String, emergencyPhone: String, creatorName: String = ""): Result<Family>`
+      - `suspend fun joinFamily(inviteCode: String, memberName: String = ""): Result<InviteCode>`
   - `SessionManager` (`app/src/main/java/com/familycare/util/SessionManager.kt`):
     - Constructor: `SessionManager(context: Context)`
     - Public methods:
@@ -54,8 +59,10 @@
   - `LoginActivity`: Màn hình khởi chạy (`LAUNCHER`), đã nối `AuthRepository` + `SessionManager`: tự kiểm tra `currentUid` + `fetchUser` để vào thẳng `HomeActivity` (nếu có `familyId`) hoặc `RoleSelectionActivity` (nếu `familyId == null`), nối `btnLogin` (`signInWithEmail`), `tvForgotPassword` (`sendPasswordResetEmail`), `btnGoogle` (Credential Manager → `signInWithGoogle(idToken)`).
   - `RegisterAccountActivity`: Đã nối `registerButton` với `AuthRepository.registerWithEmail()`, lưu session qua `SessionManager.saveUserSession()` và điều hướng sang `RoleSelectionActivity`.
   - `RoleSelectionActivity`: Đã nối `continueRoleButton` với `SessionManager.toFirestoreRole()`, gọi `AuthRepository.updateUserRole()`, đồng bộ `SessionManager.saveRole()` và điều hướng sang `CreateFamilyActivity` hoặc `JoinFamilyActivity`.
-  - `CreateFamilyActivity` → `FamilyCreatedActivity` → `HomeActivity` (`EXTRA_USER_ROLE = ROLE_PARENT`) *(chưa nối Firestore `WriteBatch`)*.
-  - `JoinFamilyActivity` → `MemberWelcomeActivity` → `HomeActivity` (`EXTRA_USER_ROLE = ROLE_MEMBER`) *(chưa nối Firestore `WriteBatch`)*.
+  - `CreateFamilyActivity`: Đã nối `createFamilyButton` với `FamilyRepository.createFamily()`, validate `familyNameInput` và `emergencyPhoneInput`, lưu `SessionManager.saveFamilyInfo()` + `saveRole(User.ROLE_ADMIN)`, truyền `EXTRA_FAMILY_CODE`, `EXTRA_FAMILY_NAME`, `EXTRA_CREATOR_NAME` sang `FamilyCreatedActivity`.
+  - `FamilyCreatedActivity`: Hiển thị mã mời, tên gia đình, tên người tạo thật từ Intent/`SessionManager`, hỗ trợ nút sao chép mã mời (`copyCodeButton`) và vào `HomeActivity` (`EXTRA_USER_ROLE = ROLE_PARENT`).
+  - `JoinFamilyActivity`: Đã nối `joinFamilyButton` với `FamilyRepository.joinFamily()`, validate `familyCodeInput`, lưu `SessionManager.saveFamilyInfo()` + `saveRole(User.ROLE_MEMBER)`, truyền `EXTRA_FAMILY_NAME` sang `MemberWelcomeActivity`.
+  - `MemberWelcomeActivity`: Hiển thị tên gia đình thật (`memberWelcomeFamilyName`) và thông tin liên kết (`memberWelcomeSubtitle`) trước khi vào `HomeActivity` (`EXTRA_USER_ROLE = ROLE_MEMBER`).
 - **Home & Navigation (`app/src/main/java/com/familycare/HomeActivity.kt`):**
   - Quản lý `BottomNavigationView` theo role (`bottom_nav_menu` 4 tab cho Bố/Mẹ; `bottom_nav_menu_member` 3 tab cho Ông/Bà) bằng cơ chế `show`/`hide` Fragment.
   - Các Fragment hiện có: `HomeFragment`, `MemberHomeFragment`, `HealthFragment`, `HealthDashboardFragment`, `NutritionFragment`, `MemberMealFragment`, `ScheduleFragment`, `ReminderDialogFragment`, `MedicationDetailBottomSheet`.
@@ -65,13 +72,12 @@
 - `app/build.gradle.kts` đã có `firebase-bom:34.0.0`, `firebase-auth`, `firebase-firestore` (và `firebase-storage`, lưu ý không dùng Storage theo rule kiến trúc), plugin `com.google.gms.google-services`, `kotlinx-coroutines-play-services:1.10.1`, `androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7`, `androidx.lifecycle:lifecycle-runtime-ktx:2.8.7`, cùng bộ Credential Manager (`androidx.credentials:credentials:1.5.0`, `androidx.credentials:credentials-play-services-auth:1.5.0`, `com.google.android.libraries.identity.googleid:googleid:1.1.1`).
 - **Google Sign-In / ID Token:** `LoginActivity` tra cứu `default_web_client_id` bằng `resources.getIdentifier(...)` trong `try-catch`; nếu chưa cấu hình Web Client ID trong `google-services.json`, app hiển thị `Toast` thông báo rõ cho người dùng.
 - `app/google-services.json` đã có sẵn trong project.
-- **Kết quả build Phase 2:** `./gradlew assembleDebug` chạy thành công (`BUILD SUCCESSFUL in 21s`, 37 tasks).
+- **Kết quả build Phase 3:** `./gradlew assembleDebug` chạy thành công (`BUILD SUCCESSFUL in 10s`, 37 actionable tasks: 12 executed, 25 up-to-date).
 - Các màn hình hiện dùng `findViewById` (chưa bật `viewBinding = true` trong `build.gradle.kts`).
 
-## 4. Nhiệm vụ tiếp theo cho Agent kế tiếp (Bắt đầu Phase 3)
+## 4. Nhiệm vụ tiếp theo cho Agent kế tiếp (Bắt đầu Phase 4)
 
-1. Tạo `data/repository/FamilyRepository.kt` dùng Coroutines (`.await()`) và Firestore `WriteBatch`:
-   - Tạo gia đình (Admin): sinh mã mời 6 ký tự duy nhất, ghi đồng thời 4 document (`families/{id}`, `inviteCodes/{code}`, `families/{id}/members/{uid}`, cập nhật `users/{uid}.familyId` và `role = "ADMIN"`).
-   - Gia nhập gia đình (Member): tra cứu `inviteCodes/{code}` (`get` đích danh), ghi đồng thời `families/{id}/members/{uid}` và cập nhật `users/{uid}.familyId` (`role = "MEMBER"`).
-2. Nối `CreateFamilyActivity` (`familyNameInput`, `emergencyPhoneInput`, `createFamilyButton`) → `FamilyCreatedActivity` (hiển thị `code`, `familyName`, `fullName` thật thay cho `"FAM882"` / `"Tổ ấm Bắc Hùng"` / `"Bố Nam"`).
-3. Nối `JoinFamilyActivity` (`familyCodeInput`, `joinFamilyButton`) → `MemberWelcomeActivity` (hiển thị tên gia đình thật từ `InviteCode` / `Family` thay cho fake data trong XML).
+1. Tạo `data/repository/MedicationRepository.kt` dùng Coroutines (`.await()`) và Firestore `addSnapshotListener` / `callbackFlow` theo đúng `family_care_backend_architecture.md`:
+   - CRUD lịch thuốc tại `families/{familyId}/medications/{medId}` (lọc `isActive == true` hoặc theo `memberId`).
+   - Ghi nhận và cập nhật nhật ký cữ thuốc tại `families/{familyId}/medicationLogs/{logId}` với quy ước `logId = {medId}_{yyyy-MM-dd}_{HHmm}`, lọc truy vấn theo ngày (`whereEqualTo("date", today)`) để tối ưu chi phí đọc gói Spark.
+2. Nối dữ liệu thật cho các màn hình lịch thuốc / nhắc uống thuốc (`ScheduleFragment`, `HomeFragment`, `MemberHomeFragment`, `ReminderDialogFragment`, `MedicationDetailBottomSheet`) thay cho fake data tĩnh, kèm xử lý loading và thông báo lỗi rõ ràng.
