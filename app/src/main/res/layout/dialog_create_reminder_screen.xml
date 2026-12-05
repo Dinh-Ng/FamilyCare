@@ -97,63 +97,19 @@
                         android:textColor="@color/on_surface_variant" />
                 </LinearLayout>
 
-                <LinearLayout
+                <HorizontalScrollView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:baselineAligned="false"
-                    android:orientation="horizontal">
+                    android:layout_marginTop="@dimen/space_xs"
+                    android:scrollbars="none">
 
                     <LinearLayout
-                        android:id="@+id/memberOngHung"
-                        style="@style/Widget.FamilyCare.ReminderMember">
-
-                        <com.google.android.material.imageview.ShapeableImageView
-                            android:id="@+id/avatarOngHung"
-                            style="@style/Widget.FamilyCare.ReminderAvatar"
-                            android:contentDescription="Ảnh đại diện Ông Hùng"
-                            android:src="@drawable/onghung" />
-
-                        <TextView
-                            android:id="@+id/nameOngHung"
-                            style="@style/Widget.FamilyCare.ReminderMemberName"
-                            android:text="● Ông Hùng"
-                            android:textColor="@color/primary" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/memberBaMai"
-                        style="@style/Widget.FamilyCare.ReminderMember">
-
-                        <com.google.android.material.imageview.ShapeableImageView
-                            android:id="@+id/avatarBaMai"
-                            style="@style/Widget.FamilyCare.ReminderAvatar"
-                            android:contentDescription="Ảnh đại diện Bà Mai"
-                            android:src="@drawable/melan" />
-
-                        <TextView
-                            android:id="@+id/nameBaMai"
-                            style="@style/Widget.FamilyCare.ReminderMemberName"
-                            android:text="Bà Mai"
-                            android:textColor="@color/on_surface_variant" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/memberBeBo"
-                        style="@style/Widget.FamilyCare.ReminderMember">
-
-                        <com.google.android.material.imageview.ShapeableImageView
-                            android:id="@+id/avatarBeBo"
-                            style="@style/Widget.FamilyCare.ReminderAvatar"
-                            android:contentDescription="Ảnh đại diện Bé Bo"
-                            android:src="@drawable/bebo" />
-
-                        <TextView
-                            android:id="@+id/nameBeBo"
-                            style="@style/Widget.FamilyCare.ReminderMemberName"
-                            android:text="Bé Bo"
-                            android:textColor="@color/on_surface_variant" />
-                    </LinearLayout>
-                </LinearLayout>
+                        android:id="@+id/reminderMemberContainer"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal" />
+                </HorizontalScrollView>
 
                 <TextView
                     android:layout_width="match_parent"
