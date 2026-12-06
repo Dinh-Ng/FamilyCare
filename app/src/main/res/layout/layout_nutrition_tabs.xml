@@ -8,6 +8,7 @@
     android:padding="@dimen/space_xs">
 
     <TextView
+        android:id="@+id/tabNutritionBreakfast"
         style="@style/TextAppearance.FamilyCare.TitleSmall"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -20,6 +21,7 @@
 
     <!-- Selected Tab (Trưa) -->
     <LinearLayout
+        android:id="@+id/tabNutritionLunchContainer"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
@@ -29,6 +31,7 @@
         android:paddingBottom="@dimen/space_sm">
 
         <TextView
+            android:id="@+id/tabNutritionLunch"
             style="@style/TextAppearance.FamilyCare.TitleSmall"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -37,6 +40,7 @@
     </LinearLayout>
 
     <TextView
+        android:id="@+id/tabNutritionDinner"
         style="@style/TextAppearance.FamilyCare.TitleSmall"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -48,6 +52,7 @@
         android:textColor="@color/on_surface_variant" />
 
     <TextView
+        android:id="@+id/tabNutritionSnack"
         style="@style/TextAppearance.FamilyCare.TitleSmall"
         android:layout_width="0dp"
         android:layout_height="wrap_content"

@@ -6,13 +6,15 @@
     android:orientation="horizontal">
 
     <TextView
+        android:id="@+id/tvMealSummaryTitle"
         style="@style/TextAppearance.FamilyCare.HeadlineSmall"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Gợi ý mâm cơm trưa"
+        android:text="Thực đơn bữa trưa"
         android:textColor="@color/on_surface" />
 
     <TextView
+        android:id="@+id/tvMealDishCount"
         style="@style/TextAppearance.FamilyCare.LabelMedium"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -22,7 +24,7 @@
         android:paddingTop="@dimen/space_xs"
         android:paddingEnd="@dimen/space_sm"
         android:paddingBottom="@dimen/space_xs"
-        android:text="4 món"
+        android:text="0 món"
         android:textColor="@color/on_surface_variant" />
 
     <View
@@ -38,10 +40,11 @@
         android:textColor="@color/on_surface_variant" />
 
     <TextView
+        android:id="@+id/tvMealTotalCalories"
         style="@style/TextAppearance.FamilyCare.TitleSmall"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:fontFeatureSettings="tnum"
-        android:text="720 kcal"
+        android:text="0 kcal"
         android:textColor="@color/primary" />
 </LinearLayout>
