@@ -209,6 +209,26 @@ class FamilyRepository(
         awaitClose { registration.remove() }
     }
 
+    /**
+     * Updates the [HealthProfile] of a specific member at `families/{familyId}/members/{uid}`.
+     */
+    suspend fun updateHealthProfile(
+        familyId: String,
+        uid: String,
+        healthProfile: HealthProfile
+    ): Result<Unit> = runCatching {
+        val trimmedFamilyId = familyId.trim()
+        val trimmedUid = uid.trim()
+        require(trimmedFamilyId.isNotEmpty()) { "Không tìm thấy mã gia đình." }
+        require(trimmedUid.isNotEmpty()) { "Không tìm thấy mã thành viên." }
+
+        familiesCollection.document(trimmedFamilyId)
+            .collection(COLLECTION_MEMBERS)
+            .document(trimmedUid)
+            .update(FIELD_HEALTH_PROFILE, healthProfile)
+            .await()
+    }
+
     private suspend fun generateUniqueInviteCode(): String {
         repeat(MAX_CODE_GENERATION_ATTEMPTS) {
             val candidate = buildString(INVITE_CODE_LENGTH) {
@@ -232,6 +252,7 @@ class FamilyRepository(
 
         private const val FIELD_FAMILY_ID = "familyId"
         private const val FIELD_ROLE = "role"
+        private const val FIELD_HEALTH_PROFILE = "healthProfile"
 
         private const val DEFAULT_ADMIN_RELATION = "Quản trị viên"
         private const val DEFAULT_MEMBER_RELATION = "Thành viên"
