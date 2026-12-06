@@ -32,6 +32,7 @@
                     android:textSize="@dimen/health_text_size_19sp"
                     android:textStyle="bold" />
                 <TextView
+                    android:id="@+id/tvTrendSubtitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/health_spacing_4dp"

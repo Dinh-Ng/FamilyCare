@@ -1,17 +1,575 @@
 package com.familycare.ui.health
 
+import android.app.AlertDialog
 import android.os.Bundle
+import android.text.InputType
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import android.widget.EditText
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.Spinner
 import android.widget.TextView
+import android.widget.Toast
+import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.familycare.HomeActivity
 import com.familycare.R
+import com.familycare.data.model.FamilyMember
+import com.familycare.data.model.HealthMetric
+import com.familycare.data.model.HealthProfile
+import com.familycare.data.repository.FamilyRepository
+import com.familycare.data.repository.HealthMetricRepository
+import com.familycare.util.MedicationUiHelper
+import com.familycare.util.SessionManager
+import com.google.android.material.card.MaterialCardView
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Locale
+import kotlin.math.roundToInt
 
 class HealthFragment : Fragment() {
+
+    private val familyRepository by lazy { FamilyRepository() }
+    private val healthMetricRepository by lazy { HealthMetricRepository() }
+    private lateinit var sessionManager: SessionManager
+
+    private lateinit var tvMemberCount: TextView
+    private lateinit var membersContainer: LinearLayout
+    private lateinit var tvLastMeasuredDate: TextView
+    private lateinit var btnEditPhysical: View
+
+    private lateinit var tvHeightValue: TextView
+    private lateinit var tvHeightStatus: TextView
+    private lateinit var tvWeightValue: TextView
+    private lateinit var tvWeightStatus: TextView
+    private lateinit var tvBloodPressureValue: TextView
+    private lateinit var tvBloodPressureStatus: TextView
+
+    private lateinit var tvBmiSubtitle: TextView
+    private lateinit var tvBmiValue: TextView
+    private lateinit var tvBmiStatus: TextView
+    private lateinit var tvBmiPointerValue: TextView
+    private lateinit var layoutBmiPointer: View
+
+    private lateinit var tvAlertsEdit: View
+    private lateinit var tvAllergyMemberLabel: TextView
+    private lateinit var tvAllergyDetail: TextView
+    private lateinit var tvAllergyStatusBadge: TextView
+    private lateinit var tvFamilyHistoryDetail: TextView
+
+    private var members: List<FamilyMember> = emptyList()
+    private var allMetrics: List<HealthMetric> = emptyList()
+    private var selectedMemberId: String? = null
+    private var isSaving: Boolean = false
+
+    private val shortDateFormat = SimpleDateFormat("dd/MM/yyyy", Locale("vi", "VN"))
+
     override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
     ): View {
         return inflater.inflate(R.layout.fragment_health_profile, container, false)
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        sessionManager = SessionManager(requireContext())
+
+        bindViews(view)
+        setupActions(view)
+        observeFamilyHealth()
+    }
+
+    private fun bindViews(view: View) {
+        tvMemberCount = view.findViewById(R.id.tvMemberCount)
+        membersContainer = view.findViewById(R.id.healthMembersContainer)
+        tvLastMeasuredDate = view.findViewById(R.id.tvLastMeasuredDate)
+        btnEditPhysical = view.findViewById(R.id.btnEditPhysical)
+
+        tvHeightValue = view.findViewById(R.id.tvHeightValue)
+        tvHeightStatus = view.findViewById(R.id.tvHeightStatus)
+        tvWeightValue = view.findViewById(R.id.tvWeightValue)
+        tvWeightStatus = view.findViewById(R.id.tvWeightStatus)
+        tvBloodPressureValue = view.findViewById(R.id.tvBloodPressureValue)
+        tvBloodPressureStatus = view.findViewById(R.id.tvBloodPressureStatus)
+
+        tvBmiSubtitle = view.findViewById(R.id.tvBmiSubtitle)
+        tvBmiValue = view.findViewById(R.id.tvBmiValue)
+        tvBmiStatus = view.findViewById(R.id.tvBmiStatus)
+        tvBmiPointerValue = view.findViewById(R.id.tvBmiPointerValue)
+        layoutBmiPointer = view.findViewById(R.id.layoutBmiPointer)
+
+        tvAlertsEdit = view.findViewById(R.id.tvAlertsEdit)
+        tvAllergyMemberLabel = view.findViewById(R.id.tvAllergyMemberLabel)
+        tvAllergyDetail = view.findViewById(R.id.tvAllergyDetail)
+        tvAllergyStatusBadge = view.findViewById(R.id.tvAllergyStatusBadge)
+        tvFamilyHistoryDetail = view.findViewById(R.id.tvFamilyHistoryDetail)
+    }
+
+    private fun setupActions(view: View) {
+        view.findViewById<View>(R.id.btnBack)?.setOnClickListener {
+            activity?.onBackPressedDispatcher?.onBackPressed()
+        }
+        btnEditPhysical.setOnClickListener {
+            showAddMetricDialog()
+        }
+        tvAlertsEdit.setOnClickListener {
+            val target = currentSelectedMember()
+            if (target == null) {
+                Toast.makeText(requireContext(), "Chưa có thông tin thành viên.", Toast.LENGTH_SHORT).show()
+            } else {
+                showEditHealthProfileDialog(target)
+            }
+        }
+    }
+
+    private fun observeFamilyHealth() {
+        val familyId = sessionManager.getFamilyId().orEmpty()
+        if (familyId.isBlank()) {
+            renderEmptyState()
+            return
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                combine(
+                    familyRepository.observeFamilyMembers(familyId),
+                    healthMetricRepository.observeHealthMetrics(familyId, limitCount = 50L)
+                ) { familyMembers, metrics ->
+                    familyMembers to metrics
+                }
+                    .catch { error ->
+                        Toast.makeText(
+                            requireContext(),
+                            error.localizedMessage ?: "Không thể tải hồ sơ sức khỏe.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    .collect { (familyMembers, metrics) ->
+                        members = familyMembers
+                        allMetrics = metrics
+                        if (selectedMemberId == null || members.none { it.uid == selectedMemberId }) {
+                            val currentUid = sessionManager.getUid()
+                            selectedMemberId = members.firstOrNull { it.uid == currentUid }?.uid
+                                ?: members.firstOrNull()?.uid
+                        }
+                        renderMemberChips()
+                        renderSelectedMemberHealth()
+                    }
+            }
+        }
+    }
+
+    private fun currentSelectedMember(): FamilyMember? {
+        return members.firstOrNull { it.uid == selectedMemberId } ?: members.firstOrNull()
+    }
+
+    private fun renderMemberChips() {
+        tvMemberCount.text = "${members.size} người"
+        membersContainer.removeAllViews()
+
+        val ctx = requireContext()
+        val avatarSize = resources.getDimensionPixelSize(R.dimen.avatar_size_lg)
+        val marginEnd = resources.getDimensionPixelSize(R.dimen.screen_margin_horizontal)
+        val strokeSelected = resources.getDimensionPixelSize(R.dimen.stroke_thick)
+
+        members.forEach { member ->
+            val isSelected = member.uid == selectedMemberId
+            val itemLayout = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    this.marginEnd = marginEnd
+                }
+                isClickable = true
+                isFocusable = true
+            }
+
+            val avatarCard = MaterialCardView(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(avatarSize, avatarSize)
+                radius = avatarSize / 2f
+                cardElevation = 0f
+                preventCornerOverlap = false
+                strokeWidth = if (isSelected) strokeSelected else 0
+                strokeColor = ContextCompat.getColor(ctx, R.color.primary)
+            }
+            val avatarImg = ImageView(ctx).apply {
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                setImageResource(MedicationUiHelper.resolveMemberAvatar(member))
+            }
+            avatarCard.addView(avatarImg)
+
+            val nameView = TextView(ctx).apply {
+                setTextAppearance(R.style.TextAppearance_FamilyCare_LabelMedium)
+                setTextColor(
+                    ContextCompat.getColor(
+                        ctx,
+                        if (isSelected) R.color.primary else R.color.on_surface_variant
+                    )
+                )
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    topMargin = resources.getDimensionPixelSize(R.dimen.space_xs)
+                }
+                text = if (isSelected) "${member.displayName} •" else member.displayName
+            }
+
+            itemLayout.addView(avatarCard)
+            itemLayout.addView(nameView)
+            itemLayout.setOnClickListener {
+                selectedMemberId = member.uid
+                renderMemberChips()
+                renderSelectedMemberHealth()
+            }
+            membersContainer.addView(itemLayout)
+        }
+    }
+
+    private fun renderSelectedMemberHealth() {
+        val member = currentSelectedMember()
+        if (member == null) {
+            renderEmptyState()
+            return
+        }
+
+        val memberMetrics = allMetrics.filter { it.memberId == member.uid }
+        val latestWeight = memberMetrics.firstOrNull { it.type == HealthMetric.TYPE_WEIGHT }
+        val prevWeight = memberMetrics.filter { it.type == HealthMetric.TYPE_WEIGHT }.getOrNull(1)
+        val latestBp = memberMetrics.firstOrNull { it.type == HealthMetric.TYPE_BLOOD_PRESSURE }
+        val latestAny = memberMetrics.firstOrNull()
+
+        tvLastMeasuredDate.text = if (latestAny?.recordedAt != null) {
+            "Lần đo gần nhất: ${shortDateFormat.format(latestAny.recordedAt)} (${member.displayName})"
+        } else {
+            "Chưa có dữ liệu đo (${member.displayName})"
+        }
+
+        // Height from HealthProfile
+        val heightCm = member.healthProfile.heightCm
+        if (heightCm > 0.0) {
+            tvHeightValue.text = heightCm.roundToInt().toString()
+            tvHeightStatus.text = "Nhóm máu: ${member.healthProfile.bloodType.ifBlank { "--" }}"
+        } else {
+            tvHeightValue.text = "--"
+            tvHeightStatus.text = "Chưa cập nhật"
+        }
+
+        // Weight
+        if (latestWeight != null) {
+            tvWeightValue.text = String.format(Locale.US, "%.1f", latestWeight.value1)
+            tvWeightStatus.text = if (prevWeight != null) {
+                val diff = latestWeight.value1 - prevWeight.value1
+                val sign = if (diff >= 0) "+" else ""
+                String.format(Locale.US, "%s%.1f kg", sign, diff)
+            } else {
+                "Đã ghi nhận"
+            }
+        } else {
+            tvWeightValue.text = "--"
+            tvWeightStatus.text = "Chưa đo"
+        }
+
+        // Blood Pressure
+        if (latestBp != null) {
+            val sys = latestBp.value1.roundToInt()
+            val dia = (latestBp.value2 ?: 80.0).roundToInt()
+            tvBloodPressureValue.text = "$sys/$dia"
+            tvBloodPressureStatus.text = when {
+                sys >= 140 || dia >= 90 -> "Huyết áp cao"
+                sys < 90 || dia < 60 -> "Huyết áp thấp"
+                else -> "Bình thường"
+            }
+        } else {
+            tvBloodPressureValue.text = "--/--"
+            tvBloodPressureStatus.text = "Chưa đo"
+        }
+
+        // BMI Card
+        val weightKg = latestWeight?.value1 ?: 0.0
+        if (heightCm > 0.0 && weightKg > 0.0) {
+            val heightM = heightCm / 100.0
+            val bmi = weightKg / (heightM * heightM)
+            val bmiFormatted = String.format(Locale.US, "%.1f", bmi)
+            val heightFormatted = String.format(Locale.US, "%.2fm", heightM)
+            tvBmiSubtitle.text = "${member.displayName} ($heightFormatted - ${String.format(Locale.US, "%.1f", weightKg)}kg)"
+            tvBmiValue.text = bmiFormatted
+            tvBmiPointerValue.text = bmiFormatted
+            tvBmiStatus.text = when {
+                bmi < 18.5 -> "Thiếu cân"
+                bmi < 25.0 -> "Cân đối (Lý tưởng)"
+                bmi < 30.0 -> "Thừa cân"
+                else -> "Béo phì"
+            }
+            val bias = ((bmi - 15.0) / 20.0).coerceIn(0.05, 0.95).toFloat()
+            (layoutBmiPointer.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
+                lp.horizontalBias = bias
+                layoutBmiPointer.layoutParams = lp
+            }
+        } else {
+            tvBmiSubtitle.text = "${member.displayName} (Cần chiều cao & cân nặng)"
+            tvBmiValue.text = "--"
+            tvBmiPointerValue.text = "--"
+            tvBmiStatus.text = "Chưa đủ dữ liệu"
+        }
+
+        // Medical History & Allergies Card
+        tvAllergyMemberLabel.text = "${member.displayName}: "
+        val allergies = member.healthProfile.allergies
+        if (allergies.isEmpty()) {
+            tvAllergyStatusBadge.text = "An toàn"
+            tvAllergyDetail.text = "Chưa ghi nhận dị ứng thuốc hoặc thức ăn."
+        } else {
+            tvAllergyStatusBadge.text = "Cần lưu ý"
+            tvAllergyDetail.text = allergies.joinToString(", ")
+        }
+
+        val familyNotes = members.mapNotNull { m ->
+            val parts = mutableListOf<String>()
+            if (m.healthProfile.allergies.isNotEmpty()) {
+                parts.add("dị ứng ${m.healthProfile.allergies.joinToString(", ")}")
+            }
+            if (m.healthProfile.chronicDiseases.isNotEmpty()) {
+                parts.add(m.healthProfile.chronicDiseases.joinToString(", "))
+            }
+            if (parts.isEmpty()) null else "${m.displayName}: ${parts.joinToString("; ")}"
+        }
+        tvFamilyHistoryDetail.text = if (familyNotes.isEmpty()) {
+            "Gia đình chưa ghi nhận tiền sử bệnh nền hoặc dị ứng đặc biệt."
+        } else {
+            "Gia đình: ${familyNotes.joinToString(" | ")}"
+        }
+    }
+
+    private fun renderEmptyState() {
+        tvMemberCount.text = "0 người"
+        tvLastMeasuredDate.text = "Chưa có dữ liệu gia đình"
+        tvHeightValue.text = "--"
+        tvWeightValue.text = "--"
+        tvBloodPressureValue.text = "--/--"
+        tvBmiValue.text = "--"
+        tvBmiPointerValue.text = "--"
+    }
+
+    private fun showAddMetricDialog() {
+        val familyId = sessionManager.getFamilyId().orEmpty()
+        if (familyId.isBlank()) {
+            Toast.makeText(requireContext(), "Bạn chưa tham gia gia đình nào.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val ctx = requireContext()
+        val isAdmin = sessionManager.getRole() == HomeActivity.ROLE_PARENT
+        val selectableMembers = if (isAdmin && members.isNotEmpty()) {
+            members
+        } else {
+            val self = members.firstOrNull { it.uid == sessionManager.getUid() }
+            if (self != null) listOf(self) else emptyList()
+        }
+
+        val container = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            val pad = resources.getDimensionPixelSize(R.dimen.space_lg)
+            setPadding(pad, pad / 2, pad, 0)
+        }
+
+        var spinnerMember: Spinner? = null
+        if (selectableMembers.isNotEmpty()) {
+            spinnerMember = Spinner(ctx).apply {
+                adapter = ArrayAdapter(
+                    ctx,
+                    android.R.layout.simple_spinner_dropdown_item,
+                    selectableMembers.map { it.displayName }
+                )
+                val idx = selectableMembers.indexOfFirst { it.uid == selectedMemberId }.coerceAtLeast(0)
+                setSelection(idx)
+            }
+            container.addView(spinnerMember)
+        }
+
+        val typeLabels = arrayOf("Huyết áp (mmHg)", "Cân nặng (kg)", "Nhịp tim (bpm)", "Đường huyết (mmol/L)")
+        val typeValues = arrayOf(
+            HealthMetric.TYPE_BLOOD_PRESSURE,
+            HealthMetric.TYPE_WEIGHT,
+            HealthMetric.TYPE_HEART_RATE,
+            HealthMetric.TYPE_BLOOD_SUGAR
+        )
+        val typeUnits = arrayOf("mmHg", "kg", "bpm", "mmol/L")
+
+        val spinnerType = Spinner(ctx).apply {
+            adapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, typeLabels)
+        }
+        val etValue1 = EditText(ctx).apply {
+            hint = "Giá trị chính (VD: Tâm thu 120 hoặc 68.5)"
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+        }
+        val etValue2 = EditText(ctx).apply {
+            hint = "Tâm trương (VD: 80, chỉ dùng cho Huyết áp)"
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+        }
+        val etNote = EditText(ctx).apply {
+            hint = "Ghi chú (VD: Đo buổi sáng)"
+        }
+
+        spinnerType.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                etValue2.visibility =
+                    if (typeValues[position] == HealthMetric.TYPE_BLOOD_PRESSURE) View.VISIBLE else View.GONE
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+
+        container.addView(spinnerType)
+        container.addView(etValue1)
+        container.addView(etValue2)
+        container.addView(etNote)
+
+        AlertDialog.Builder(ctx)
+            .setTitle("Ghi nhận chỉ số sức khỏe")
+            .setView(container)
+            .setPositiveButton("Lưu") { _, _ ->
+                val val1 = etValue1.text.toString().trim().toDoubleOrNull()
+                if (val1 == null || val1 <= 0.0) {
+                    Toast.makeText(ctx, "Vui lòng nhập giá trị hợp lệ.", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                val typeIdx = spinnerType.selectedItemPosition
+                val metricType = typeValues[typeIdx]
+                val val2 = if (metricType == HealthMetric.TYPE_BLOOD_PRESSURE) {
+                    etValue2.text.toString().trim().toDoubleOrNull()
+                } else {
+                    null
+                }
+                val targetUid = if (spinnerMember != null && selectableMembers.isNotEmpty()) {
+                    selectableMembers[spinnerMember.selectedItemPosition].uid
+                } else {
+                    sessionManager.getUid().orEmpty()
+                }
+
+                saveHealthMetric(
+                    familyId,
+                    HealthMetric(
+                        memberId = targetUid,
+                        type = metricType,
+                        value1 = val1,
+                        value2 = val2,
+                        unit = typeUnits[typeIdx],
+                        note = etNote.text.toString().trim()
+                    )
+                )
+            }
+            .setNegativeButton("Hủy", null)
+            .show()
+    }
+
+    private fun saveHealthMetric(familyId: String, metric: HealthMetric) {
+        if (isSaving) return
+        isSaving = true
+        viewLifecycleOwner.lifecycleScope.launch {
+            val result = healthMetricRepository.addHealthMetric(familyId, metric)
+            isSaving = false
+            result.onSuccess {
+                Toast.makeText(requireContext(), "Đã lưu chỉ số sức khỏe.", Toast.LENGTH_SHORT).show()
+            }.onFailure { error ->
+                Toast.makeText(
+                    requireContext(),
+                    error.localizedMessage ?: "Không thể lưu chỉ số.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    private fun showEditHealthProfileDialog(member: FamilyMember) {
+        val familyId = sessionManager.getFamilyId().orEmpty()
+        if (familyId.isBlank()) return
+
+        val ctx = requireContext()
+        val profile = member.healthProfile
+        val container = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            val pad = resources.getDimensionPixelSize(R.dimen.space_lg)
+            setPadding(pad, pad / 2, pad, 0)
+        }
+
+        val etBloodType = EditText(ctx).apply {
+            hint = "Nhóm máu (VD: O+, A, AB)"
+            setText(profile.bloodType)
+        }
+        val etHeight = EditText(ctx).apply {
+            hint = "Chiều cao (cm, VD: 170)"
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            if (profile.heightCm > 0.0) setText(profile.heightCm.roundToInt().toString())
+        }
+        val etAllergies = EditText(ctx).apply {
+            hint = "Dị ứng (cách nhau dấu phẩy)"
+            setText(profile.allergies.joinToString(", "))
+        }
+        val etDiseases = EditText(ctx).apply {
+            hint = "Bệnh nền (cách nhau dấu phẩy)"
+            setText(profile.chronicDiseases.joinToString(", "))
+        }
+        val etEmergency = EditText(ctx).apply {
+            hint = "Số điện thoại khẩn cấp"
+            inputType = InputType.TYPE_CLASS_PHONE
+            setText(profile.emergencyPhone)
+        }
+
+        container.addView(etBloodType)
+        container.addView(etHeight)
+        container.addView(etAllergies)
+        container.addView(etDiseases)
+        container.addView(etEmergency)
+
+        AlertDialog.Builder(ctx)
+            .setTitle("Hồ sơ y tế: ${member.displayName}")
+            .setView(container)
+            .setPositiveButton("Cập nhật") { _, _ ->
+                if (isSaving) return@setPositiveButton
+                val updatedProfile = HealthProfile(
+                    bloodType = etBloodType.text.toString().trim().uppercase(),
+                    heightCm = etHeight.text.toString().trim().toDoubleOrNull() ?: 0.0,
+                    allergies = etAllergies.text.toString().split(",").map { it.trim() }.filter { it.isNotEmpty() },
+                    chronicDiseases = etDiseases.text.toString().split(",").map { it.trim() }.filter { it.isNotEmpty() },
+                    emergencyPhone = etEmergency.text.toString().trim()
+                )
+                isSaving = true
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val result = familyRepository.updateHealthProfile(familyId, member.uid, updatedProfile)
+                    isSaving = false
+                    result.onSuccess {
+                        Toast.makeText(ctx, "Đã cập nhật hồ sơ y tế.", Toast.LENGTH_SHORT).show()
+                    }.onFailure { error ->
+                        Toast.makeText(
+                            ctx,
+                            error.localizedMessage ?: "Không thể cập nhật hồ sơ.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
+            .setNegativeButton("Hủy", null)
+            .show()
     }
 }

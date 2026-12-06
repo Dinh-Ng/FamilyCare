@@ -72,6 +72,7 @@
                         android:contentDescription="Check"
                         android:src="@drawable/ic_check_small_teal" />
                     <TextView
+                        android:id="@+id/tvBloodPressureBadge"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:includeFontPadding="false"
@@ -136,6 +137,7 @@
                     android:textColor="@color/on_surface_variant"
                     android:textSize="@dimen/health_text_size_13_5sp" />
                 <TextView
+                    android:id="@+id/tvBloodPressureSafety"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_alignParentEnd="true"
@@ -194,6 +196,7 @@
                     android:gravity="bottom"
                     android:orientation="vertical">
                     <TextView
+                        android:id="@+id/tvBloodSugarVal"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFeatureSettings="tnum"
@@ -266,6 +269,7 @@
                     android:gravity="bottom"
                     android:orientation="vertical">
                     <TextView
+                        android:id="@+id/tvHeartRateVal"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFeatureSettings="tnum"
@@ -284,6 +288,7 @@
                         android:textSize="@dimen/health_text_size_13sp" />
                 </LinearLayout>
                 <TextView
+                    android:id="@+id/tvHeartRateBadge"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/health_spacing_14dp"
@@ -338,6 +343,7 @@
                     android:gravity="bottom"
                     android:orientation="vertical">
                     <TextView
+                        android:id="@+id/tvDashboardWeightVal"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFeatureSettings="tnum"
@@ -356,6 +362,7 @@
                         android:textSize="@dimen/health_text_size_13sp" />
                 </LinearLayout>
                 <TextView
+                    android:id="@+id/tvDashboardWeightBmi"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/health_spacing_14dp"

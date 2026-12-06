@@ -116,6 +116,7 @@
                 android:orientation="horizontal">
 
                 <TextView
+                    android:id="@+id/tvAllergyMemberLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
@@ -123,7 +124,7 @@
                     android:textStyle="bold"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Bé Bo: " />
+                    android:text="Thành viên: " />
 
                 <TextView
                     android:id="@+id/tvAllergyDetail"
