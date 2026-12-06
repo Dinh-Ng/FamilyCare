@@ -16,16 +16,30 @@ class HealthBloodPressureTrendView @JvmOverloads constructor(
     defStyleAttr: Int = 0,
 ) : View(context, attrs, defStyleAttr) {
 
-    private val points = floatArrayOf(118f, 120f, 115f, 125f, 126f, 127f, 128f)
-    private val minVal = 105f
-    private val maxVal = 135f
+    private var points = floatArrayOf(118f, 120f, 115f, 125f, 126f, 127f, 128f)
+    private val minVal = 90f
+    private val maxVal = 160f
 
     private val optimalMin = 115f
     private val optimalMax = 130f
 
-    private val count = points.size
-    private val xs = FloatArray(count)
-    private val ys = FloatArray(count)
+    private var count = points.size
+    private var xs = FloatArray(count)
+    private var ys = FloatArray(count)
+
+    fun setPoints(newPoints: List<Float>) {
+        if (newPoints.isEmpty()) return
+        val normalized = if (newPoints.size == 1) {
+            listOf(newPoints.first(), newPoints.first())
+        } else {
+            newPoints
+        }
+        points = normalized.toFloatArray()
+        count = points.size
+        xs = FloatArray(count)
+        ys = FloatArray(count)
+        invalidate()
+    }
 
     private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
