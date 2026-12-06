@@ -16,7 +16,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.familycare.R
+import com.familycare.data.model.FamilyMember
+import com.familycare.data.model.HealthMetric
+import com.familycare.data.model.Meal
 import com.familycare.data.model.MedicationLog
+import com.familycare.data.repository.FamilyRepository
+import com.familycare.data.repository.HealthMetricRepository
+import com.familycare.data.repository.MealRepository
 import com.familycare.data.repository.MedicationRepository
 import com.familycare.util.MedicationDoseItem
 import com.familycare.util.MedicationUiHelper
@@ -25,15 +31,35 @@ import com.google.android.material.bottomnavigation.BottomNavigationView
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import java.util.Locale
+import kotlin.math.roundToInt
 
 class HomeFragment : Fragment() {
 
     private val medicationRepository by lazy { MedicationRepository() }
+    private val familyRepository by lazy { FamilyRepository() }
+    private val healthMetricRepository by lazy { HealthMetricRepository() }
+    private val mealRepository by lazy { MealRepository() }
     private lateinit var sessionManager: SessionManager
 
     private lateinit var tvScheduleCount: TextView
     private lateinit var scheduleContainer: LinearLayout
     private lateinit var tvScheduleEmpty: TextView
+
+    private lateinit var tvGreetingTitle: TextView
+    private lateinit var tvGreetingSub: TextView
+    private lateinit var tvHealthCardTitle: TextView
+    private lateinit var tvWeightValue: TextView
+    private lateinit var tvHeightValue: TextView
+    private lateinit var tvBmiValue: TextView
+    private lateinit var tvBloodPressureValue: TextView
+
+    private lateinit var badgeMealType: TextView
+    private lateinit var tvMealTitle: TextView
+    private lateinit var tvMealCalories: TextView
+    private lateinit var tvAllergyNote: TextView
+    private lateinit var tvMealDesc: TextView
+    private lateinit var tvNutritionGroup: TextView
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -49,12 +75,151 @@ class HomeFragment : Fragment() {
         scheduleContainer = view.findViewById(R.id.homeScheduleContainer)
         tvScheduleEmpty = view.findViewById(R.id.tvHomeScheduleEmpty)
 
+        tvGreetingTitle = view.findViewById(R.id.tvGreetingTitle)
+        tvGreetingSub = view.findViewById(R.id.tvGreetingSub)
+        tvHealthCardTitle = view.findViewById(R.id.tvHealthCardTitle)
+        tvWeightValue = view.findViewById(R.id.tvWeightValue)
+        tvHeightValue = view.findViewById(R.id.tvHeightValue)
+        tvBmiValue = view.findViewById(R.id.tvBmiValue)
+        tvBloodPressureValue = view.findViewById(R.id.tvBloodPressureValue)
+
+        badgeMealType = view.findViewById(R.id.badgeMealType)
+        tvMealTitle = view.findViewById(R.id.tvMealTitle)
+        tvMealCalories = view.findViewById(R.id.tvMealCalories)
+        tvAllergyNote = view.findViewById(R.id.tvAllergyNote)
+        tvMealDesc = view.findViewById(R.id.tvMealDesc)
+        tvNutritionGroup = view.findViewById(R.id.tvNutritionGroup)
+
+        sessionManager.getFullName()?.takeIf { it.isNotBlank() }?.let { name ->
+            tvGreetingTitle.text = "Chào $name"
+        }
+
         view.findViewById<View>(R.id.tvViewAllSchedule)?.setOnClickListener {
             activity?.findViewById<BottomNavigationView>(R.id.bottomNavigation)?.selectedItemId =
                 R.id.nav_schedule
         }
+        view.findViewById<View>(R.id.btnViewHealthDetails)?.setOnClickListener {
+            activity?.findViewById<BottomNavigationView>(R.id.bottomNavigation)?.selectedItemId =
+                R.id.nav_health
+        }
+        view.findViewById<View>(R.id.btnViewRecipe)?.setOnClickListener {
+            activity?.findViewById<BottomNavigationView>(R.id.bottomNavigation)?.selectedItemId =
+                R.id.nav_nutrition
+        }
 
         observeTodayMedications()
+        observeHealthAndNutrition()
+    }
+
+    private fun observeHealthAndNutrition() {
+        val familyId = sessionManager.getFamilyId().orEmpty()
+        if (familyId.isBlank()) {
+            renderHealthSummary(emptyList(), emptyList())
+            renderNutritionSummary(emptyList(), emptyList())
+            return
+        }
+
+        val today = MedicationUiHelper.todayDateString()
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                combine(
+                    familyRepository.observeFamilyMembers(familyId),
+                    healthMetricRepository.observeHealthMetrics(familyId, limitCount = 50L),
+                    mealRepository.observeMealsByDate(familyId, today)
+                ) { members, metrics, meals ->
+                    Triple(members, metrics, meals)
+                }
+                    .catch { error ->
+                        Toast.makeText(
+                            requireContext(),
+                            error.localizedMessage ?: "Không thể tải dữ liệu sức khỏe & dinh dưỡng.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    .collect { (members, metrics, meals) ->
+                        renderHealthSummary(members, metrics)
+                        renderNutritionSummary(members, meals)
+                    }
+            }
+        }
+    }
+
+    private fun renderHealthSummary(members: List<FamilyMember>, metrics: List<HealthMetric>) {
+        val familyName = sessionManager.getFamilyName()?.takeIf { it.isNotBlank() } ?: "Gia đình"
+        tvGreetingSub.text = "$familyName (${members.size} thành viên)"
+
+        val currentUid = sessionManager.getUid()
+        val focusMember = members.firstOrNull { it.uid == currentUid } ?: members.firstOrNull()
+        if (focusMember == null) {
+            tvHealthCardTitle.text = "Chỉ số sức khỏe"
+            tvWeightValue.text = "--"
+            tvHeightValue.text = "--"
+            tvBmiValue.text = "--"
+            tvBloodPressureValue.text = "--/--"
+            return
+        }
+
+        tvHealthCardTitle.text = "Chỉ số sức khỏe: ${focusMember.displayName}"
+        val memberMetrics = metrics.filter { it.memberId == focusMember.uid }
+        val latestWeight = memberMetrics.firstOrNull { it.type == HealthMetric.TYPE_WEIGHT }
+        val latestBp = memberMetrics.firstOrNull { it.type == HealthMetric.TYPE_BLOOD_PRESSURE }
+        val heightCm = focusMember.healthProfile.heightCm
+
+        tvHeightValue.text = if (heightCm > 0.0) heightCm.roundToInt().toString() else "--"
+        tvWeightValue.text = if (latestWeight != null) {
+            String.format(Locale.US, "%.1f", latestWeight.value1)
+        } else {
+            "--"
+        }
+
+        if (heightCm > 0.0 && latestWeight != null) {
+            val heightM = heightCm / 100.0
+            val bmi = latestWeight.value1 / (heightM * heightM)
+            tvBmiValue.text = String.format(Locale.US, "%.1f", bmi)
+        } else {
+            tvBmiValue.text = "--"
+        }
+
+        tvBloodPressureValue.text = if (latestBp != null) {
+            "${latestBp.value1.roundToInt()}/${(latestBp.value2 ?: 80.0).roundToInt()}"
+        } else {
+            "--/--"
+        }
+    }
+
+    private fun renderNutritionSummary(members: List<FamilyMember>, meals: List<Meal>) {
+        val allergies = members.flatMap { it.healthProfile.allergies }.distinct()
+        tvAllergyNote.text = if (allergies.isEmpty()) {
+            "Chưa ghi nhận dị ứng thực phẩm trong gia đình."
+        } else {
+            "Lưu ý dị ứng: ${allergies.joinToString(", ")}"
+        }
+
+        if (meals.isEmpty()) {
+            badgeMealType.text = "Thực đơn hôm nay"
+            tvMealTitle.text = "Chưa có thực đơn"
+            tvMealCalories.text = "0\nkcal"
+            tvMealDesc.text = "Nhấn nút bên dưới để thêm món ăn cho gia đình."
+            tvNutritionGroup.text = "Chưa cập nhật"
+            return
+        }
+
+        val preferredMeals = meals.filter { it.mealType == Meal.TYPE_LUNCH }.ifEmpty { meals }
+        val mealTypeLabel = when (preferredMeals.first().mealType) {
+            Meal.TYPE_BREAKFAST -> "Bữa sáng gia đình"
+            Meal.TYPE_DINNER -> "Bữa tối gia đình"
+            else -> "Bữa trưa gia đình"
+        }
+        val totalCal = preferredMeals.sumOf { it.calories }
+        val dishesSummary = preferredMeals.flatMap { it.dishes }.distinct()
+
+        badgeMealType.text = mealTypeLabel
+        tvMealTitle.text = preferredMeals.joinToString(" & ") { it.title }
+        tvMealCalories.text = "~$totalCal\nkcal"
+        tvMealDesc.text = preferredMeals.mapNotNull { it.note.takeIf { n -> n.isNotBlank() } }
+            .joinToString(" • ")
+            .ifBlank { dishesSummary.joinToString(" • ").ifBlank { "Thực đơn dinh dưỡng gia đình" } }
+        tvNutritionGroup.text = "${preferredMeals.size} món\nhôm nay"
     }
 
     private fun observeTodayMedications() {
