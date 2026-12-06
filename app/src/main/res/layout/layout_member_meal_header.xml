@@ -12,16 +12,18 @@
         android:orientation="horizontal">
 
         <TextView
+            android:id="@+id/tvMemberMealFamilyName"
             style="@style/TextAppearance.FamilyCare.LabelMedium"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Gia đình An Nhiên"
+            android:text="Gia đình"
             android:textColor="@color/on_surface" />
 
         <TextView
+            android:id="@+id/tvMemberMealRoleBadge"
             style="@style/TextAppearance.FamilyCare.LabelSmall"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -57,12 +59,13 @@
                 android:textColor="@color/on_surface" />
 
             <TextView
+                android:id="@+id/tvMemberMealDate"
                 style="@style/TextAppearance.FamilyCare.LabelSmall"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_xs"
                 android:fontFeatureSettings="tnum"
-                android:text="Thứ Năm, 24 tháng 10"
+                android:text="Hôm nay"
                 android:textColor="@color/on_surface_variant" />
         </LinearLayout>
 

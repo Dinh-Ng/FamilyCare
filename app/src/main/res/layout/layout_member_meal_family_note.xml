@@ -35,33 +35,36 @@
                 android:orientation="horizontal">
 
                 <TextView
+                    android:id="@+id/tvMemberMealNoteTitle"
                     style="@style/TextAppearance.FamilyCare.LabelMedium"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Ghi chú từ Con gái Mai"
+                    android:text="Ghi chú bữa ăn gia đình"
                     android:textColor="@color/on_surface" />
 
                 <TextView
+                    android:id="@+id/tvMemberMealNoteTime"
                     style="@style/TextAppearance.FamilyCare.LabelSmall"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/space_xs"
                     android:fontFeatureSettings="tnum"
-                    android:text="07:15 sáng"
+                    android:text="Hôm nay"
                     android:textColor="@color/on_surface_variant" />
             </LinearLayout>
 
             <TextView
+                android:id="@+id/tvMemberMealNoteBody"
                 style="@style/TextAppearance.FamilyCare.BodySmall"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_sm"
                 android:ellipsize="end"
                 android:maxLines="3"
-                android:text="Hôm nay con nấu canh bầu thịt bằm ít mỡ và cháo sườn mềm nhé!"
+                android:text="Chưa có ghi chú bữa ăn mới hôm nay."
                 android:textColor="@color/on_surface_variant" />
         </LinearLayout>
     </LinearLayout>

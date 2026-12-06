@@ -62,6 +62,7 @@
                 </LinearLayout>
 
                 <TextView
+                    android:id="@+id/tvMemberDinnerStatus"
                     style="@style/TextAppearance.FamilyCare.LabelSmall"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -75,23 +76,25 @@
             </LinearLayout>
 
             <TextView
+                android:id="@+id/tvMemberDinnerTitle"
                 style="@style/TextAppearance.FamilyCare.TitleSmall"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_md"
                 android:ellipsize="end"
                 android:maxLines="2"
-                android:text="Canh sườn non hầm củ sen mềm xắt nhỏ + Đậu phụ sốt cà chua ít béo"
+                android:text="Chưa có thực đơn bữa tối"
                 android:textColor="@color/on_surface" />
 
             <TextView
+                android:id="@+id/tvMemberDinnerDesc"
                 style="@style/TextAppearance.FamilyCare.BodySmall"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_sm"
                 android:ellipsize="end"
                 android:maxLines="3"
-                android:text="Nấu nhạt, thanh đạm bồi bổ nhẹ nhàng giúp Bác ngủ ngon giấc hơn"
+                android:text="Bổ sung món ăn nhẹ nhàng cho bữa tối."
                 android:textColor="@color/on_surface_variant" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
