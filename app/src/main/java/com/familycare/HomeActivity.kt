@@ -1,12 +1,20 @@
 package com.familycare
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.view.View
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import com.familycare.data.repository.MedicationRepository
+import com.familycare.notification.MedicationAlarmScheduler
 import com.familycare.ui.health.HealthDashboardFragment
 import com.familycare.ui.health.HealthFragment
 import com.familycare.ui.home.HomeFragment
@@ -14,12 +22,22 @@ import com.familycare.ui.home.MemberHomeFragment
 import com.familycare.ui.nutrition.MemberMealFragment
 import com.familycare.ui.nutrition.NutritionFragment
 import com.familycare.ui.schedule.ScheduleFragment
+import com.familycare.util.SessionManager
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.launch
 
 class HomeActivity : AppCompatActivity() {
 
     private var userRole: String = ROLE_PARENT
     private var activeTabId: Int = R.id.nav_home
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        // No-op: alarms still schedule; notifications show when permission is granted.
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,6 +72,42 @@ class HomeActivity : AppCompatActivity() {
 
         bottomNav.setOnItemReselectedListener {
             // Do nothing to avoid re-running animations on the active tab.
+        }
+
+        requestNotificationPermissionIfNeeded()
+        observeMedicationAlarms()
+    }
+
+    private fun requestNotificationPermissionIfNeeded() {
+        MedicationAlarmScheduler.ensureNotificationChannel(this)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
+    private fun observeMedicationAlarms() {
+        val sessionManager = SessionManager(this)
+        val familyId = sessionManager.getFamilyId().orEmpty()
+        val currentUid = sessionManager.getUid()
+            ?: FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+        if (familyId.isBlank() || currentUid.isBlank()) return
+
+        val medicationRepository = MedicationRepository()
+        lifecycleScope.launch {
+            medicationRepository.observeActiveMedications(
+                familyId = familyId,
+                memberId = currentUid
+            )
+                .catch { /* Ignore transient Firestore errors to keep HomeActivity stable */ }
+                .collect { medications ->
+                    MedicationAlarmScheduler.syncMedications(this@HomeActivity, medications)
+                }
         }
     }
 
