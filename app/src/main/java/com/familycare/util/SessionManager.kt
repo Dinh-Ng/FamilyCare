@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.familycare.HomeActivity
 import com.familycare.data.model.User
+import com.familycare.notification.MedicationAlarmScheduler
 
 /**
  * Centralized local session cache for uid, familyId, role, and basic profile info.
@@ -12,7 +13,8 @@ import com.familycare.data.model.User
  */
 class SessionManager(context: Context) {
 
-    private val prefs: SharedPreferences = context.applicationContext
+    private val appContext: Context = context.applicationContext
+    private val prefs: SharedPreferences = appContext
         .getSharedPreferences(HomeActivity.PREFS_NAME, Context.MODE_PRIVATE)
 
     fun saveUserSession(user: User) {
@@ -59,6 +61,7 @@ class SessionManager(context: Context) {
     fun isLoggedIn(): Boolean = !getUid().isNullOrBlank()
 
     fun clearSession() {
+        MedicationAlarmScheduler.cancelAllAlarms(appContext)
         prefs.edit().clear().apply()
     }
 
