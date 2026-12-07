@@ -253,6 +253,10 @@ class HealthFragment : Fragment() {
             return
         }
 
+        val isAdmin = sessionManager.getRole() == HomeActivity.ROLE_PARENT
+        val canEditProfile = isAdmin || member.uid == sessionManager.getUid()
+        tvAlertsEdit.visibility = if (canEditProfile) View.VISIBLE else View.GONE
+
         val memberMetrics = allMetrics.filter { it.memberId == member.uid }
         val latestWeight = memberMetrics.firstOrNull { it.type == HealthMetric.TYPE_WEIGHT }
         val prevWeight = memberMetrics.filter { it.type == HealthMetric.TYPE_WEIGHT }.getOrNull(1)
