@@ -9,6 +9,7 @@
 - [x] Phase 4: Lịch thuốc & Nhật ký cữ thuốc (`MedicationRepository`)
 - [x] Phase 5: Thực đơn dinh dưỡng (`MealRepository`) & Chỉ số sức khỏe (`HealthMetricRepository`)
 - [x] Phase 6: Local `AlarmManager` / `NotificationCompat` đồng bộ lịch uống thuốc từ Firestore (HOÀN THÀNH)
+- [x] Phase 7: Rà soát & Bổ sung tiện ích hoàn thiện bản demo (Đăng xuất, Xem/Sao chép mã mời gia đình cho Admin, Rà soát quyền UI & Alarm) — **Release/Demo Ready**
 
 ## 2. Interface Map (Các thành phần hiện có trong codebase)
 
@@ -36,6 +37,7 @@
     - Public methods:
       - `suspend fun createFamily(familyName: String, emergencyPhone: String, creatorName: String = ""): Result<Family>`
       - `suspend fun joinFamily(inviteCode: String, memberName: String = ""): Result<InviteCode>`
+      - `suspend fun fetchFamily(familyId: String): Result<Family?>`
       - `suspend fun fetchFamilyMembers(familyId: String): Result<List<FamilyMember>>`
       - `fun observeFamilyMembers(familyId: String): Flow<List<FamilyMember>>`
       - `suspend fun updateHealthProfile(familyId: String, uid: String, healthProfile: HealthProfile): Result<Unit>`
@@ -138,6 +140,18 @@
 - **Composite Index Firestore (Lưu ý):** `MedicationRepository`, `MealRepository.observeMealsByDate()` (chỉ query `whereEqualTo("date", date)`) và `HealthMetricRepository.observeHealthMetrics()` (chỉ query `orderBy("recordedAt", DESCENDING).limit(limitCount)`) đều lọc `memberId`/`mealType`/`type` ở client để không yêu cầu tạo Composite Index trên Firestore khi chạy ngay trên gói Spark.
 - Các màn hình hiện dùng `findViewById` (chưa bật `viewBinding = true` trong `build.gradle.kts`).
 
-## 4. Trạng thái hiện tại (Sau Phase 6)
+## 4. Trạng thái hiện tại (Sau Phase 7 — Release/Demo Ready)
 
-- Toàn bộ 6 Phase tích hợp backend Firebase (Auth, Family/Invite, Medications & Logs, Meals, Health Metrics, Local Medication Alarms) đã hoàn tất và biên dịch sạch sẽ với `./gradlew assembleDebug`.
+- Toàn bộ 7 Phase đã hoàn tất và biên dịch sạch sẽ với `./gradlew assembleDebug` (`BUILD SUCCESSFUL in 15s`, 37 actionable tasks: 12 executed, 25 up-to-date). Ứng dụng sẵn sàng cho kiểm thử cuối cùng / bản demo.
+- **Các thay đổi đã rà soát & bổ sung trong Phase 7:**
+  - **Rà soát Notification & Alarm (Phase 6):**
+    - `MedicationAlarmReceiver.kt`: đã dùng ID riêng `MedicationAlarmScheduler.buildRequestCode(medId, time)` cho `NotificationManagerCompat.notify(...)` để nhiều thuốc cùng giờ không bị đè thông báo.
+    - `MedicationAlarmScheduler.kt`: `syncMedications()` hủy toàn bộ `PendingIntent` từ cache cũ trước khi lưu cache mới; `scheduleNextOccurrence()` dừng đặt lịch nếu ngày tiếp theo vượt quá `endDate`.
+  - **Đăng xuất & Xem/Sao chép mã mời gia đình:**
+    - `HomeActivity.kt`: thêm `showLogoutConfirmDialog()` hiển thị thông tin tài khoản và hộp thoại xác nhận đăng xuất, gọi `AuthRepository().signOut()`, `SessionManager.clearSession()` (tự hủy báo thức) và quay về `LoginActivity` với cờ `FLAG_ACTIVITY_NEW_TASK or FLAG_ACTIVITY_CLEAR_TASK`.
+    - `FamilyRepository.kt`: thêm `fetchFamily(familyId)` đọc nhẹ 1 document `families/{familyId}`.
+    - `layout_home_header.xml` & `HomeFragment.kt`: gắn `ivHomeProfile` mở hộp thoại đăng xuất; tải `inviteCode` từ `families/{familyId}` cho vai trò `ADMIN` hiển thị trên `layoutFamilyCodeBadge` (`tvFamilyCodeBadge`) và hỗ trợ chạm để sao chép vào Clipboard.
+    - `MemberHomeFragment.kt`: gắn `btnUserAccount` mở hộp thoại đăng xuất từ `HomeActivity`.
+  - **An toàn quyền UI theo Security Rules:**
+    - `ScheduleFragment.kt`, `NutritionFragment.kt`, `MemberMealFragment.kt`, `HealthDashboardFragment.kt` đã chặn sửa/xóa đối với dữ liệu do người khác tạo cho tài khoản `MEMBER`.
+    - `HealthFragment.kt`: bổ sung ẩn nút chỉnh sửa hồ sơ y tế (`tvAlertsEdit`) nếu không phải `ADMIN` và không phải hồ sơ của chính mình.
