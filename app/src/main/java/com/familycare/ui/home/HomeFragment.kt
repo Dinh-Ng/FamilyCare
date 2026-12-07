@@ -1,5 +1,8 @@
 package com.familycare.ui.home
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.graphics.Paint
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -15,11 +18,13 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.familycare.HomeActivity
 import com.familycare.R
 import com.familycare.data.model.FamilyMember
 import com.familycare.data.model.HealthMetric
 import com.familycare.data.model.Meal
 import com.familycare.data.model.MedicationLog
+import com.familycare.data.model.User
 import com.familycare.data.repository.FamilyRepository
 import com.familycare.data.repository.HealthMetricRepository
 import com.familycare.data.repository.MealRepository
@@ -48,6 +53,8 @@ class HomeFragment : Fragment() {
 
     private lateinit var tvGreetingTitle: TextView
     private lateinit var tvGreetingSub: TextView
+    private lateinit var layoutFamilyCodeBadge: View
+    private lateinit var tvFamilyCodeBadge: TextView
     private lateinit var tvHealthCardTitle: TextView
     private lateinit var tvWeightValue: TextView
     private lateinit var tvHeightValue: TextView
@@ -77,6 +84,8 @@ class HomeFragment : Fragment() {
 
         tvGreetingTitle = view.findViewById(R.id.tvGreetingTitle)
         tvGreetingSub = view.findViewById(R.id.tvGreetingSub)
+        layoutFamilyCodeBadge = view.findViewById(R.id.layoutFamilyCodeBadge)
+        tvFamilyCodeBadge = view.findViewById(R.id.tvFamilyCodeBadge)
         tvHealthCardTitle = view.findViewById(R.id.tvHealthCardTitle)
         tvWeightValue = view.findViewById(R.id.tvWeightValue)
         tvHeightValue = view.findViewById(R.id.tvHeightValue)
@@ -94,6 +103,9 @@ class HomeFragment : Fragment() {
             tvGreetingTitle.text = "Chào $name"
         }
 
+        view.findViewById<View>(R.id.ivHomeProfile)?.setOnClickListener {
+            (activity as? HomeActivity)?.showLogoutConfirmDialog()
+        }
         view.findViewById<View>(R.id.tvViewAllSchedule)?.setOnClickListener {
             activity?.findViewById<BottomNavigationView>(R.id.bottomNavigation)?.selectedItemId =
                 R.id.nav_schedule
@@ -107,8 +119,38 @@ class HomeFragment : Fragment() {
                 R.id.nav_nutrition
         }
 
+        loadFamilyInviteCode()
         observeTodayMedications()
         observeHealthAndNutrition()
+    }
+
+    private fun loadFamilyInviteCode() {
+        val isAdmin = SessionManager.toFirestoreRole(sessionManager.getRole()) == User.ROLE_ADMIN
+        val familyId = sessionManager.getFamilyId().orEmpty()
+        if (!isAdmin || familyId.isBlank()) {
+            layoutFamilyCodeBadge.visibility = View.GONE
+            return
+        }
+
+        layoutFamilyCodeBadge.visibility = View.GONE
+        viewLifecycleOwner.lifecycleScope.launch {
+            familyRepository.fetchFamily(familyId).onSuccess { family ->
+                val inviteCode = family?.inviteCode?.trim().orEmpty()
+                if (inviteCode.isNotEmpty() && isAdded) {
+                    tvFamilyCodeBadge.text = "# $inviteCode"
+                    layoutFamilyCodeBadge.visibility = View.VISIBLE
+                    layoutFamilyCodeBadge.setOnClickListener {
+                        val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        clipboard?.setPrimaryClip(ClipData.newPlainText("Family Invite Code", inviteCode))
+                        Toast.makeText(
+                            requireContext(),
+                            "Đã sao chép mã mời: $inviteCode",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
+        }
     }
 
     private fun observeHealthAndNutrition() {

@@ -14,6 +14,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.familycare.HomeActivity
 import com.familycare.R
 import com.familycare.data.model.MedicationLog
 import com.familycare.data.repository.MedicationRepository
@@ -61,6 +62,10 @@ class MemberHomeFragment : Fragment() {
         }
         view.findViewById<TextView>(R.id.tvDateHeader)?.text =
             MedicationUiHelper.formatDayHeader(Date(), isToday = true).uppercase(Locale("vi", "VN"))
+
+        view.findViewById<View>(R.id.btnUserAccount)?.setOnClickListener {
+            (activity as? HomeActivity)?.showLogoutConfirmDialog()
+        }
 
         view.findViewById<View>(R.id.btnAddMemberSchedule)?.setOnClickListener {
             ReminderDialogFragment().show(parentFragmentManager, ReminderDialogFragment.TAG)
