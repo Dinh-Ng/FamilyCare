@@ -8,7 +8,7 @@
 - [x] Phase 3: Luồng Tạo gia đình (`CreateFamilyActivity`) & Nhập mã mời (`JoinFamilyActivity`) dùng `WriteBatch` (`FamilyRepository`)
 - [x] Phase 4: Lịch thuốc & Nhật ký cữ thuốc (`MedicationRepository`)
 - [x] Phase 5: Thực đơn dinh dưỡng (`MealRepository`) & Chỉ số sức khỏe (`HealthMetricRepository`)
-- [ ] Phase 6: Local `AlarmManager` / `WorkManager` đồng bộ lịch uống thuốc <-- ĐANG CHUẨN BỊ LÀM
+- [x] Phase 6: Local `AlarmManager` / `NotificationCompat` đồng bộ lịch uống thuốc từ Firestore (HOÀN THÀNH)
 
 ## 2. Interface Map (Các thành phần hiện có trong codebase)
 
@@ -66,6 +66,17 @@
     - Companion functions:
       - `fun buildLogId(medId: String, date: String, scheduledTime: String): String` (`"{medId}_{yyyy-MM-dd}_{HHmm}"`)
   - `MedicationUiHelper` & `MedicationDoseItem` (`app/src/main/java/com/familycare/util/MedicationUiHelper.kt`): Helper dựng danh sách cữ thuốc theo ngày (`buildDoseItems`), định dạng ngày/tuần và map avatar thành viên (`resolveMemberAvatar`).
+  - **Local Notification & Alarm (`app/src/main/java/com/familycare/notification/`):**
+    - `MedicationAlarmScheduler` (`MedicationAlarmScheduler.kt`):
+      - `const val CHANNEL_ID = "medication_reminder_channel"` (`IMPORTANCE_HIGH`)
+      - `fun ensureNotificationChannel(context: Context)`
+      - `fun syncMedications(context: Context, medications: List<Medication>)`: hủy báo thức cũ, lưu cache JSON vào `SharedPreferences` (`medication_alarm_prefs`), đặt báo thức theo từng cặp `(medId, time)` với RequestCode `"${medId}_$time".hashCode()`. Kiểm tra `canScheduleExactAlarms()` trên Android 12+ (`Build.VERSION_CODES.S`), dùng `setExactAndAllowWhileIdle` nếu có quyền và fallback sang `setAndAllowWhileIdle` (có `try-catch SecurityException`).
+      - `fun scheduleNextOccurrence(context: Context, medId: String, medName: String, dosage: String, mealTiming: String, note: String, time: String, startDate: String, endDate: String)`
+      - `fun rescheduleFromCache(context: Context)`
+      - `fun cancelAllAlarms(context: Context)` (được gọi tự động trong `SessionManager.clearSession()`)
+      - `fun buildRequestCode(medId: String, time: String): Int`
+    - `MedicationAlarmReceiver` (`MedicationAlarmReceiver.kt`): `BroadcastReceiver` hiển thị thông báo `NotificationCompat` (tên thuốc, liều lượng, trước/sau ăn, ghi chú), bấm vào mở `HomeActivity`, và gọi `scheduleNextOccurrence` cho ngày hôm sau.
+    - `BootReceiver` (`BootReceiver.kt`): `BroadcastReceiver` (`android:exported="false"`) lắng nghe `ACTION_BOOT_COMPLETED` và `ACTION_MY_PACKAGE_REPLACED` để gọi `MedicationAlarmScheduler.rescheduleFromCache(context)`.
   - `SessionManager` (`app/src/main/java/com/familycare/util/SessionManager.kt`):
     - Constructor: `SessionManager(context: Context)`
     - Public methods:
@@ -112,14 +123,21 @@
 - `app/build.gradle.kts` đã có `firebase-bom:34.0.0`, `firebase-auth`, `firebase-firestore` (và `firebase-storage`, lưu ý không dùng Storage theo rule kiến trúc), plugin `com.google.gms.google-services`, `kotlinx-coroutines-play-services:1.10.1`, `androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7`, `androidx.lifecycle:lifecycle-runtime-ktx:2.8.7`, cùng bộ Credential Manager (`androidx.credentials:credentials:1.5.0`, `androidx.credentials:credentials-play-services-auth:1.5.0`, `com.google.android.libraries.identity.googleid:googleid:1.1.1`).
 - **Google Sign-In / ID Token:** `LoginActivity` tra cứu `default_web_client_id` bằng `resources.getIdentifier(...)` trong `try-catch`; nếu chưa cấu hình Web Client ID trong `google-services.json`, app hiển thị `Toast` thông báo rõ cho người dùng.
 - `app/google-services.json` đã có sẵn trong project.
-- **Kết quả build Phase 5:** `./gradlew assembleDebug` chạy thành công (`BUILD SUCCESSFUL in 10s`, 37 actionable tasks: 12 executed, 25 up-to-date).
+- **Kết quả build Phase 6:** `./gradlew assembleDebug` chạy thành công (`BUILD SUCCESSFUL in 8s`, 37 actionable tasks: 9 executed, 28 up-to-date).
+- **Quyền Android đã thêm cho Phase 6 (`AndroidManifest.xml`):**
+  - `android.permission.POST_NOTIFICATIONS` (xin quyền runtime trong `HomeActivity` trên Android 13+ / `TIRAMISU`).
+  - `android.permission.SCHEDULE_EXACT_ALARM` (kiểm tra `alarmManager.canScheduleExactAlarms()` trên Android 12+ / `S`, tự fallback sang `setAndAllowWhileIdle` nếu chưa được cấp quyền).
+  - `android.permission.RECEIVE_BOOT_COMPLETED` (phục vụ `BootReceiver` khôi phục lịch sau khi khởi động lại máy).
+  - `android.permission.WAKE_LOCK` (hỗ trợ đánh thức thiết bị khi nhận broadcast báo thức).
+- **Hướng dẫn test nhanh thông báo trên máy thật / emulator:**
+  1. Đăng nhập vào app và cấp quyền Thông báo khi hộp thoại hệ thống hiển thị tại `HomeActivity`.
+  2. Trên máy thật/emulator chạy Android 12+, vào *Cài đặt > Ứng dụng > Family Care > Báo thức & lời nhắc (Alarms & reminders)* để bật quyền đặt báo thức chính xác nếu muốn test đúng từng giây (nếu tắt, app vẫn fallback an toàn sang `setAndAllowWhileIdle` mà không crash).
+  3. Tạo một lịch thuốc mới cho chính tài khoản đang đăng nhập (`memberId == currentUid`) với khung giờ cách thời điểm hiện tại 1–2 phút, giữ app mở hoặc đưa về nền.
+  4. Kiểm tra thông báo hiển thị đúng tên thuốc, liều lượng, ghi chú và bấm vào thông báo mở lại `HomeActivity`.
+  5. Test khởi động lại emulator/máy thật hoặc chạy `adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -p com.familycare` để xác nhận `BootReceiver` khôi phục lịch từ `SharedPreferences`.
 - **Composite Index Firestore (Lưu ý):** `MedicationRepository`, `MealRepository.observeMealsByDate()` (chỉ query `whereEqualTo("date", date)`) và `HealthMetricRepository.observeHealthMetrics()` (chỉ query `orderBy("recordedAt", DESCENDING).limit(limitCount)`) đều lọc `memberId`/`mealType`/`type` ở client để không yêu cầu tạo Composite Index trên Firestore khi chạy ngay trên gói Spark.
 - Các màn hình hiện dùng `findViewById` (chưa bật `viewBinding = true` trong `build.gradle.kts`).
 
-## 4. Nhiệm vụ tiếp theo cho Agent kế tiếp (Bắt đầu Phase 6)
+## 4. Trạng thái hiện tại (Sau Phase 6)
 
-1. Xây dựng hệ thống nhắc uống thuốc cục bộ bằng `AlarmManager` (hoặc `WorkManager` kết hợp `NotificationCompat`) trên Android, KHÔNG dùng Cloud Functions:
-   - Xin quyền `POST_NOTIFICATIONS` (Android 13+) và xử lý `SCHEDULE_EXACT_ALARM` / `USE_EXACT_ALARM` trong `AndroidManifest.xml`.
-   - Tạo `BroadcastReceiver` hiển thị thông báo nhắc đúng cữ thuốc (tên thuốc, liều lượng, trước/sau ăn) và hỗ trợ action đánh dấu đã uống hoặc mở app.
-2. Đồng bộ lịch nhắc từ Firestore:
-   - Lắng nghe `MedicationRepository.observeActiveMedications(familyId, memberId = currentUid)` để tự động lên lịch/hủy báo thức cục bộ khi lịch thuốc thay đổi hoặc khi khởi động lại thiết bị (`BOOT_COMPLETED`).
+- Toàn bộ 6 Phase tích hợp backend Firebase (Auth, Family/Invite, Medications & Logs, Meals, Health Metrics, Local Medication Alarms) đã hoàn tất và biên dịch sạch sẽ với `./gradlew assembleDebug`.
