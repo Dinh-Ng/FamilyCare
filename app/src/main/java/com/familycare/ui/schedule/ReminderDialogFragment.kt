@@ -1,5 +1,6 @@
 package com.familycare.reminder
 
+import android.app.AlertDialog
 import android.app.TimePickerDialog
 import android.os.Bundle
 import android.view.Gravity
@@ -46,6 +47,7 @@ class ReminderDialogFragment : DialogFragment() {
     private var selectedHour: Int = 8
     private var selectedMinute: Int = 0
     private val selectedDays = mutableSetOf(0, 1, 2, 3, 4, 5, 6)
+    private var isSaving: Boolean = false
 
     private lateinit var memberContainer: LinearLayout
     private lateinit var medicineNameInput: EditText
@@ -389,20 +391,26 @@ class ReminderDialogFragment : DialogFragment() {
 
     private fun setupSaveButton() {
         btnSaveReminder.setOnClickListener {
+            if (isSaving) return@setOnClickListener
+            setSavingState(true)
+
             val familyId = sessionManager.getFamilyId().orEmpty()
             val member = selectedMember
             val medName = medicineNameInput.text?.toString()?.trim().orEmpty()
             val timeStr = reminderTimeText.text?.toString()?.trim().orEmpty()
 
             if (familyId.isBlank()) {
+                setSavingState(false)
                 Toast.makeText(requireContext(), "Không tìm thấy thông tin gia đình.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             if (member == null) {
+                setSavingState(false)
                 Toast.makeText(requireContext(), "Vui lòng chọn thành viên sử dụng.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             if (medName.isEmpty()) {
+                setSavingState(false)
                 medicineNameInput.error = "Vui lòng nhập tên thuốc hoặc hoạt động"
                 medicineNameInput.requestFocus()
                 return@setOnClickListener
@@ -428,10 +436,10 @@ class ReminderDialogFragment : DialogFragment() {
                 createdBy = sessionManager.getUid().orEmpty()
             )
 
-            setSavingState(true)
             viewLifecycleOwner.lifecycleScope.launch {
                 medicationRepository.addMedication(familyId, medication)
                     .onSuccess {
+                        if (!isAdded) return@onSuccess
                         Toast.makeText(
                             requireContext(),
                             "Đã lưu lịch nhắc cho ${member.displayName}.",
@@ -440,20 +448,35 @@ class ReminderDialogFragment : DialogFragment() {
                         dismiss()
                     }
                     .onFailure { error ->
+                        if (!isAdded) return@onFailure
                         setSavingState(false)
-                        Toast.makeText(
-                            requireContext(),
-                            error.localizedMessage ?: "Không thể lưu lịch nhắc nhở.",
-                            Toast.LENGTH_LONG
-                        ).show()
+                        if (error is MedicationRepository.DuplicateMedicationException) {
+                            AlertDialog.Builder(requireContext())
+                                .setTitle("Trùng lịch uống thuốc")
+                                .setMessage(
+                                    error.message
+                                        ?: "Thành viên đã có lịch uống thuốc này vào khung giờ đã chọn."
+                                )
+                                .setPositiveButton("Đã hiểu", null)
+                                .show()
+                        } else {
+                            Toast.makeText(
+                                requireContext(),
+                                error.localizedMessage ?: "Không thể lưu lịch nhắc nhở.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
                     }
             }
         }
     }
 
-    private fun setSavingState(isSaving: Boolean) {
-        btnSaveReminder.isEnabled = !isSaving
-        btnSaveReminder.text = if (isSaving) "Đang lưu..." else "Lưu & Kích Hoạt Nhắc Nhở"
+    private fun setSavingState(saving: Boolean) {
+        isSaving = saving
+        btnSaveReminder.isEnabled = !saving
+        btnSaveReminder.isClickable = !saving
+        btnSaveReminder.alpha = if (saving) 0.65f else 1.0f
+        btnSaveReminder.text = if (saving) "Đang lưu..." else "Lưu & Kích Hoạt Nhắc Nhở"
     }
 
     companion object {

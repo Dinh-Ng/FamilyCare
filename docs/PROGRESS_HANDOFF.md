@@ -57,7 +57,9 @@
       - `fun observeHealthMetrics(familyId: String, memberId: String? = null, type: String? = null, limitCount: Long = DEFAULT_LIMIT): Flow<List<HealthMetric>>`
   - `MedicationRepository` (`app/src/main/java/com/familycare/data/repository/MedicationRepository.kt`):
     - Constructor: `MedicationRepository(private val auth: FirebaseAuth = FirebaseAuth.getInstance(), private val db: FirebaseFirestore = FirebaseFirestore.getInstance())`
+    - Public exception: `MedicationRepository.DuplicateMedicationException(message: String, val duplicateMedication: Medication, val overlappingTimes: List<String>)`
     - Public methods:
+      - `suspend fun findDuplicateActiveMedication(familyId: String, medication: Medication): Result<Medication?>`
       - `suspend fun addMedication(familyId: String, medication: Medication): Result<Medication>`
       - `suspend fun updateMedication(familyId: String, medication: Medication): Result<Unit>`
       - `suspend fun setMedicationActive(familyId: String, medId: String, isActive: Boolean): Result<Unit>`
@@ -66,6 +68,8 @@
       - `suspend fun updateMedicationLogStatus(familyId: String, medId: String, medName: String, dosage: String, memberId: String, date: String, scheduledTime: String, status: String): Result<MedicationLog>`
       - `fun observeMedicationLogsByDate(familyId: String, date: String, memberId: String? = null): Flow<List<MedicationLog>>`
     - Companion functions:
+      - `fun normalizeMedicationName(name: String): String`
+      - `fun normalizeTime(rawTime: String): String`
       - `fun buildLogId(medId: String, date: String, scheduledTime: String): String` (`"{medId}_{yyyy-MM-dd}_{HHmm}"`)
   - `MedicationUiHelper` & `MedicationDoseItem` (`app/src/main/java/com/familycare/util/MedicationUiHelper.kt`): Helper dựng danh sách cữ thuốc theo ngày (`buildDoseItems`), định dạng ngày/tuần và map avatar thành viên (`resolveMemberAvatar`).
   - **Local Notification & Alarm (`app/src/main/java/com/familycare/notification/`):**
