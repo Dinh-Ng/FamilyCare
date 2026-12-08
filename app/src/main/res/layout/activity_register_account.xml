@@ -236,9 +236,13 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/btnGoogle"
             android:layout_width="match_parent"
             android:layout_height="@dimen/touch_target_min"
             android:background="@drawable/bg_login_card"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
             android:gravity="center"
             android:orientation="horizontal">
 

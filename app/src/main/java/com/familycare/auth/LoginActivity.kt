@@ -13,19 +13,12 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.credentials.CredentialManager
-import androidx.credentials.CustomCredential
-import androidx.credentials.GetCredentialRequest
-import androidx.credentials.exceptions.GetCredentialCancellationException
-import androidx.credentials.exceptions.GetCredentialException
 import androidx.lifecycle.lifecycleScope
 import com.familycare.HomeActivity
 import com.familycare.R
 import com.familycare.data.model.User
 import com.familycare.data.repository.AuthRepository
 import com.familycare.util.SessionManager
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
-import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
-import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.launch
 
@@ -167,40 +160,35 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun signInWithGoogle() {
-        val webClientId = resolveWebClientId()
-        if (webClientId.isNullOrBlank()) {
-            Toast.makeText(
-                this,
-                "Chưa cấu hình default_web_client_id trong resources. Vui lòng kiểm tra google-services.json.",
-                Toast.LENGTH_LONG
-            ).show()
-            return
-        }
-
         setLoading(true)
         lifecycleScope.launch {
-            try {
-                val googleIdOption = GetGoogleIdOption.Builder()
-                    .setFilterByAuthorizedAccounts(false)
-                    .setServerClientId(webClientId)
-                    .setAutoSelectEnabled(false)
-                    .build()
-
-                val request = GetCredentialRequest.Builder()
-                    .addCredentialOption(googleIdOption)
-                    .build()
-
-                val result = credentialManager.getCredential(
-                    context = this@LoginActivity,
-                    request = request
-                )
-
-                val credential = result.credential
-                if (credential is CustomCredential &&
-                    credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
-                ) {
-                    val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
-                    authRepository.signInWithGoogle(googleIdTokenCredential.idToken)
+            when (val tokenResult = GoogleSignInHelper.requestGoogleIdToken(this@LoginActivity, credentialManager)) {
+                is GoogleIdTokenResult.MissingWebClientId -> {
+                    setLoading(false)
+                    Toast.makeText(
+                        this@LoginActivity,
+                        "Chưa cấu hình default_web_client_id trong resources. Vui lòng kiểm tra google-services.json.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+                is GoogleIdTokenResult.Cancelled -> {
+                    setLoading(false)
+                    Toast.makeText(
+                        this@LoginActivity,
+                        "Đã hủy chọn tài khoản Google",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+                is GoogleIdTokenResult.Error -> {
+                    setLoading(false)
+                    Toast.makeText(
+                        this@LoginActivity,
+                        tokenResult.message,
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+                is GoogleIdTokenResult.Success -> {
+                    authRepository.signInWithGoogle(tokenResult.idToken)
                         .onSuccess { user ->
                             handleAuthenticatedUser(user)
                         }
@@ -212,47 +200,8 @@ class LoginActivity : AppCompatActivity() {
                                 Toast.LENGTH_LONG
                             ).show()
                         }
-                } else {
-                    setLoading(false)
-                    Toast.makeText(
-                        this@LoginActivity,
-                        "Không nhận được thông tin đăng nhập Google hợp lệ",
-                        Toast.LENGTH_SHORT
-                    ).show()
                 }
-            } catch (_: GetCredentialCancellationException) {
-                setLoading(false)
-            } catch (e: GoogleIdTokenParsingException) {
-                setLoading(false)
-                Toast.makeText(
-                    this@LoginActivity,
-                    e.localizedMessage ?: "Lỗi phân tích Google ID Token",
-                    Toast.LENGTH_LONG
-                ).show()
-            } catch (e: GetCredentialException) {
-                setLoading(false)
-                Toast.makeText(
-                    this@LoginActivity,
-                    e.localizedMessage ?: "Đăng nhập Google thất bại",
-                    Toast.LENGTH_LONG
-                ).show()
-            } catch (e: Exception) {
-                setLoading(false)
-                Toast.makeText(
-                    this@LoginActivity,
-                    e.localizedMessage ?: "Đăng nhập Google thất bại",
-                    Toast.LENGTH_LONG
-                ).show()
             }
-        }
-    }
-
-    private fun resolveWebClientId(): String? {
-        return try {
-            val resId = resources.getIdentifier("default_web_client_id", "string", packageName)
-            if (resId == 0) null else getString(resId)
-        } catch (_: Exception) {
-            null
         }
     }
 
