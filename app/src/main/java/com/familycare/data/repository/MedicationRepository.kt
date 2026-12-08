@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import java.util.Date
+import java.util.Locale
 
 /**
  * Repository managing medication schedules (`families/{familyId}/medications`)
@@ -30,37 +31,132 @@ class MedicationRepository(
         familiesCollection.document(familyId).collection(COLLECTION_MEDICATION_LOGS)
 
     /**
+     * Checks whether any other active medication for the same member conflicts with [medication]
+     * (same normalized name, at least one overlapping `"HH:mm"` time, and overlapping date range).
+     * Queries only `isActive == true` and filters client-side to avoid requiring a Composite Index.
+     */
+    suspend fun findDuplicateActiveMedication(
+        familyId: String,
+        medication: Medication
+    ): Result<Medication?> = runCatching {
+        val trimmedFamilyId = familyId.trim()
+        require(trimmedFamilyId.isNotEmpty()) { "Không tìm thấy thông tin gia đình." }
+
+        val targetName = normalizeMedicationName(medication.name)
+        val targetMemberId = medication.memberId.trim()
+        val targetTimes = medication.times
+            .map { normalizeTime(it) }
+            .filter { it.isNotBlank() }
+            .toSet()
+
+        if (targetName.isEmpty() || targetMemberId.isEmpty() || targetTimes.isEmpty()) {
+            return@runCatching null
+        }
+
+        val snapshot = medicationsCollection(trimmedFamilyId)
+            .whereEqualTo(FIELD_IS_ACTIVE, true)
+            .get()
+            .await()
+
+        snapshot.documents.asSequence()
+            .mapNotNull { doc ->
+                doc.toObject(Medication::class.java)?.let { med ->
+                    if (med.id.isBlank()) med.copy(id = doc.id) else med
+                }
+            }
+            .firstOrNull { existing ->
+                if (medication.id.isNotBlank() && existing.id == medication.id) {
+                    return@firstOrNull false
+                }
+                if (existing.memberId.trim() != targetMemberId) {
+                    return@firstOrNull false
+                }
+                if (normalizeMedicationName(existing.name) != targetName) {
+                    return@firstOrNull false
+                }
+                val existingTimes = existing.times
+                    .map { normalizeTime(it) }
+                    .filter { it.isNotBlank() }
+                    .toSet()
+                if (existingTimes.intersect(targetTimes).isEmpty()) {
+                    return@firstOrNull false
+                }
+                dateRangesOverlap(
+                    existing.startDate,
+                    existing.endDate,
+                    medication.startDate,
+                    medication.endDate
+                )
+            }
+    }
+
+    private suspend fun validateAndNormalizeForWrite(
+        trimmedFamilyId: String,
+        medication: Medication,
+        fallbackCreatedBy: String? = null
+    ): Medication {
+        val cleanName = cleanDisplayName(medication.name)
+        val cleanMemberId = medication.memberId.trim()
+        val normalizedTimes = medication.times
+            .map { normalizeTime(it) }
+            .filter { it.isNotBlank() }
+            .distinct()
+
+        require(trimmedFamilyId.isNotEmpty()) { "Không tìm thấy thông tin gia đình." }
+        require(cleanName.isNotBlank()) { "Vui lòng nhập tên thuốc." }
+        require(cleanMemberId.isNotBlank()) { "Vui lòng chọn thành viên." }
+        require(normalizedTimes.isNotEmpty()) { "Vui lòng chọn ít nhất một khung giờ." }
+
+        val prepared = medication.copy(
+            memberId = cleanMemberId,
+            name = cleanName,
+            times = normalizedTimes,
+            startDate = medication.startDate.trim(),
+            endDate = medication.endDate.trim(),
+            createdBy = if (fallbackCreatedBy != null) {
+                medication.createdBy.ifBlank { fallbackCreatedBy }
+            } else {
+                medication.createdBy
+            }
+        )
+
+        if (prepared.isActive) {
+            val duplicate = findDuplicateActiveMedication(trimmedFamilyId, prepared).getOrThrow()
+            if (duplicate != null) {
+                throw buildDuplicateException(duplicate, prepared)
+            }
+        }
+        return prepared
+    }
+
+    /**
      * Adds a new medication schedule under `families/{familyId}/medications/{medId}`.
+     * Rejects duplicate active schedules for the same member, medication name, time, and overlapping date range.
      */
     suspend fun addMedication(familyId: String, medication: Medication): Result<Medication> = runCatching {
         val currentUid = auth.currentUser?.uid
             ?: throw IllegalStateException("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.")
         val trimmedFamilyId = familyId.trim()
-        require(trimmedFamilyId.isNotEmpty()) { "Không tìm thấy thông tin gia đình." }
-        require(medication.name.isNotBlank()) { "Vui lòng nhập tên thuốc." }
-        require(medication.memberId.isNotBlank()) { "Vui lòng chọn thành viên." }
-        require(medication.times.isNotEmpty()) { "Vui lòng chọn ít nhất một khung giờ." }
+        val candidate = validateAndNormalizeForWrite(trimmedFamilyId, medication, currentUid)
 
         val docRef = medicationsCollection(trimmedFamilyId).document()
-        val newMedication = medication.copy(
-            id = docRef.id,
-            createdBy = medication.createdBy.ifBlank { currentUid }
-        )
+        val newMedication = candidate.copy(id = docRef.id)
         docRef.set(newMedication).await()
         newMedication
     }
 
     /**
      * Updates an existing medication schedule.
+     * Rejects updates that create a duplicate active schedule for the same member, name, time, and overlapping date range.
      */
     suspend fun updateMedication(familyId: String, medication: Medication): Result<Unit> = runCatching {
         val trimmedFamilyId = familyId.trim()
-        require(trimmedFamilyId.isNotEmpty()) { "Không tìm thấy thông tin gia đình." }
         require(medication.id.isNotBlank()) { "Thiếu mã lịch thuốc." }
+        val updatedMedication = validateAndNormalizeForWrite(trimmedFamilyId, medication)
 
         medicationsCollection(trimmedFamilyId)
-            .document(medication.id)
-            .set(medication, SetOptions.merge())
+            .document(updatedMedication.id)
+            .set(updatedMedication, SetOptions.merge())
             .await()
     }
 
@@ -146,21 +242,24 @@ class MedicationRepository(
         status: String
     ): Result<MedicationLog> = runCatching {
         val trimmedFamilyId = familyId.trim()
+        val trimmedMedId = medId.trim()
+        val trimmedDate = date.trim()
+        val normalizedTime = normalizeTime(scheduledTime)
         require(trimmedFamilyId.isNotEmpty()) { "Không tìm thấy thông tin gia đình." }
-        require(medId.isNotBlank()) { "Thiếu mã lịch thuốc." }
-        require(date.isNotBlank()) { "Thiếu ngày ghi nhận." }
-        require(scheduledTime.isNotBlank()) { "Thiếu giờ uống thuốc." }
+        require(trimmedMedId.isNotBlank()) { "Thiếu mã lịch thuốc." }
+        require(trimmedDate.isNotBlank()) { "Thiếu ngày ghi nhận." }
+        require(normalizedTime.isNotBlank()) { "Thiếu giờ uống thuốc." }
         require(status in VALID_STATUSES) { "Trạng thái cữ thuốc không hợp lệ." }
 
-        val logId = buildLogId(medId, date, scheduledTime)
+        val logId = buildLogId(trimmedMedId, trimmedDate, normalizedTime)
         val payload = hashMapOf<String, Any?>(
             "id" to logId,
-            "medId" to medId,
+            "medId" to trimmedMedId,
             "medName" to medName,
             "dosage" to dosage,
             "memberId" to memberId,
-            "date" to date,
-            "scheduledTime" to scheduledTime,
+            "date" to trimmedDate,
+            "scheduledTime" to normalizedTime,
             "status" to status,
             "takenAt" to if (status == MedicationLog.STATUS_TAKEN) FieldValue.serverTimestamp() else null
         )
@@ -172,12 +271,12 @@ class MedicationRepository(
 
         MedicationLog(
             id = logId,
-            medId = medId,
+            medId = trimmedMedId,
             medName = medName,
             dosage = dosage,
             memberId = memberId,
-            date = date,
-            scheduledTime = scheduledTime,
+            date = trimmedDate,
+            scheduledTime = normalizedTime,
             status = status,
             takenAt = if (status == MedicationLog.STATUS_TAKEN) Date() else null
         )
@@ -219,6 +318,12 @@ class MedicationRepository(
         awaitClose { registration.remove() }
     }
 
+    class DuplicateMedicationException(
+        message: String,
+        val duplicateMedication: Medication,
+        val overlappingTimes: List<String>
+    ) : IllegalStateException(message)
+
     companion object {
         private const val COLLECTION_FAMILIES = "families"
         private const val COLLECTION_MEDICATIONS = "medications"
@@ -227,18 +332,77 @@ class MedicationRepository(
         private const val FIELD_IS_ACTIVE = "isActive"
         private const val FIELD_DATE = "date"
 
+        private val WHITESPACE_REGEX = Regex("\\s+")
+        private val VI_LOCALE = Locale.forLanguageTag("vi-VN")
+
         private val VALID_STATUSES = setOf(
             MedicationLog.STATUS_PENDING,
             MedicationLog.STATUS_TAKEN,
             MedicationLog.STATUS_SKIPPED
         )
 
+        private fun cleanDisplayName(name: String): String =
+            name.trim().replace(WHITESPACE_REGEX, " ")
+
+        fun normalizeMedicationName(name: String): String =
+            cleanDisplayName(name).lowercase(VI_LOCALE)
+
+        fun normalizeTime(rawTime: String): String {
+            val trimmed = rawTime.trim()
+            val parts = trimmed.split(":")
+            if (parts.size == 2) {
+                val hour = parts[0].trim().toIntOrNull()
+                val minute = parts[1].trim().toIntOrNull()
+                if (hour != null && minute != null && hour in 0..23 && minute in 0..59) {
+                    return String.format(Locale.US, "%02d:%02d", hour, minute)
+                }
+            }
+            return trimmed
+        }
+
+        private fun dateRangesOverlap(
+            start1: String,
+            end1: String,
+            start2: String,
+            end2: String
+        ): Boolean {
+            val s1 = start1.trim()
+            val e1 = end1.trim()
+            val s2 = start2.trim()
+            val e2 = end2.trim()
+            if (s1.isNotEmpty() && e2.isNotEmpty() && s1 > e2) return false
+            if (s2.isNotEmpty() && e1.isNotEmpty() && s2 > e1) return false
+            return true
+        }
+
+        private fun buildDuplicateException(
+            duplicate: Medication,
+            candidate: Medication
+        ): DuplicateMedicationException {
+            val existingTimes = duplicate.times
+                .map { normalizeTime(it) }
+                .filter { it.isNotBlank() }
+                .toSet()
+            val overlappingTimes = candidate.times
+                .map { normalizeTime(it) }
+                .filter { it.isNotBlank() && it in existingTimes }
+                .distinct()
+            val displayName = duplicate.name.trim().ifBlank { candidate.name }
+            val timeText = overlappingTimes.joinToString(", ")
+            val message = "Thành viên đã có lịch uống thuốc $displayName vào lúc $timeText."
+            return DuplicateMedicationException(
+                message = message,
+                duplicateMedication = duplicate,
+                overlappingTimes = overlappingTimes
+            )
+        }
+
         /**
          * Builds deterministic log document ID: `{medId}_{yyyy-MM-dd}_{HHmm}`.
          */
         fun buildLogId(medId: String, date: String, scheduledTime: String): String {
-            val normalizedTime = scheduledTime.replace(":", "").trim()
-            return "${medId}_${date}_${normalizedTime}"
+            val normalizedTime = normalizeTime(scheduledTime).replace(":", "").trim()
+            return "${medId.trim()}_${date.trim()}_${normalizedTime}"
         }
     }
 }
