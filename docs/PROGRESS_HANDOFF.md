@@ -76,12 +76,13 @@
     - `MedicationAlarmScheduler` (`MedicationAlarmScheduler.kt`):
       - `const val CHANNEL_ID = "medication_reminder_channel"` (`IMPORTANCE_HIGH`)
       - `fun ensureNotificationChannel(context: Context)`
-      - `fun syncMedications(context: Context, medications: List<Medication>)`: hủy báo thức cũ, lưu cache JSON vào `SharedPreferences` (`medication_alarm_prefs`), đặt báo thức theo từng cặp `(medId, time)` với RequestCode `"${medId}_$time".hashCode()`. Kiểm tra `canScheduleExactAlarms()` trên Android 12+ (`Build.VERSION_CODES.S`), dùng `setExactAndAllowWhileIdle` nếu có quyền và fallback sang `setAndAllowWhileIdle` (có `try-catch SecurityException`).
+      - `fun canScheduleExactAlarms(context: Context): Boolean`: kiểm tra quyền đặt báo thức chính xác trên Android 12+ (`Build.VERSION_CODES.S`).
+      - `fun syncMedications(context: Context, medications: List<Medication>)`: hủy báo thức cũ, lưu cache JSON vào `SharedPreferences` (`medication_alarm_prefs`), đặt báo thức theo từng cặp `(medId, time)` với RequestCode `"${medId}_$time".hashCode()`. Khi `canScheduleExactAlarms()` là `true`, dùng `setAlarmClock()` (kèm `showIntent` mở `HomeActivity`) để hệ điều hành ưu tiên đánh thức đúng giờ kể cả khi máy vào Doze hoặc app bị vuốt tắt khỏi Đa nhiệm; fallback an toàn sang `setAndAllowWhileIdle` nếu chưa có quyền hoặc gặp `SecurityException`.
       - `fun scheduleNextOccurrence(context: Context, medId: String, medName: String, dosage: String, mealTiming: String, note: String, time: String, startDate: String, endDate: String)`
       - `fun rescheduleFromCache(context: Context)`
-      - `fun cancelAllAlarms(context: Context)` (được gọi tự động trong `SessionManager.clearSession()`)
+      - `fun cancelAllAlarms(context: Context)` (được gọi tự động trong `SessionManager.clearSession()`, KHÔNG gọi trong `HomeActivity.onDestroy()`)
       - `fun buildRequestCode(medId: String, time: String): Int`
-    - `MedicationAlarmReceiver` (`MedicationAlarmReceiver.kt`): `BroadcastReceiver` hiển thị thông báo `NotificationCompat` (tên thuốc, liều lượng, trước/sau ăn, ghi chú), bấm vào mở `HomeActivity`, và gọi `scheduleNextOccurrence` cho ngày hôm sau.
+    - `MedicationAlarmReceiver` (`MedicationAlarmReceiver.kt`): `BroadcastReceiver` hiển thị thông báo `NotificationCompat` (tên thuốc, liều lượng, trước/sau ăn, ghi chú) lấy từ Intent extras kết hợp fallback `SharedPreferences` cục bộ (`findCachedEntry`), gọi `NotificationManagerCompat.notify()` trước khi gọi `scheduleNextOccurrence()` cho ngày hôm sau.
     - `BootReceiver` (`BootReceiver.kt`): `BroadcastReceiver` (`android:exported="false"`) lắng nghe `ACTION_BOOT_COMPLETED` và `ACTION_MY_PACKAGE_REPLACED` để gọi `MedicationAlarmScheduler.rescheduleFromCache(context)`.
   - `SessionManager` (`app/src/main/java/com/familycare/util/SessionManager.kt`):
     - Constructor: `SessionManager(context: Context)`
@@ -148,9 +149,10 @@
 
 - Toàn bộ 7 Phase đã hoàn tất và biên dịch sạch sẽ với `./gradlew assembleDebug` (`BUILD SUCCESSFUL in 15s`, 37 actionable tasks: 12 executed, 25 up-to-date). Ứng dụng sẵn sàng cho kiểm thử cuối cùng / bản demo.
 - **Các thay đổi đã rà soát & bổ sung trong Phase 7:**
-  - **Rà soát Notification & Alarm (Phase 6):**
-    - `MedicationAlarmReceiver.kt`: đã dùng ID riêng `MedicationAlarmScheduler.buildRequestCode(medId, time)` cho `NotificationManagerCompat.notify(...)` để nhiều thuốc cùng giờ không bị đè thông báo.
-    - `MedicationAlarmScheduler.kt`: `syncMedications()` hủy toàn bộ `PendingIntent` từ cache cũ trước khi lưu cache mới; `scheduleNextOccurrence()` dừng đặt lịch nếu ngày tiếp theo vượt quá `endDate`.
+  - **Rà soát Notification & Alarm (Phase 6 & Sửa TC-20):**
+    - `MedicationAlarmReceiver.kt`: đã dùng ID riêng `MedicationAlarmScheduler.buildRequestCode(medId, time)` cho `NotificationManagerCompat.notify(...)` để nhiều thuốc cùng giờ không bị đè thông báo; đọc dữ liệu từ Intent extras kết hợp fallback `SharedPreferences` cục bộ (`findCachedEntry`) và gọi `NotificationManagerCompat.notify()` trước `scheduleNextOccurrence()`.
+    - `MedicationAlarmScheduler.kt`: `syncMedications()` hủy toàn bộ `PendingIntent` từ cache cũ trước khi lưu cache mới; `scheduleNextOccurrence()` dừng đặt lịch nếu ngày tiếp theo vượt quá `endDate`; nâng cấp lên `setAlarmClock()` khi `canScheduleExactAlarms() == true` để đánh thức đúng giờ kể cả khi app bị vuốt khỏi Đa nhiệm hoặc máy vào Doze.
+    - `HomeActivity.kt`: không gọi `cancelAllAlarms()` trong `onDestroy()`; bổ sung `requestExactAlarmPermissionIfNeeded()` hiển thị hộp thoại giải thích 1 lần và mở `Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM` trên Android 12+ khi chưa có quyền, sau đó tự `rescheduleFromCache()` khi người dùng quay lại.
   - **Đăng xuất & Xem/Sao chép mã mời gia đình:**
     - `HomeActivity.kt`: thêm `showLogoutConfirmDialog()` hiển thị thông tin tài khoản và hộp thoại xác nhận đăng xuất, gọi `AuthRepository().signOut()`, `SessionManager.clearSession()` (tự hủy báo thức) và quay về `LoginActivity` với cờ `FLAG_ACTIVITY_NEW_TASK or FLAG_ACTIVITY_CLEAR_TASK`.
     - `FamilyRepository.kt`: thêm `fetchFamily(familyId)` đọc nhẹ 1 document `families/{familyId}`.

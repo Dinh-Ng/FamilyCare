@@ -4,8 +4,10 @@ import android.Manifest
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -40,6 +42,14 @@ class HomeActivity : AppCompatActivity() {
         ActivityResultContracts.RequestPermission()
     ) { _ ->
         // No-op: alarms still schedule; notifications show when permission is granted.
+    }
+
+    private val exactAlarmSettingsLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { _ ->
+        if (MedicationAlarmScheduler.canScheduleExactAlarms(this)) {
+            MedicationAlarmScheduler.rescheduleFromCache(this)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -78,6 +88,7 @@ class HomeActivity : AppCompatActivity() {
         }
 
         requestNotificationPermissionIfNeeded()
+        requestExactAlarmPermissionIfNeeded()
         observeMedicationAlarms()
     }
 
@@ -92,6 +103,29 @@ class HomeActivity : AppCompatActivity() {
                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
+    }
+
+    private fun requestExactAlarmPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        if (MedicationAlarmScheduler.canScheduleExactAlarms(this)) return
+
+        val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+        if (prefs.getBoolean(KEY_EXACT_ALARM_PROMPTED, false)) return
+        prefs.edit().putBoolean(KEY_EXACT_ALARM_PROMPTED, true).apply()
+
+        AlertDialog.Builder(this)
+            .setTitle("Cấp quyền báo thức chính xác")
+            .setMessage(
+                "Để nhắc uống thuốc đúng giờ ngay cả khi đóng ứng dụng khỏi Đa nhiệm hoặc máy ở chế độ tiết kiệm pin, vui lòng bật quyền \"Báo thức & lời nhắc\" cho Family Care."
+            )
+            .setPositiveButton("Mở cài đặt") { _, _ ->
+                val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                    data = Uri.parse("package:$packageName")
+                }
+                exactAlarmSettingsLauncher.launch(intent)
+            }
+            .setNegativeButton("Để sau", null)
+            .show()
     }
 
     private fun observeMedicationAlarms() {
@@ -233,5 +267,6 @@ class HomeActivity : AppCompatActivity() {
         const val PREFS_NAME = "family_care_prefs"
         const val KEY_USER_ROLE = "user_role"
         private const val KEY_ACTIVE_TAB = "active_tab_id"
+        private const val KEY_EXACT_ALARM_PROMPTED = "exact_alarm_prompted"
     }
 }

@@ -20,18 +20,28 @@ import com.familycare.R
 class MedicationAlarmReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
+        val appContext = context.applicationContext
         val medId = intent.getStringExtra(MedicationAlarmScheduler.EXTRA_MED_ID).orEmpty()
-        val medName = intent.getStringExtra(MedicationAlarmScheduler.EXTRA_MED_NAME).orEmpty()
-        val dosage = intent.getStringExtra(MedicationAlarmScheduler.EXTRA_DOSAGE).orEmpty()
-        val mealTiming = intent.getStringExtra(MedicationAlarmScheduler.EXTRA_MEAL_TIMING).orEmpty()
-        val note = intent.getStringExtra(MedicationAlarmScheduler.EXTRA_NOTE).orEmpty()
-        val time = intent.getStringExtra(MedicationAlarmScheduler.EXTRA_TIME).orEmpty()
-        val startDate = intent.getStringExtra(MedicationAlarmScheduler.EXTRA_START_DATE).orEmpty()
-        val endDate = intent.getStringExtra(MedicationAlarmScheduler.EXTRA_END_DATE).orEmpty()
+        val rawTime = intent.getStringExtra(MedicationAlarmScheduler.EXTRA_TIME).orEmpty()
+        val cachedEntry = MedicationAlarmScheduler.findCachedEntry(appContext, medId, rawTime)
+
+        val medName = intent.getStringExtra(MedicationAlarmScheduler.EXTRA_MED_NAME)
+            ?.takeIf { it.isNotBlank() } ?: cachedEntry?.medName.orEmpty()
+        val dosage = intent.getStringExtra(MedicationAlarmScheduler.EXTRA_DOSAGE)
+            ?.takeIf { it.isNotBlank() } ?: cachedEntry?.dosage.orEmpty()
+        val mealTiming = intent.getStringExtra(MedicationAlarmScheduler.EXTRA_MEAL_TIMING)
+            ?.takeIf { it.isNotBlank() } ?: cachedEntry?.mealTiming.orEmpty()
+        val note = intent.getStringExtra(MedicationAlarmScheduler.EXTRA_NOTE)
+            ?.takeIf { it.isNotBlank() } ?: cachedEntry?.note.orEmpty()
+        val time = rawTime.ifBlank { cachedEntry?.time.orEmpty() }
+        val startDate = intent.getStringExtra(MedicationAlarmScheduler.EXTRA_START_DATE)
+            ?.takeIf { it.isNotBlank() } ?: cachedEntry?.startDate.orEmpty()
+        val endDate = intent.getStringExtra(MedicationAlarmScheduler.EXTRA_END_DATE)
+            ?.takeIf { it.isNotBlank() } ?: cachedEntry?.endDate.orEmpty()
 
         if (medId.isBlank() || medName.isBlank()) return
 
-        MedicationAlarmScheduler.ensureNotificationChannel(context)
+        MedicationAlarmScheduler.ensureNotificationChannel(appContext)
 
         val details = listOf(dosage, mealTiming, note)
             .map { it.trim() }
@@ -42,31 +52,32 @@ class MedicationAlarmReceiver : BroadcastReceiver() {
             if (time.isNotBlank()) "Đã đến giờ uống thuốc lúc $time" else "Đã đến giờ uống thuốc"
         }
 
-        val openAppIntent = Intent(context, HomeActivity::class.java).apply {
+        val openAppIntent = Intent(appContext, HomeActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         val requestCode = MedicationAlarmScheduler.buildRequestCode(medId, time)
         val contentPendingIntent = PendingIntent.getActivity(
-            context,
+            appContext,
             requestCode,
             openAppIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val notification = NotificationCompat.Builder(context, MedicationAlarmScheduler.CHANNEL_ID)
+        val notification = NotificationCompat.Builder(appContext, MedicationAlarmScheduler.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_pill)
             .setContentTitle("Đến giờ uống thuốc: $medName")
             .setContentText(contentText)
             .setStyle(NotificationCompat.BigTextStyle().bigText(contentText))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setAutoCancel(true)
             .setContentIntent(contentPendingIntent)
             .build()
 
         val canNotify = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(
-                context,
+                appContext,
                 Manifest.permission.POST_NOTIFICATIONS
             ) == PackageManager.PERMISSION_GRANTED
         } else {
@@ -75,15 +86,15 @@ class MedicationAlarmReceiver : BroadcastReceiver() {
 
         if (canNotify) {
             try {
-                NotificationManagerCompat.from(context).notify(requestCode, notification)
+                NotificationManagerCompat.from(appContext).notify(requestCode, notification)
             } catch (_: SecurityException) {
                 // Permission was revoked; skip notification safely.
             }
         }
 
-        // Re-arm for tomorrow since setExactAndAllowWhileIdle fires once.
+        // Re-arm for tomorrow after posting the notification.
         MedicationAlarmScheduler.scheduleNextOccurrence(
-            context = context,
+            context = appContext,
             medId = medId,
             medName = medName,
             dosage = dosage,

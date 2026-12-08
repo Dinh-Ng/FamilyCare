@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import com.familycare.HomeActivity
 import com.familycare.data.model.Medication
 import org.json.JSONArray
 import org.json.JSONObject
@@ -181,6 +182,21 @@ object MedicationAlarmScheduler {
 
     fun buildRequestCode(medId: String, time: String): Int = "${medId}_$time".hashCode()
 
+    fun canScheduleExactAlarms(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
+        val alarmManager = context.applicationContext
+            .getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return false
+        return alarmManager.canScheduleExactAlarms()
+    }
+
+    internal fun findCachedEntry(context: Context, medId: String, time: String): CachedAlarmEntry? {
+        if (medId.isBlank()) return null
+        val cached = loadCachedEntries(context.applicationContext)
+        return cached.firstOrNull { entry ->
+            entry.medId == medId && (time.isBlank() || entry.time == time)
+        }
+    }
+
     private fun scheduleEntry(
         appContext: Context,
         entry: CachedAlarmEntry,
@@ -197,17 +213,13 @@ object MedicationAlarmScheduler {
             ?: return false
 
         val pendingIntent = buildAlarmPendingIntent(appContext, entry)
-        val canExact = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            alarmManager.canScheduleExactAlarms()
-        } else {
-            true
-        }
+        val canExact = canScheduleExactAlarms(appContext)
 
         try {
             if (canExact) {
-                alarmManager.setExactAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP,
-                    triggerAtMillis,
+                val showIntent = buildShowAlarmPendingIntent(appContext, entry)
+                alarmManager.setAlarmClock(
+                    AlarmManager.AlarmClockInfo(triggerAtMillis, showIntent),
                     pendingIntent
                 )
             } else {
@@ -266,6 +278,18 @@ object MedicationAlarmScheduler {
             appContext,
             buildRequestCode(entry.medId, entry.time),
             buildAlarmIntent(appContext, entry),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun buildShowAlarmPendingIntent(appContext: Context, entry: CachedAlarmEntry): PendingIntent {
+        val openAppIntent = Intent(appContext, HomeActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        return PendingIntent.getActivity(
+            appContext,
+            buildRequestCode(entry.medId, entry.time),
+            openAppIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }
