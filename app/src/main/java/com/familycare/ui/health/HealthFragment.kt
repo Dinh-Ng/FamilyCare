@@ -21,11 +21,11 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.familycare.HomeActivity
 import com.familycare.R
 import com.familycare.data.model.FamilyMember
 import com.familycare.data.model.HealthMetric
 import com.familycare.data.model.HealthProfile
+import com.familycare.data.model.User
 import com.familycare.data.repository.FamilyRepository
 import com.familycare.data.repository.HealthMetricRepository
 import com.familycare.util.MedicationUiHelper
@@ -123,12 +123,27 @@ class HealthFragment : Fragment() {
             activity?.onBackPressedDispatcher?.onBackPressed()
         }
         btnEditPhysical.setOnClickListener {
+            val target = currentSelectedMember()
+            if (target != null && !canEditMember(target)) {
+                Toast.makeText(
+                    requireContext(),
+                    "Bạn chỉ có quyền ghi nhận chỉ số cho chính mình.",
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@setOnClickListener
+            }
             showAddMetricDialog()
         }
         tvAlertsEdit.setOnClickListener {
             val target = currentSelectedMember()
             if (target == null) {
                 Toast.makeText(requireContext(), "Chưa có thông tin thành viên.", Toast.LENGTH_SHORT).show()
+            } else if (!canEditMember(target)) {
+                Toast.makeText(
+                    requireContext(),
+                    "Bạn chỉ có quyền chỉnh sửa hồ sơ của chính mình.",
+                    Toast.LENGTH_SHORT
+                ).show()
             } else {
                 showEditHealthProfileDialog(target)
             }
@@ -174,6 +189,15 @@ class HealthFragment : Fragment() {
 
     private fun currentSelectedMember(): FamilyMember? {
         return members.firstOrNull { it.uid == selectedMemberId } ?: members.firstOrNull()
+    }
+
+    private fun isCurrentUserAdmin(): Boolean {
+        return SessionManager.toFirestoreRole(sessionManager.getRole()) == User.ROLE_ADMIN
+    }
+
+    private fun canEditMember(selectedMember: FamilyMember): Boolean {
+        val currentUid = sessionManager.getUid()
+        return isCurrentUserAdmin() || (selectedMember.uid == currentUid)
     }
 
     private fun renderMemberChips() {
@@ -253,9 +277,12 @@ class HealthFragment : Fragment() {
             return
         }
 
-        val isAdmin = sessionManager.getRole() == HomeActivity.ROLE_PARENT
-        val canEditProfile = isAdmin || member.uid == sessionManager.getUid()
-        tvAlertsEdit.visibility = if (canEditProfile) View.VISIBLE else View.GONE
+        val currentUid = sessionManager.getUid()
+        val isCurrentUserAdmin = isCurrentUserAdmin()
+        val canEditProfile = isCurrentUserAdmin || (member.uid == currentUid)
+        val editVisibility = if (canEditProfile) View.VISIBLE else View.GONE
+        tvAlertsEdit.visibility = editVisibility
+        btnEditPhysical.visibility = editVisibility
 
         val memberMetrics = allMetrics.filter { it.memberId == member.uid }
         val latestWeight = memberMetrics.firstOrNull { it.type == HealthMetric.TYPE_WEIGHT }
@@ -366,6 +393,8 @@ class HealthFragment : Fragment() {
     }
 
     private fun renderEmptyState() {
+        tvAlertsEdit.visibility = View.GONE
+        btnEditPhysical.visibility = View.GONE
         tvMemberCount.text = "0 người"
         tvLastMeasuredDate.text = "Chưa có dữ liệu gia đình"
         tvHeightValue.text = "--"
@@ -383,8 +412,8 @@ class HealthFragment : Fragment() {
         }
 
         val ctx = requireContext()
-        val isAdmin = sessionManager.getRole() == HomeActivity.ROLE_PARENT
-        val selectableMembers = if (isAdmin && members.isNotEmpty()) {
+        val isCurrentUserAdmin = isCurrentUserAdmin()
+        val selectableMembers = if (isCurrentUserAdmin && members.isNotEmpty()) {
             members
         } else {
             val self = members.firstOrNull { it.uid == sessionManager.getUid() }
@@ -506,6 +535,14 @@ class HealthFragment : Fragment() {
     }
 
     private fun showEditHealthProfileDialog(member: FamilyMember) {
+        if (!canEditMember(member)) {
+            Toast.makeText(
+                requireContext(),
+                "Bạn chỉ có quyền chỉnh sửa hồ sơ của chính mình.",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
         val familyId = sessionManager.getFamilyId().orEmpty()
         if (familyId.isBlank()) return
 
