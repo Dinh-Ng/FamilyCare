@@ -87,7 +87,7 @@ class MemberMealFragment : Fragment() {
         tvBreakfastBadge = view.findViewById(R.id.tvMemberBreakfastBadge)
 
         tvLunchStatus = view.findViewById(R.id.tvMemberLunchStatus)
-        lunchDishesContainer = view.findViewById(R.id.memberLunchDishesContainer)
+        lunchDishesContainer = view.findViewById(R.id.memberLunchDishes)
         btnConfirmLunch = view.findViewById(R.id.btnMemberConfirmLunch)
         btnAddMeal = view.findViewById(R.id.btnMemberMealSuggestions)
 

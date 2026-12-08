@@ -86,7 +86,7 @@ class NutritionFragment : Fragment() {
         tvMealSummaryTitle = view.findViewById(R.id.tvMealSummaryTitle)
         tvMealDishCount = view.findViewById(R.id.tvMealDishCount)
         tvMealTotalCalories = view.findViewById(R.id.tvMealTotalCalories)
-        foodCardsContainer = view.findViewById(R.id.foodCardsContainer)
+        foodCardsContainer = view.findViewById(R.id.sectionFoodCards)
         btnChangeMenu = view.findViewById(R.id.btnChangeMenu)
         btnApplyMenu = view.findViewById(R.id.btnApplyMenu)
 
