@@ -1,9 +1,12 @@
 package com.familycare.data.repository
 
 import com.familycare.data.model.User
+import com.google.android.gms.tasks.Task
+import com.google.firebase.auth.AuthResult
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.OAuthProvider
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
@@ -64,8 +67,20 @@ class AuthRepository(
         val authResult = auth.signInWithCredential(credential).await()
         val firebaseUser = authResult.user
             ?: throw IllegalStateException("Đăng nhập Google thất bại.")
+        completeGoogleFirebaseUser(firebaseUser).getOrThrow()
+    }
+
+    suspend fun completeGoogleFirebaseUser(firebaseUser: FirebaseUser): Result<User> = runCatching {
         ensureUserDocument(firebaseUser)
     }
+
+    fun buildGoogleOAuthProvider(): OAuthProvider {
+        return OAuthProvider.newBuilder("google.com")
+            .addCustomParameter("prompt", "select_account")
+            .build()
+    }
+
+    fun getPendingAuthResult(): Task<AuthResult>? = auth.pendingAuthResult
 
     suspend fun sendPasswordResetEmail(email: String): Result<Unit> = runCatching {
         auth.sendPasswordResetEmail(email.trim()).await()
