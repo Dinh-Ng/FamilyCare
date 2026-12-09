@@ -50,6 +50,14 @@
 
     <style name="Theme.FamilyCare" parent="Base.Theme.FamilyCare" />
 
+    <style name="Theme.FamilyCare.Splash" parent="Theme.FamilyCare">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:statusBarColor">@color/background</item>
+        <item name="android:navigationBarColor">@color/background</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="s">@color/background</item>
+    </style>
+
     <style name="FamilyCareDialogSlideAnimation" parent="@android:style/Animation.Dialog">
         <item name="android:windowEnterAnimation">@anim/dialog_slide_in_bottom</item>
         <item name="android:windowExitAnimation">@anim/dialog_slide_out_bottom</item>

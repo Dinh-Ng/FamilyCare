@@ -3,6 +3,7 @@ package com.familycare.ui.home
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Paint
 import android.os.Bundle
 import android.util.Log
@@ -34,6 +35,8 @@ import com.familycare.util.MedicationDoseItem
 import com.familycare.util.MedicationUiHelper
 import com.familycare.util.SessionManager
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.imageview.ShapeableImageView
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -54,6 +57,12 @@ class HomeFragment : Fragment() {
 
     private lateinit var tvGreetingTitle: TextView
     private lateinit var tvGreetingSub: TextView
+    private lateinit var tvHomeMemberCount: TextView
+    private lateinit var homeMembersContainer: LinearLayout
+    private lateinit var layoutHomeMemberAll: View
+    private lateinit var ivHomeMemberAll: ShapeableImageView
+    private lateinit var tvHomeMemberAll: TextView
+    private lateinit var layoutHomeMemberAdd: View
     private lateinit var layoutFamilyCodeBadge: View
     private lateinit var tvFamilyCodeBadge: TextView
     private lateinit var tvHealthCardTitle: TextView
@@ -68,6 +77,13 @@ class HomeFragment : Fragment() {
     private lateinit var tvAllergyNote: TextView
     private lateinit var tvMealDesc: TextView
     private lateinit var tvNutritionGroup: TextView
+
+    private var selectedMemberId: String? = null
+    private var cachedInviteCode: String? = null
+    private var currentFamilyId: String = ""
+    private var latestMembers: List<FamilyMember> = emptyList()
+    private var latestMetrics: List<HealthMetric> = emptyList()
+    private var latestDoseItems: List<MedicationDoseItem> = emptyList()
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -85,6 +101,12 @@ class HomeFragment : Fragment() {
 
         tvGreetingTitle = view.findViewById(R.id.tvGreetingTitle)
         tvGreetingSub = view.findViewById(R.id.tvGreetingSub)
+        tvHomeMemberCount = view.findViewById(R.id.tvHomeMemberCount)
+        homeMembersContainer = view.findViewById(R.id.homeMembersContainer)
+        layoutHomeMemberAll = view.findViewById(R.id.layoutHomeMemberAll)
+        ivHomeMemberAll = view.findViewById(R.id.ivHomeMemberAll)
+        tvHomeMemberAll = view.findViewById(R.id.tvHomeMemberAll)
+        layoutHomeMemberAdd = view.findViewById(R.id.layoutHomeMemberAdd)
         layoutFamilyCodeBadge = view.findViewById(R.id.layoutFamilyCodeBadge)
         tvFamilyCodeBadge = view.findViewById(R.id.tvFamilyCodeBadge)
         tvHealthCardTitle = view.findViewById(R.id.tvHealthCardTitle)
@@ -100,8 +122,17 @@ class HomeFragment : Fragment() {
         tvMealDesc = view.findViewById(R.id.tvMealDesc)
         tvNutritionGroup = view.findViewById(R.id.tvNutritionGroup)
 
+        currentFamilyId = sessionManager.getFamilyId().orEmpty()
+
         sessionManager.getFullName()?.takeIf { it.isNotBlank() }?.let { name ->
             tvGreetingTitle.text = "Chào $name"
+        }
+
+        layoutHomeMemberAll.setOnClickListener {
+            selectMember(null)
+        }
+        layoutHomeMemberAdd.setOnClickListener {
+            onAddMemberClicked()
         }
 
         view.findViewById<View>(R.id.ivHomeProfile)?.setOnClickListener {
@@ -127,7 +158,7 @@ class HomeFragment : Fragment() {
 
     private fun loadFamilyInviteCode() {
         val isAdmin = SessionManager.toFirestoreRole(sessionManager.getRole()) == User.ROLE_ADMIN
-        val familyId = sessionManager.getFamilyId().orEmpty()
+        val familyId = currentFamilyId
         if (!isAdmin || familyId.isBlank()) {
             layoutFamilyCodeBadge.visibility = View.GONE
             return
@@ -138,25 +169,161 @@ class HomeFragment : Fragment() {
             familyRepository.fetchFamily(familyId).onSuccess { family ->
                 val inviteCode = family?.inviteCode?.trim().orEmpty()
                 if (inviteCode.isNotEmpty() && isAdded) {
+                    cachedInviteCode = inviteCode
                     tvFamilyCodeBadge.text = "# $inviteCode"
                     layoutFamilyCodeBadge.visibility = View.VISIBLE
                     layoutFamilyCodeBadge.setOnClickListener {
-                        val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                        clipboard?.setPrimaryClip(ClipData.newPlainText("Family Invite Code", inviteCode))
-                        Toast.makeText(
-                            requireContext(),
-                            "Đã sao chép mã mời: $inviteCode",
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        copyInviteCodeToClipboard(inviteCode)
                     }
                 }
             }
         }
     }
 
-    private fun observeHealthAndNutrition() {
-        val familyId = sessionManager.getFamilyId().orEmpty()
+    private fun copyInviteCodeToClipboard(inviteCode: String) {
+        val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        clipboard?.setPrimaryClip(ClipData.newPlainText("Family Invite Code", inviteCode))
+        Toast.makeText(
+            requireContext(),
+            "Đã sao chép mã mời: $inviteCode. Hãy gửi mã này cho người thân để tham gia gia đình.",
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    private fun onAddMemberClicked() {
+        val isAdmin = SessionManager.toFirestoreRole(sessionManager.getRole()) == User.ROLE_ADMIN
+        if (!isAdmin) {
+            Toast.makeText(
+                requireContext(),
+                "Chỉ Quản trị viên mới có thể cấp mã mời.",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+
+        val existingCode = cachedInviteCode?.trim().orEmpty()
+        if (existingCode.isNotEmpty()) {
+            showInviteCodeDialog(existingCode)
+            return
+        }
+
+        val familyId = currentFamilyId
         if (familyId.isBlank()) {
+            Toast.makeText(requireContext(), "Chưa tìm thấy thông tin gia đình.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            familyRepository.fetchFamily(familyId)
+                .onSuccess { family ->
+                    if (!isAdded) return@onSuccess
+                    val code = family?.inviteCode?.trim().orEmpty()
+                    if (code.isNotEmpty()) {
+                        cachedInviteCode = code
+                        tvFamilyCodeBadge.text = "# $code"
+                        layoutFamilyCodeBadge.visibility = View.VISIBLE
+                        layoutFamilyCodeBadge.setOnClickListener { copyInviteCodeToClipboard(code) }
+                        showInviteCodeDialog(code)
+                    } else {
+                        Toast.makeText(requireContext(), "Chưa có mã mời gia đình.", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                .onFailure {
+                    if (!isAdded) return@onFailure
+                    Toast.makeText(requireContext(), "Không thể tải mã mời gia đình.", Toast.LENGTH_SHORT).show()
+                }
+        }
+    }
+
+    private fun showInviteCodeDialog(inviteCode: String) {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Mời thành viên mới")
+            .setMessage("Chia sẻ mã mời gia đình bên dưới cho người thân để tham gia:\n\n$inviteCode")
+            .setPositiveButton("Sao chép mã") { _, _ ->
+                copyInviteCodeToClipboard(inviteCode)
+            }
+            .setNegativeButton("Đóng", null)
+            .show()
+    }
+
+    private fun selectMember(memberId: String?) {
+        if (selectedMemberId == memberId) return
+        selectedMemberId = memberId
+        renderMembersStrip(latestMembers)
+        renderHealthSummary(latestMembers, latestMetrics)
+        renderDoseList(currentFamilyId, latestDoseItems)
+    }
+
+    private fun applyMemberSelectionStyle(
+        avatar: ShapeableImageView,
+        labelView: TextView,
+        displayName: String,
+        isSelected: Boolean
+    ) {
+        val ctx = requireContext()
+        val primaryColor = ContextCompat.getColor(ctx, R.color.primary)
+        val onSurfaceColor = ContextCompat.getColor(ctx, R.color.on_surface)
+        val strokeWidthPx = resources.getDimension(R.dimen.stroke_thick)
+
+        if (isSelected) {
+            avatar.strokeColor = ColorStateList.valueOf(primaryColor)
+            avatar.strokeWidth = strokeWidthPx
+            labelView.text = "$displayName●"
+            labelView.setTextColor(primaryColor)
+        } else {
+            avatar.strokeWidth = 0f
+            labelView.text = displayName
+            labelView.setTextColor(onSurfaceColor)
+        }
+    }
+
+    private fun renderMembersStrip(members: List<FamilyMember>) {
+        if (selectedMemberId != null && members.none { it.uid == selectedMemberId }) {
+            selectedMemberId = null
+        }
+
+        tvHomeMemberCount.text = "${members.size} người"
+        applyMemberSelectionStyle(
+            avatar = ivHomeMemberAll,
+            labelView = tvHomeMemberAll,
+            displayName = "Cả nhà",
+            isSelected = selectedMemberId == null
+        )
+
+        homeMembersContainer.removeAllViews()
+        homeMembersContainer.addView(layoutHomeMemberAll)
+
+        val inflater = LayoutInflater.from(requireContext())
+        members.forEach { member ->
+            val itemView = inflater.inflate(R.layout.item_home_member, homeMembersContainer, false)
+            val ivAvatar = itemView.findViewById<ShapeableImageView>(R.id.ivHomeMemberAvatar)
+            val tvName = itemView.findViewById<TextView>(R.id.tvHomeMemberName)
+            val displayName = member.displayName.ifBlank { "Thành viên" }
+
+            ivAvatar.setImageResource(MedicationUiHelper.resolveMemberAvatar(member))
+            ivAvatar.contentDescription = displayName
+            applyMemberSelectionStyle(
+                avatar = ivAvatar,
+                labelView = tvName,
+                displayName = displayName,
+                isSelected = selectedMemberId == member.uid
+            )
+
+            itemView.setOnClickListener {
+                selectMember(member.uid)
+            }
+            homeMembersContainer.addView(itemView)
+        }
+
+        homeMembersContainer.addView(layoutHomeMemberAdd)
+    }
+
+    private fun observeHealthAndNutrition() {
+        val familyId = currentFamilyId
+        if (familyId.isBlank()) {
+            latestMembers = emptyList()
+            latestMetrics = emptyList()
+            renderMembersStrip(emptyList())
             renderHealthSummary(emptyList(), emptyList())
             renderNutritionSummary(emptyList(), emptyList())
             return
@@ -180,8 +347,15 @@ class HomeFragment : Fragment() {
                         ).show()
                     }
                     .collect { (members, metrics, meals) ->
+                        val previousSelected = selectedMemberId
+                        latestMembers = members
+                        latestMetrics = metrics
+                        renderMembersStrip(members)
                         renderHealthSummary(members, metrics)
                         renderNutritionSummary(members, meals)
+                        if (previousSelected != selectedMemberId) {
+                            renderDoseList(familyId, latestDoseItems)
+                        }
                     }
             }
         }
@@ -192,7 +366,9 @@ class HomeFragment : Fragment() {
         tvGreetingSub.text = "$familyName (${members.size} thành viên)"
 
         val currentUid = sessionManager.getUid()
-        val focusMember = members.firstOrNull { it.uid == currentUid } ?: members.firstOrNull()
+        val focusMember = selectedMemberId?.let { id -> members.firstOrNull { it.uid == id } }
+            ?: members.firstOrNull { it.uid == currentUid }
+            ?: members.firstOrNull()
         if (focusMember == null) {
             tvHealthCardTitle.text = "Chỉ số sức khỏe"
             tvWeightValue.text = "--"
@@ -299,6 +475,7 @@ class HomeFragment : Fragment() {
                         ).show()
                     }
                     .collect { items ->
+                        latestDoseItems = items
                         renderDoseList(familyId, items)
                     }
             }
@@ -306,10 +483,14 @@ class HomeFragment : Fragment() {
     }
 
     private fun renderDoseList(familyId: String, items: List<MedicationDoseItem>) {
-        tvScheduleCount.text = items.size.toString()
+        val visibleItems = selectedMemberId?.let { memberId ->
+            items.filter { it.medication.memberId == memberId }
+        } ?: items
+
+        tvScheduleCount.text = visibleItems.size.toString()
         scheduleContainer.removeAllViews()
 
-        if (items.isEmpty()) {
+        if (visibleItems.isEmpty()) {
             tvScheduleEmpty.visibility = View.VISIBLE
             return
         }
@@ -318,7 +499,7 @@ class HomeFragment : Fragment() {
         val inflater = LayoutInflater.from(requireContext())
         val ctx = requireContext()
 
-        items.forEach { item ->
+        visibleItems.forEach { item ->
             val card = inflater.inflate(R.layout.item_home_dose_card, scheduleContainer, false)
             val root = card.findViewById<View>(R.id.cardHomeDoseRoot)
             val iconBg = card.findViewById<FrameLayout>(R.id.flHomeDoseIconBg)
