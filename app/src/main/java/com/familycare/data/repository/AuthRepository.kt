@@ -76,6 +76,7 @@ class AuthRepository(
 
     fun buildGoogleOAuthProvider(): OAuthProvider {
         return OAuthProvider.newBuilder("google.com")
+            .setScopes(listOf("email", "profile"))
             .addCustomParameter("prompt", "select_account")
             .build()
     }
