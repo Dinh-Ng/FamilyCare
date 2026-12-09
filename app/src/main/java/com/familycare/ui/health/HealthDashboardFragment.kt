@@ -1,14 +1,13 @@
 package com.familycare.ui.health
 
-import android.app.AlertDialog
+import android.graphics.Color
 import android.os.Bundle
-import android.text.InputType
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.EditText
-import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
@@ -22,6 +21,8 @@ import com.familycare.data.repository.FamilyRepository
 import com.familycare.data.repository.HealthMetricRepository
 import com.familycare.util.MedicationUiHelper
 import com.familycare.util.SessionManager
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -225,72 +226,85 @@ class HealthDashboardFragment : Fragment() {
         }
 
         val ctx = requireContext()
-        val container = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            val pad = resources.getDimensionPixelSize(R.dimen.space_lg)
-            setPadding(pad, pad / 2, pad, 0)
-        }
-
         val isBp = metricType == HealthMetric.TYPE_BLOOD_PRESSURE
-        val etVal1 = EditText(ctx).apply {
-            hint = if (isBp) "Tâm thu (mmHg, VD: 120)" else "Đường huyết (mmol/L, VD: 5.8)"
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-        }
-        val etVal2 = EditText(ctx).apply {
-            hint = "Tâm trương (mmHg, VD: 80)"
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-            visibility = if (isBp) View.VISIBLE else View.GONE
-        }
-        val etNote = EditText(ctx).apply {
-            hint = "Ghi chú (VD: Trước ăn sáng)"
-        }
-
-        container.addView(etVal1)
-        container.addView(etVal2)
-        container.addView(etNote)
-
-        AlertDialog.Builder(ctx)
-            .setTitle(if (isBp) "Ghi nhận Huyết áp" else "Ghi nhận Đường huyết")
-            .setView(container)
-            .setPositiveButton("Lưu") { _, _ ->
-                val v1 = parseDecimal(etVal1.text.toString())
-                if (v1 == null || v1 <= 0.0) {
-                    Toast.makeText(ctx, "Vui lòng nhập giá trị hợp lệ.", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                val v2 = if (isBp) parseDecimal(etVal2.text.toString()) else null
-                if (isSaving) return@setPositiveButton
-                isSaving = true
-                Log.d(
-                    "HealthDebug",
-                    "HealthDashboardFragment save metric -> memberId=$currentUid, type=$metricType, value1=$v1, value2=$v2"
-                )
-                viewLifecycleOwner.lifecycleScope.launch {
-                    val result = healthMetricRepository.addHealthMetric(
-                        familyId,
-                        HealthMetric(
-                            memberId = currentUid,
-                            type = metricType,
-                            value1 = v1,
-                            value2 = v2,
-                            unit = if (isBp) "mmHg" else "mmol/L",
-                            note = etNote.text.toString().trim()
-                        )
-                    )
-                    isSaving = false
-                    result.onSuccess {
-                        Toast.makeText(ctx, "Đã lưu chỉ số.", Toast.LENGTH_SHORT).show()
-                    }.onFailure { error ->
-                        Toast.makeText(
-                            ctx,
-                            error.localizedMessage ?: "Không thể lưu chỉ số.",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
+        val dialogView = LayoutInflater.from(ctx).inflate(R.layout.dialog_add_health_metric, null, false)
+        val dialog = BottomSheetDialog(ctx).apply {
+            setContentView(dialogView)
+            window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            setOnShowListener { dialogInterface ->
+                val bottomSheet = (dialogInterface as? BottomSheetDialog)
+                    ?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+                bottomSheet?.let { sheet ->
+                    sheet.setBackgroundColor(Color.TRANSPARENT)
+                    val behavior = BottomSheetBehavior.from(sheet)
+                    behavior.state = BottomSheetBehavior.STATE_EXPANDED
+                    behavior.skipCollapsed = true
                 }
             }
-            .setNegativeButton("Hủy", null)
-            .show()
+        }
+
+        dialogView.findViewById<TextView>(R.id.tvDialogTitle).text =
+            if (isBp) "Ghi nhận Huyết áp" else "Ghi nhận Đường huyết"
+        dialogView.findViewById<TextView>(R.id.tvDialogSubtitle).text =
+            "Cập nhật nhanh chỉ số sức khỏe cá nhân"
+
+        dialogView.findViewById<View>(R.id.layoutMemberField).visibility = View.GONE
+        dialogView.findViewById<View>(R.id.layoutTypeField).visibility = View.GONE
+        dialogView.findViewById<View>(R.id.layoutHeightField).visibility = View.GONE
+        dialogView.findViewById<View>(R.id.layoutValue2Field).visibility =
+            if (isBp) View.VISIBLE else View.GONE
+
+        val tvValue1Label = dialogView.findViewById<TextView>(R.id.tvValue1Label)
+        val etValue1 = dialogView.findViewById<EditText>(R.id.etValue1)
+        val etValue2 = dialogView.findViewById<EditText>(R.id.etValue2)
+        val etNote = dialogView.findViewById<EditText>(R.id.etNote)
+
+        tvValue1Label.text = if (isBp) "Tâm thu (mmHg)" else "Đường huyết (mmol/L)"
+        etValue1.hint = if (isBp) "VD: 120" else "VD: 5.8"
+        etNote.hint = "VD: Trước ăn sáng"
+
+        dialogView.findViewById<View>(R.id.btnDialogClose).setOnClickListener { dialog.dismiss() }
+        dialogView.findViewById<View>(R.id.btnCancelMetric).setOnClickListener { dialog.dismiss() }
+        dialogView.findViewById<View>(R.id.btnSaveMetric).setOnClickListener {
+            val v1 = parseDecimal(etValue1.text.toString())
+            if (v1 == null || v1 <= 0.0) {
+                Toast.makeText(ctx, "Vui lòng nhập giá trị hợp lệ.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val v2 = if (isBp) parseDecimal(etValue2.text.toString()) else null
+            if (isSaving) return@setOnClickListener
+            isSaving = true
+            Log.d(
+                "HealthDebug",
+                "HealthDashboardFragment save metric -> memberId=$currentUid, type=$metricType, value1=$v1, value2=$v2"
+            )
+            dialog.dismiss()
+            viewLifecycleOwner.lifecycleScope.launch {
+                val result = healthMetricRepository.addHealthMetric(
+                    familyId,
+                    HealthMetric(
+                        memberId = currentUid,
+                        type = metricType,
+                        value1 = v1,
+                        value2 = v2,
+                        unit = if (isBp) "mmHg" else "mmol/L",
+                        note = etNote.text.toString().trim()
+                    )
+                )
+                isSaving = false
+                result.onSuccess {
+                    Toast.makeText(ctx, "Đã lưu chỉ số.", Toast.LENGTH_SHORT).show()
+                }.onFailure { error ->
+                    Toast.makeText(
+                        ctx,
+                        error.localizedMessage ?: "Không thể lưu chỉ số.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
+
+        dialog.show()
     }
 
     private fun parseDecimal(raw: String): Double? {
