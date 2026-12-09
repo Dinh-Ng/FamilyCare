@@ -43,6 +43,35 @@ object MedicationUiHelper {
 
     fun formatDate(date: Date): String = dateFormat.format(date)
 
+    fun parseDate(dateStr: String): Date? = try {
+        dateFormat.parse(dateStr.trim())
+    } catch (_: Exception) {
+        null
+    }
+
+    fun dayOfWeekForDate(dateStr: String): Int? {
+        val parsed = parseDate(dateStr) ?: return null
+        return Calendar.getInstance().apply { time = parsed }.get(Calendar.DAY_OF_WEEK)
+    }
+
+    /**
+     * Returns true if [medication] is active and scheduled on [date] (`yyyy-MM-dd`),
+     * checking `startDate..endDate` and `daysOfWeek` (empty = every day).
+     */
+    fun isMedicationScheduledForDate(medication: Medication, date: String): Boolean {
+        if (!medication.isActive) return false
+        val start = medication.startDate.trim()
+        val end = medication.endDate.trim()
+        if (start.isNotBlank() && date < start) return false
+        if (end.isNotBlank() && date > end) return false
+
+        val validDays = medication.daysOfWeek.filter { it in Calendar.SUNDAY..Calendar.SATURDAY }
+        if (validDays.isEmpty()) return true
+
+        val dayOfWeek = dayOfWeekForDate(date) ?: return true
+        return dayOfWeek in validDays
+    }
+
     fun formatTime(date: Date?): String = if (date == null) "" else timeFormat.format(date)
 
     fun formatMonthYear(date: Date): String = monthYearFormat.format(date).uppercase(Locale("vi", "VN"))
@@ -82,9 +111,7 @@ object MedicationUiHelper {
         val items = mutableListOf<MedicationDoseItem>()
 
         for (med in medications) {
-            if (!med.isActive) continue
-            if (med.startDate.isNotBlank() && date < med.startDate) continue
-            if (med.endDate.isNotBlank() && date > med.endDate) continue
+            if (!isMedicationScheduledForDate(med, date)) continue
 
             val times = med.times.ifEmpty { listOf("08:00") }
             for (time in times) {

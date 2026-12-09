@@ -10,6 +10,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -81,7 +82,16 @@ class MedicationRepository(
                 if (existingTimes.intersect(targetTimes).isEmpty()) {
                     return@firstOrNull false
                 }
-                dateRangesOverlap(
+                val existingDays = existing.daysOfWeek
+                    .filter { it in Calendar.SUNDAY..Calendar.SATURDAY }
+                    .toSet()
+                val targetDays = medication.daysOfWeek
+                    .filter { it in Calendar.SUNDAY..Calendar.SATURDAY }
+                    .toSet()
+                val daysOverlap = existingDays.isEmpty() ||
+                    targetDays.isEmpty() ||
+                    existingDays.intersect(targetDays).isNotEmpty()
+                daysOverlap && dateRangesOverlap(
                     existing.startDate,
                     existing.endDate,
                     medication.startDate,
@@ -107,10 +117,16 @@ class MedicationRepository(
         require(cleanMemberId.isNotBlank()) { "Vui lòng chọn thành viên." }
         require(normalizedTimes.isNotEmpty()) { "Vui lòng chọn ít nhất một khung giờ." }
 
+        val normalizedDays = medication.daysOfWeek
+            .filter { it in Calendar.SUNDAY..Calendar.SATURDAY }
+            .distinct()
+            .sorted()
+
         val prepared = medication.copy(
             memberId = cleanMemberId,
             name = cleanName,
             times = normalizedTimes,
+            daysOfWeek = normalizedDays,
             startDate = medication.startDate.trim(),
             endDate = medication.endDate.trim(),
             createdBy = if (fallbackCreatedBy != null) {

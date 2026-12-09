@@ -225,11 +225,16 @@
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintTop_toTopOf="parent">
 
-                        <ImageView
+                        <ProgressBar
+                            android:id="@+id/pbMemberProgressRing"
+                            style="?android:attr/progressBarStyleHorizontal"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:contentDescription="Vòng tiến độ"
-                            android:src="@drawable/bg_circular_progress_arc" />
+                            android:indeterminateOnly="false"
+                            android:max="100"
+                            android:progress="0"
+                            android:progressDrawable="@drawable/bg_member_progress_ring" />
 
                         <TextView
                             android:id="@+id/tvMemberProgressPercent"
