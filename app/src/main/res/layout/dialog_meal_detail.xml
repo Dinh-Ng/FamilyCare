@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_bottom_sheet_container"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/screen_margin_horizontal"
+    android:paddingTop="@dimen/space_md"
+    android:paddingBottom="@dimen/space_xl">
+
+    <!-- Drag Handle -->
+    <View
+        android:layout_width="40dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="@dimen/space_md"
+        android:background="@drawable/bg_stat_box" />
+
+    <!-- Header Row -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tvMealDetailTypeBadge"
+            style="@style/TextAppearance.FamilyCare.LabelMedium"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_badge_tag"
+            android:paddingHorizontal="@dimen/space_sm"
+            android:paddingVertical="@dimen/space_xs"
+            android:text="Bữa Trưa"
+            android:textColor="@color/primary" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/tvMealDetailCalories"
+            style="@style/TextAppearance.FamilyCare.TitleMedium"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFeatureSettings="tnum"
+            android:text="0 kcal"
+            android:textColor="@color/primary" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvMealDetailTitle"
+        style="@style/TextAppearance.FamilyCare.HeadlineSmall"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_sm"
+        android:text="Tên món ăn"
+        android:textColor="@color/on_surface" />
+
+    <TextView
+        android:id="@+id/tvMealDetailCreator"
+        style="@style/TextAppearance.FamilyCare.BodySmall"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_xs"
+        android:text="Người tạo: Thành viên gia đình"
+        android:textColor="@color/on_surface_variant" />
+
+    <!-- Dishes / Ingredients Section -->
+    <TextView
+        style="@style/TextAppearance.FamilyCare.LabelMedium"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_md"
+        android:text="Thành phần / Món kèm"
+        android:textColor="@color/on_surface" />
+
+    <TextView
+        android:id="@+id/tvMealDetailDishes"
+        style="@style/TextAppearance.FamilyCare.BodyMedium"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_xs"
+        android:background="@drawable/bg_stat_box"
+        android:padding="@dimen/space_sm"
+        android:text="Chưa cập nhật thành phần"
+        android:textColor="@color/on_surface_variant" />
+
+    <!-- Note Section -->
+    <TextView
+        style="@style/TextAppearance.FamilyCare.LabelMedium"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_md"
+        android:text="Ghi chú dinh dưỡng"
+        android:textColor="@color/on_surface" />
+
+    <TextView
+        android:id="@+id/tvMealDetailNote"
+        style="@style/TextAppearance.FamilyCare.BodyMedium"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_xs"
+        android:background="@drawable/bg_stat_box"
+        android:padding="@dimen/space_sm"
+        android:text="Không có ghi chú"
+        android:textColor="@color/on_surface_variant" />
+
+    <!-- Permission Hint (visible when MEMBER views other's meal) -->
+    <TextView
+        android:id="@+id/tvMealDetailPermissionHint"
+        style="@style/TextAppearance.FamilyCare.BodySmall"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_md"
+        android:gravity="center"
+        android:text="Chỉ Quản trị viên hoặc người tạo mới có quyền sửa/xóa món này."
+        android:textColor="@color/on_surface_variant"
+        android:visibility="gone" />
+
+    <!-- Action Buttons -->
+    <LinearLayout
+        android:id="@+id/layoutMealDetailActions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_lg"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMealDetailDelete"
+            style="@style/Widget.FamilyCare.Button.Outlined"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/touch_target_min"
+            android:layout_marginEnd="@dimen/space_sm"
+            android:layout_weight="1"
+            android:text="Xóa món"
+            android:textColor="@color/error"
+            app:strokeColor="@color/error" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMealDetailEdit"
+            style="@style/Widget.FamilyCare.Button.Primary"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/touch_target_min"
+            android:layout_weight="1"
+            android:text="Chỉnh sửa" />
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnMealDetailClose"
+        style="@style/Widget.FamilyCare.Button.Tonal"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/touch_target_min"
+        android:layout_marginTop="@dimen/space_sm"
+        android:text="Đóng" />
+</LinearLayout>
