@@ -1,11 +1,15 @@
 package com.familycare.ui.schedule
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.app.AlertDialog
 import android.os.Bundle
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
@@ -38,6 +42,7 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 class ScheduleFragment : Fragment() {
 
@@ -54,14 +59,15 @@ class ScheduleFragment : Fragment() {
 
     private var members: List<FamilyMember> = emptyList()
     private var scheduleObserveJob: Job? = null
+    private var progressAnimator: ValueAnimator? = null
 
     private lateinit var tvMonthYear: TextView
     private lateinit var tvDayHeader: TextView
     private lateinit var weekStripContainer: LinearLayout
     private lateinit var memberFilterScroll: HorizontalScrollView
     private lateinit var memberFilterContainer: LinearLayout
+    private lateinit var tvProgressTitle: TextView
     private lateinit var tvProgressCount: TextView
-    private lateinit var tvProgressBadge: TextView
     private lateinit var tvProgressPercent: TextView
     private lateinit var progressRingView: ScheduleProgressRingView
     private lateinit var progressSegments: LinearLayout
@@ -88,8 +94,8 @@ class ScheduleFragment : Fragment() {
         weekStripContainer = view.findViewById(R.id.scheduleWeekStripContainer)
         memberFilterScroll = view.findViewById(R.id.scheduleMemberFilterScroll)
         memberFilterContainer = view.findViewById(R.id.scheduleMemberFilterContainer)
+        tvProgressTitle = view.findViewById(R.id.tvScheduleProgressTitle)
         tvProgressCount = view.findViewById(R.id.tvScheduleProgressCount)
-        tvProgressBadge = view.findViewById(R.id.tvScheduleProgressBadge)
         tvProgressPercent = view.findViewById(R.id.tvScheduleProgressPercent)
         progressRingView = view.findViewById(R.id.scheduleProgressRing)
         progressSegments = view.findViewById(R.id.scheduleProgressSegments)
@@ -110,13 +116,26 @@ class ScheduleFragment : Fragment() {
         restartScheduleObserver()
     }
 
+    override fun onDestroyView() {
+        progressAnimator?.cancel()
+        progressAnimator = null
+        super.onDestroyView()
+    }
+
     private fun renderDateHeaderAndStrip() {
         val todayStr = MedicationUiHelper.todayDateString()
+        val isToday = selectedDate == todayStr
         tvMonthYear.text = MedicationUiHelper.formatMonthYear(selectedDateObj)
         tvDayHeader.text = MedicationUiHelper.formatDayHeader(
             selectedDateObj,
-            isToday = selectedDate == todayStr
+            isToday = isToday
         )
+        tvProgressTitle.text = if (isToday) {
+            "TIẾN ĐỘ HÔM NAY"
+        } else {
+            val shortDateFormat = SimpleDateFormat("dd/MM", Locale.US)
+            "TIẾN ĐỘ NGÀY ${shortDateFormat.format(selectedDateObj)}"
+        }
 
         val weekDates = MedicationUiHelper.currentWeekDates()
         val dayLabels = listOf("T2", "T3", "T4", "T5", "T6", "T7", "CN")
@@ -364,13 +383,10 @@ class ScheduleFragment : Fragment() {
     private fun renderDoseItems(items: List<MedicationDoseItem>) {
         val total = items.size
         val takenCount = items.count { it.isTaken }
-        val percent = if (total == 0) 0 else (takenCount * 100) / total
 
         tvProgressCount.text = "$takenCount/$total"
-        tvProgressBadge.text = "$percent% Hoàn thành"
-        tvProgressPercent.text = "$percent%"
         tvEventCount.text = "$total sự kiện"
-        progressRingView.setProgress(takenCount, total)
+        animateProgressRing(takenCount, total)
         renderProgressSegments(takenCount, total)
 
         detailsContainer.removeAllViews()
@@ -400,6 +416,56 @@ class ScheduleFragment : Fragment() {
                 bindDoseCard(card, item)
                 detailsContainer.addView(card)
             }
+        }
+    }
+
+    private fun animateProgressRing(takenCount: Int, total: Int) {
+        progressAnimator?.cancel()
+        progressAnimator = null
+
+        val targetProgress = if (total <= 0 || takenCount <= 0) {
+            0f
+        } else {
+            ((takenCount.toFloat() / total.toFloat()) * 100f).coerceIn(0f, 100f)
+        }
+        val targetPercent = if (total <= 0 || takenCount <= 0) {
+            0
+        } else {
+            ((takenCount * 100) / total).coerceIn(0, 100)
+        }
+        val startProgress = progressRingView.getCurrentProgress()
+
+        if (startProgress == targetProgress) {
+            progressRingView.setProgressValue(targetProgress)
+            tvProgressPercent.text = "$targetPercent%"
+            return
+        }
+
+        progressAnimator = ValueAnimator.ofFloat(startProgress, targetProgress).apply {
+            duration = 400L
+            interpolator = DecelerateInterpolator()
+            var cancelled = false
+            addUpdateListener { animator ->
+                val animatedValue = animator.animatedValue as Float
+                progressRingView.setProgressValue(animatedValue)
+                tvProgressPercent.text = "${animatedValue.roundToInt().coerceIn(0, 100)}%"
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationCancel(animation: Animator) {
+                    cancelled = true
+                }
+
+                override fun onAnimationEnd(animation: Animator) {
+                    if (!cancelled) {
+                        progressRingView.setProgressValue(targetProgress)
+                        tvProgressPercent.text = "$targetPercent%"
+                    }
+                    if (progressAnimator === animation) {
+                        progressAnimator = null
+                    }
+                }
+            })
+            start()
         }
     }
 
