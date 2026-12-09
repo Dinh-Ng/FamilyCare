@@ -35,7 +35,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFeatureSettings="tnum"
-                android:text="0 kcal/người"
+                android:text="Bình quân: 0 kcal/người"
                 android:textColor="@color/on_surface" />
 
             <TextView
@@ -44,7 +44,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFeatureSettings="tnum"
-                android:text="Mục tiêu: 550 – 750 kcal/người"
+                android:text="Mục tiêu: 400 - 800 kcal/người"
                 android:textColor="@color/on_surface_variant" />
         </LinearLayout>
     </LinearLayout>

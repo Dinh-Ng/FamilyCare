@@ -4,6 +4,7 @@ import android.app.AlertDialog
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.util.Log
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -336,32 +337,37 @@ class NutritionFragment : Fragment() {
 
     private fun renderMealsForSelectedType() {
         if (!isAdded || view == null) return
-        val filtered = currentMeals.filter { it.mealType == selectedMealType }
-        val totalCalories = filtered.sumOf { it.calories }
+        val filteredMeals = currentMeals.filter { it.mealType == selectedMealType }
+        val totalKcal = filteredMeals.sumOf { it.calories }
         val memberCount = familyMembers.size.coerceAtLeast(1)
-        val avgPerPerson = totalCalories / memberCount
+        val avgKcal = totalKcal / memberCount
 
-        tvMealDishCount.text = "${filtered.size} món"
-        tvMealTotalCalories.text = "$totalCalories kcal"
+        Log.d(
+            "NutritionDebug",
+            "mealType=$selectedMealType, count=${filteredMeals.size}, totalKcal=$totalKcal, memberCount=$memberCount, avgKcal=$avgKcal"
+        )
+
+        tvMealDishCount.text = "${filteredMeals.size} món"
+        tvMealTotalCalories.text = "$totalKcal kcal"
 
         val (minTarget, maxTarget) = targetRangeForMealType(selectedMealType)
-        tvTargetEnergyRange.text = "Bình quân: $avgPerPerson kcal/người ($memberCount thành viên)"
-        tvTargetEnergyHint.text = "Mục tiêu: $minTarget – $maxTarget kcal/người"
+        tvTargetEnergyRange.text = "Bình quân: $avgKcal kcal/người ($memberCount thành viên)"
+        tvTargetEnergyHint.text = "Mục tiêu: $minTarget - $maxTarget kcal/người • Tổng $totalKcal kcal"
 
         updateCalorieStatusBadge(
-            hasMeals = filtered.isNotEmpty() && totalCalories > 0,
-            avgPerPerson = avgPerPerson,
+            hasMeals = filteredMeals.isNotEmpty() && totalKcal > 0,
+            avgPerPerson = avgKcal,
             minTarget = minTarget,
             maxTarget = maxTarget
         )
 
         foodCardsContainer.removeAllViews()
-        if (filtered.isEmpty()) {
+        if (filteredMeals.isEmpty()) {
             foodCardsContainer.addView(buildEmptyStateCard())
             return
         }
 
-        filtered.forEachIndexed { index, meal ->
+        filteredMeals.forEachIndexed { index, meal ->
             foodCardsContainer.addView(buildMealCard(meal, index))
         }
     }
@@ -390,8 +396,8 @@ class NutritionFragment : Fragment() {
     }
 
     private fun targetRangeForMealType(mealType: String): Pair<Int, Int> = when (mealType) {
-        Meal.TYPE_BREAKFAST -> 350 to 500
-        else -> 550 to 750
+        Meal.TYPE_BREAKFAST -> 250 to 550
+        else -> 400 to 800
     }
 
     private fun buildEmptyStateCard(): View {
@@ -654,7 +660,7 @@ class NutritionFragment : Fragment() {
             setText(existingMeal?.title.orEmpty())
         }
         val etCalories = EditText(ctx).apply {
-            hint = "Năng lượng (kcal, VD: 250)"
+            hint = "Tổng calo món cho cả bữa (kcal, VD: 800)"
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
             if (existingMeal != null && existingMeal.calories > 0) {
                 setText(existingMeal.calories.toString())
@@ -843,6 +849,7 @@ class NutritionFragment : Fragment() {
 
         val dateKey = selectedDateFlow.value
         val uid = sessionManager.getUid().orEmpty()
+        val memberCount = familyMembers.size.coerceAtLeast(1)
         val hasAllergies = familyMembers.any { it.healthProfile.allergies.any { a -> a.isNotBlank() } }
 
         setLoading(true)
@@ -860,7 +867,7 @@ class NutritionFragment : Fragment() {
                     date = dateKey,
                     mealType = selectedMealType,
                     title = item.title,
-                    calories = item.calories,
+                    calories = item.calories * memberCount,
                     dishes = item.dishes,
                     note = finalNote,
                     createdBy = uid
@@ -1018,19 +1025,19 @@ class NutritionFragment : Fragment() {
                     items = listOf(
                         SampleMealItem(
                             title = "Phở bò tái chín ít béo",
-                            calories = 420,
+                            calories = 280,
                             dishes = listOf("Bánh phở", "Thịt bò thăn", "Hành lá, gừng"),
                             note = "Nước dùng ninh xương trong, ít muối, ấm bụng buổi sáng."
                         ),
                         SampleMealItem(
                             title = "Sữa đậu nành ấm ít đường",
-                            calories = 110,
+                            calories = 80,
                             dishes = listOf("Đậu nành nguyên chất", "Đường phèn nhẹ"),
                             note = "Bổ sung đạm thực vật nhẹ nhàng."
                         ),
                         SampleMealItem(
                             title = "Chuối tiêu chín tráng miệng",
-                            calories = 95,
+                            calories = 60,
                             dishes = listOf("Chuối chín", "Kali", "Chất xơ"),
                             note = "Hỗ trợ tiêu hóa và ổn định huyết áp buổi sáng."
                         )
@@ -1041,19 +1048,19 @@ class NutritionFragment : Fragment() {
                     items = listOf(
                         SampleMealItem(
                             title = "Cháo thịt bằm cà rốt hạt sen",
-                            calories = 340,
+                            calories = 250,
                             dishes = listOf("Gạo tẻ", "Thịt nạc băm", "Cà rốt", "Hạt sen"),
                             note = "Nấu mềm nhừ, dễ tiêu hóa cho người lớn tuổi và trẻ nhỏ."
                         ),
                         SampleMealItem(
                             title = "Sữa hạt óc chó hạnh nhân",
-                            calories = 130,
+                            calories = 95,
                             dishes = listOf("Óc chó", "Hạnh nhân", "Sữa hạt"),
                             note = "Không lactose, giàu Omega-3 thực vật."
                         ),
                         SampleMealItem(
                             title = "Táo đỏ cắt lát",
-                            calories = 75,
+                            calories = 55,
                             dishes = listOf("Táo tươi", "Vitamin C", "Chất xơ"),
                             note = "Thanh mát, bổ sung vitamin tự nhiên."
                         )
@@ -1064,19 +1071,19 @@ class NutritionFragment : Fragment() {
                     items = listOf(
                         SampleMealItem(
                             title = "Bún riêu cua đồng đậu hũ",
-                            calories = 410,
+                            calories = 290,
                             dishes = listOf("Bún tươi", "Cua đồng", "Đậu phụ", "Cà chua"),
                             note = "Giàu canxi tự nhiên từ cua đồng, ăn kèm rau sống."
                         ),
                         SampleMealItem(
                             title = "Trà hoa cúc táo đỏ ấm",
-                            calories = 35,
+                            calories = 30,
                             dishes = listOf("Hoa cúc", "Táo đỏ"),
                             note = "Thanh nhiệt, thư giãn tinh thần."
                         ),
                         SampleMealItem(
                             title = "Đu đủ chín",
-                            calories = 80,
+                            calories = 60,
                             dishes = listOf("Đu đủ", "Beta-carotene"),
                             note = "Giúp tiêu hóa tốt sau bữa sáng."
                         )
@@ -1087,19 +1094,19 @@ class NutritionFragment : Fragment() {
                     items = listOf(
                         SampleMealItem(
                             title = "Bánh mì nguyên cám trứng ốp la",
-                            calories = 380,
+                            calories = 260,
                             dishes = listOf("Bánh mì nguyên cám", "Trứng gà", "Xà lách, cà chua"),
                             note = "Cung cấp tinh bột chậm và đạm dễ hấp thu."
                         ),
                         SampleMealItem(
                             title = "Sữa chua không đường hạt chia",
-                            calories = 115,
+                            calories = 90,
                             dishes = listOf("Sữa chua", "Hạt chia"),
                             note = "Tốt cho hệ vi sinh đường ruột."
                         ),
                         SampleMealItem(
                             title = "Ổi giòn ít hạt",
-                            calories = 65,
+                            calories = 50,
                             dishes = listOf("Ổi tươi", "Vitamin C"),
                             note = "Giàu chất xơ, ít đường."
                         )

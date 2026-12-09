@@ -525,7 +525,7 @@ class MemberMealFragment : Fragment() {
             setText(existingMeal?.title.orEmpty())
         }
         val etCalories = EditText(ctx).apply {
-            hint = "Năng lượng (kcal)"
+            hint = "Tổng calo món cho cả bữa (kcal)"
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
             if (existingMeal != null && existingMeal.calories > 0) {
                 setText(existingMeal.calories.toString())
