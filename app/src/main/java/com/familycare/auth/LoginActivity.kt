@@ -97,8 +97,6 @@ class LoginActivity : AppCompatActivity() {
         val pendingAuthResult = authRepository.getPendingAuthResult()
         if (pendingAuthResult != null) {
             handlePendingAuthResult(pendingAuthResult)
-        } else {
-            checkAutoLogin()
         }
     }
 
@@ -107,29 +105,6 @@ class LoginActivity : AppCompatActivity() {
         setIntent(intent)
         authRepository.getPendingAuthResult()?.let { pendingAuthResult ->
             handlePendingAuthResult(pendingAuthResult)
-        }
-    }
-
-    private fun checkAutoLogin() {
-        val currentUid = authRepository.currentUid ?: return
-        val cachedUid = sessionManager.getUid()
-        if (!cachedUid.isNullOrBlank() && cachedUid != currentUid) {
-            sessionManager.clearSession()
-        }
-        setLoading(true)
-        lifecycleScope.launch {
-            authRepository.fetchUser(currentUid)
-                .onSuccess { user ->
-                    if (user != null) {
-                        handleAuthenticatedUser(user)
-                    } else {
-                        sessionManager.clearSession()
-                        setLoading(false)
-                    }
-                }
-                .onFailure {
-                    setLoading(false)
-                }
         }
     }
 

@@ -1,0 +1,122 @@
+package com.familycare.auth
+
+import android.content.Intent
+import android.os.Bundle
+import android.view.View
+import android.widget.ProgressBar
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.lifecycleScope
+import com.familycare.HomeActivity
+import com.familycare.R
+import com.familycare.data.repository.AuthRepository
+import com.familycare.util.SessionManager
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+class SplashActivity : AppCompatActivity() {
+
+    private lateinit var authRepository: AuthRepository
+    private lateinit var sessionManager: SessionManager
+    private lateinit var pbSplashLoading: ProgressBar
+    private lateinit var tvSplashStatus: TextView
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContentView(R.layout.activity_splash)
+
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = true
+            isAppearanceLightNavigationBars = true
+        }
+
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.splashRoot)) { view, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            insets
+        }
+
+        authRepository = AuthRepository()
+        sessionManager = SessionManager(this)
+        pbSplashLoading = findViewById(R.id.pbSplashLoading)
+        tvSplashStatus = findViewById(R.id.tvSplashStatus)
+
+        checkStartupSession()
+    }
+
+    private fun checkStartupSession() {
+        val currentUid = authRepository.currentUid
+        if (currentUid == null) {
+            lifecycleScope.launch {
+                delay(SPLASH_GUEST_DELAY_MS)
+                openLogin()
+            }
+            return
+        }
+
+        pbSplashLoading.visibility = View.VISIBLE
+        tvSplashStatus.visibility = View.VISIBLE
+
+        lifecycleScope.launch {
+            authRepository.fetchUser(currentUid)
+                .onSuccess { user ->
+                    if (user != null) {
+                        sessionManager.saveUserSession(user)
+                        if (!user.familyId.isNullOrBlank()) {
+                            openHome(SessionManager.toUiRole(user.role))
+                        } else {
+                            openRoleSelection()
+                        }
+                    } else {
+                        authRepository.signOut()
+                        sessionManager.clearSession()
+                        openLogin()
+                    }
+                }
+                .onFailure {
+                    val canFallbackHome = sessionManager.isLoggedIn() &&
+                        sessionManager.getUid() == currentUid &&
+                        !sessionManager.getFamilyId().isNullOrBlank()
+                    if (canFallbackHome) {
+                        openHome(sessionManager.getRole())
+                    } else {
+                        Toast.makeText(
+                            this@SplashActivity,
+                            "Không thể kết nối mạng. Vui lòng đăng nhập lại.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        openLogin()
+                    }
+                }
+        }
+    }
+
+    private fun openHome(uiRole: String) {
+        val intent = Intent(this, HomeActivity::class.java).apply {
+            putExtra(HomeActivity.EXTRA_USER_ROLE, uiRole)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        }
+        startActivity(intent)
+        finish()
+    }
+
+    private fun openRoleSelection() {
+        startActivity(Intent(this, RoleSelectionActivity::class.java))
+        finish()
+    }
+
+    private fun openLogin() {
+        startActivity(Intent(this, LoginActivity::class.java))
+        finish()
+    }
+
+    companion object {
+        private const val SPLASH_GUEST_DELAY_MS = 500L
+    }
+}
