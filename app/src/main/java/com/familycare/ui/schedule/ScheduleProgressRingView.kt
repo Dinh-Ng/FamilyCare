@@ -36,13 +36,20 @@ class ScheduleProgressRingView @JvmOverloads constructor(
         color = Color.parseColor("#00614F")
     }
 
+    fun getCurrentProgress(): Float = progress
+
+    fun setProgressValue(value: Float) {
+        progress = if (value.isNaN()) 0f else value.coerceIn(0f, 100f)
+        invalidate()
+    }
+
     fun setProgress(taken: Int, total: Int) {
-        progress = if (total <= 0 || taken <= 0) {
+        val target = if (total <= 0 || taken <= 0) {
             0f
         } else {
             ((taken.toFloat() / total.toFloat()) * 100f).coerceIn(0f, 100f)
         }
-        invalidate()
+        setProgressValue(target)
     }
 
     override fun onDraw(canvas: Canvas) {
