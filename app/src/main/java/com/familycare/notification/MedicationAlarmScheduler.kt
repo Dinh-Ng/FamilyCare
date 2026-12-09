@@ -48,7 +48,8 @@ object MedicationAlarmScheduler {
         val note: String,
         val time: String,
         val startDate: String,
-        val endDate: String
+        val endDate: String,
+        val daysOfWeek: List<Int> = emptyList()
     )
 
     fun ensureNotificationChannel(context: Context) {
@@ -92,6 +93,11 @@ object MedicationAlarmScheduler {
                 .filter { it.isNotEmpty() }
                 .distinct()
 
+            val validDays = med.daysOfWeek
+                .filter { it in Calendar.SUNDAY..Calendar.SATURDAY }
+                .distinct()
+                .sorted()
+
             for (time in times) {
                 val entry = CachedAlarmEntry(
                     medId = med.id,
@@ -101,7 +107,8 @@ object MedicationAlarmScheduler {
                     note = med.note,
                     time = time,
                     startDate = med.startDate.trim(),
-                    endDate = med.endDate.trim()
+                    endDate = med.endDate.trim(),
+                    daysOfWeek = validDays
                 )
                 val scheduled = scheduleEntry(appContext, entry, forceNextDay = false)
                 if (scheduled) {
@@ -125,12 +132,17 @@ object MedicationAlarmScheduler {
         note: String,
         time: String,
         startDate: String,
-        endDate: String
+        endDate: String,
+        daysOfWeek: List<Int>? = null
     ) {
         val appContext = context.applicationContext
         val cached = loadCachedEntries(appContext)
-        val isStillCached = cached.any { it.medId == medId && it.time == time }
-        if (!isStillCached) return
+        val cachedEntry = cached.firstOrNull { it.medId == medId && it.time == time } ?: return
+
+        val resolvedDays = (daysOfWeek ?: cachedEntry.daysOfWeek)
+            .filter { it in Calendar.SUNDAY..Calendar.SATURDAY }
+            .distinct()
+            .sorted()
 
         val entry = CachedAlarmEntry(
             medId = medId,
@@ -140,7 +152,8 @@ object MedicationAlarmScheduler {
             note = note,
             time = time,
             startDate = startDate,
-            endDate = endDate
+            endDate = endDate,
+            daysOfWeek = resolvedDays
         )
         scheduleEntry(appContext, entry, forceNextDay = true)
     }
@@ -206,6 +219,7 @@ object MedicationAlarmScheduler {
             time = entry.time,
             startDate = entry.startDate,
             endDate = entry.endDate,
+            daysOfWeek = entry.daysOfWeek,
             forceNextDay = forceNextDay
         ) ?: return false
 
@@ -298,6 +312,7 @@ object MedicationAlarmScheduler {
         time: String,
         startDate: String,
         endDate: String,
+        daysOfWeek: List<Int>,
         forceNextDay: Boolean
     ): Long? {
         val parts = time.split(":")
@@ -334,6 +349,19 @@ object MedicationAlarmScheduler {
             }
         }
 
+        val validDays = daysOfWeek.filter { it in Calendar.SUNDAY..Calendar.SATURDAY }.toSet()
+        if (validDays.isNotEmpty()) {
+            var matched = false
+            for (i in 0 until 7) {
+                if (cal.get(Calendar.DAY_OF_WEEK) in validDays) {
+                    matched = true
+                    break
+                }
+                cal.add(Calendar.DAY_OF_MONTH, 1)
+            }
+            if (!matched) return null
+        }
+
         if (endDate.isNotBlank()) {
             val scheduledDate = formatDate(cal.time)
             if (scheduledDate > endDate) {
@@ -368,6 +396,17 @@ object MedicationAlarmScheduler {
                     val medName = obj.optString("medName")
                     val time = obj.optString("time")
                     if (medId.isBlank() || medName.isBlank() || time.isBlank()) continue
+                    val daysArray = obj.optJSONArray("daysOfWeek")
+                    val daysList = if (daysArray != null) {
+                        buildList(daysArray.length()) {
+                            for (j in 0 until daysArray.length()) {
+                                val day = daysArray.optInt(j, -1)
+                                if (day in Calendar.SUNDAY..Calendar.SATURDAY) add(day)
+                            }
+                        }.distinct().sorted()
+                    } else {
+                        emptyList()
+                    }
                     add(
                         CachedAlarmEntry(
                             medId = medId,
@@ -377,7 +416,8 @@ object MedicationAlarmScheduler {
                             note = obj.optString("note"),
                             time = time,
                             startDate = obj.optString("startDate"),
-                            endDate = obj.optString("endDate")
+                            endDate = obj.optString("endDate"),
+                            daysOfWeek = daysList
                         )
                     )
                 }
@@ -399,6 +439,7 @@ object MedicationAlarmScheduler {
                 put("time", entry.time)
                 put("startDate", entry.startDate)
                 put("endDate", entry.endDate)
+                put("daysOfWeek", JSONArray(entry.daysOfWeek))
             }
             array.put(obj)
         }

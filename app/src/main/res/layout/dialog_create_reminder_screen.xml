@@ -453,6 +453,34 @@
                         style="@style/TextAppearance.FamilyCare.LabelSmall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:text="Lịch lặp:" />
+
+                    <TextView
+                        android:id="@+id/modeRepeatDays"
+                        style="@style/Widget.FamilyCare.ReminderMeal.Selected"
+                        android:layout_marginStart="@dimen/space_xs"
+                        android:text="Lặp theo thứ" />
+
+                    <TextView
+                        android:id="@+id/modeSingleDate"
+                        style="@style/Widget.FamilyCare.ReminderMeal"
+                        android:layout_marginStart="@dimen/space_xs"
+                        android:text="Chỉ 1 ngày" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/dayChipsRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_sm"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvRepeatDaysLabel"
+                        style="@style/TextAppearance.FamilyCare.LabelSmall"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
                         android:text="Hằng ngày:" />
 
                     <LinearLayout
@@ -498,6 +526,47 @@
                             style="@style/Widget.FamilyCare.ReminderDay"
                             android:text="CN" />
                     </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/singleDatePickerRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/cta_height_primary"
+                    android:layout_marginTop="@dimen/space_sm"
+                    android:background="@drawable/bg_input"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="@dimen/space_sm"
+                    android:paddingEnd="@dimen/space_sm"
+                    android:visibility="gone">
+
+                    <TextView
+                        style="@style/TextAppearance.FamilyCare.LabelSmall"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Ngày uống:"
+                        android:textColor="@color/on_surface_variant" />
+
+                    <TextView
+                        android:id="@+id/tvSingleDateText"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/space_sm"
+                        android:layout_weight="1"
+                        android:fontFeatureSettings="tnum"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.TitleSmall"
+                        android:textColor="@color/on_surface" />
+
+                    <ImageView
+                        android:layout_width="@dimen/touch_target_min"
+                        android:layout_height="@dimen/touch_target_min"
+                        android:background="@drawable/bg_login_card"
+                        android:contentDescription="Chọn ngày"
+                        android:padding="@dimen/space_md"
+                        android:src="@drawable/ic_reminder_pencil"
+                        app:tint="@color/primary" />
                 </LinearLayout>
 
                 <LinearLayout

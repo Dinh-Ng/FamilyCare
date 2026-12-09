@@ -1,6 +1,7 @@
 package com.familycare.reminder
 
 import android.app.AlertDialog
+import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.os.Bundle
 import android.view.Gravity
@@ -32,6 +33,8 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.imageview.ShapeableImageView
 import com.google.android.material.shape.ShapeAppearanceModel
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Locale
 
 class ReminderDialogFragment : DialogFragment() {
@@ -50,6 +53,8 @@ class ReminderDialogFragment : DialogFragment() {
     private var selectedHour: Int = 8
     private var selectedMinute: Int = 0
     private val selectedDays = mutableSetOf(0, 1, 2, 3, 4, 5, 6)
+    private var isSingleDateMode: Boolean = false
+    private var selectedSingleDate: String = MedicationUiHelper.todayDateString()
     private var isSaving: Boolean = false
 
     private lateinit var memberContainer: LinearLayout
@@ -388,13 +393,28 @@ class ReminderDialogFragment : DialogFragment() {
     }
 
     private fun setupDayChips(view: View) {
+        val modeRepeatDays = view.findViewById<TextView>(R.id.modeRepeatDays)
+        val modeSingleDate = view.findViewById<TextView>(R.id.modeSingleDate)
+        val dayChipsRow = view.findViewById<View>(R.id.dayChipsRow)
+        val tvRepeatDaysLabel = view.findViewById<TextView>(R.id.tvRepeatDaysLabel)
+        val singleDatePickerRow = view.findViewById<View>(R.id.singleDatePickerRow)
+        val tvSingleDateText = view.findViewById<TextView>(R.id.tvSingleDateText)
+
         val dayViews = listOf(
             R.id.dayMon, R.id.dayTue, R.id.dayWed, R.id.dayThu,
             R.id.dayFri, R.id.daySat, R.id.daySun
         ).map { view.findViewById<TextView>(it) }
 
+        val displayDateFormat = SimpleDateFormat("dd/MM/yyyy", Locale.US)
+
+        fun renderSingleDate() {
+            val parsed = MedicationUiHelper.parseDate(selectedSingleDate)
+            tvSingleDateText.text = if (parsed != null) displayDateFormat.format(parsed) else selectedSingleDate
+        }
+
         fun renderDays() {
             val ctx = requireContext()
+            tvRepeatDaysLabel.text = if (selectedDays.size == 7) "Hằng ngày:" else "Theo thứ:"
             dayViews.forEachIndexed { index, tv ->
                 val active = selectedDays.contains(index)
                 tv.setBackgroundResource(
@@ -406,10 +426,59 @@ class ReminderDialogFragment : DialogFragment() {
             }
         }
 
+        fun renderScheduleMode() {
+            val ctx = requireContext()
+            modeRepeatDays.setBackgroundResource(
+                if (!isSingleDateMode) R.drawable.bg_primary_button else R.drawable.bg_login_badge
+            )
+            modeRepeatDays.setTextColor(
+                ContextCompat.getColor(ctx, if (!isSingleDateMode) R.color.on_primary else R.color.on_surface_variant)
+            )
+            modeSingleDate.setBackgroundResource(
+                if (isSingleDateMode) R.drawable.bg_primary_button else R.drawable.bg_login_badge
+            )
+            modeSingleDate.setTextColor(
+                ContextCompat.getColor(ctx, if (isSingleDateMode) R.color.on_primary else R.color.on_surface_variant)
+            )
+            dayChipsRow.visibility = if (isSingleDateMode) View.GONE else View.VISIBLE
+            singleDatePickerRow.visibility = if (isSingleDateMode) View.VISIBLE else View.GONE
+        }
+
+        modeRepeatDays.setOnClickListener {
+            isSingleDateMode = false
+            renderScheduleMode()
+        }
+        modeSingleDate.setOnClickListener {
+            isSingleDateMode = true
+            renderSingleDate()
+            renderScheduleMode()
+        }
+
+        singleDatePickerRow.setOnClickListener {
+            val cal = Calendar.getInstance()
+            MedicationUiHelper.parseDate(selectedSingleDate)?.let { cal.time = it }
+            DatePickerDialog(
+                requireContext(),
+                { _, year, month, dayOfMonth ->
+                    val picked = Calendar.getInstance().apply {
+                        set(year, month, dayOfMonth, 0, 0, 0)
+                        set(Calendar.MILLISECOND, 0)
+                    }
+                    selectedSingleDate = MedicationUiHelper.formatDate(picked.time)
+                    renderSingleDate()
+                },
+                cal.get(Calendar.YEAR),
+                cal.get(Calendar.MONTH),
+                cal.get(Calendar.DAY_OF_MONTH)
+            ).show()
+        }
+
+        renderSingleDate()
         renderDays()
+        renderScheduleMode()
         dayViews.forEachIndexed { index, tv ->
             tv.setOnClickListener {
-                if (selectedDays.contains(index) && selectedDays.size > 1) {
+                if (selectedDays.contains(index)) {
                     selectedDays.remove(index)
                 } else {
                     selectedDays.add(index)
@@ -445,12 +514,39 @@ class ReminderDialogFragment : DialogFragment() {
                 medicineNameInput.requestFocus()
                 return@setOnClickListener
             }
+            if (!isSingleDateMode && selectedDays.isEmpty()) {
+                setSavingState(false)
+                Toast.makeText(
+                    requireContext(),
+                    "Vui lòng chọn ít nhất một ngày trong tuần.",
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@setOnClickListener
+            }
 
             val rawNote = reminderNoteInput.text?.toString()?.trim().orEmpty()
             val noteWithType = if (selectedActivityType == ACTIVITY_MEDICINE) {
                 rawNote
             } else {
                 listOf(selectedActivityType, rawNote).filter { it.isNotBlank() }.joinToString(" • ")
+            }
+
+            val startDateValue: String
+            val endDateValue: String
+            val daysOfWeekValue: List<Int>
+            if (isSingleDateMode) {
+                startDateValue = selectedSingleDate
+                endDateValue = selectedSingleDate
+                daysOfWeekValue = MedicationUiHelper.dayOfWeekForDate(selectedSingleDate)
+                    ?.let { listOf(it) }
+                    ?: emptyList()
+            } else {
+                startDateValue = MedicationUiHelper.todayDateString()
+                endDateValue = ""
+                daysOfWeekValue = selectedDays
+                    .map { DAY_INDEX_TO_CALENDAR[it] }
+                    .distinct()
+                    .sorted()
             }
 
             val medication = Medication(
@@ -460,7 +556,9 @@ class ReminderDialogFragment : DialogFragment() {
                 dosage = "$doseCount $selectedUnit",
                 mealTiming = selectedMealTiming,
                 times = listOf(timeStr),
-                startDate = MedicationUiHelper.todayDateString(),
+                daysOfWeek = daysOfWeekValue,
+                startDate = startDateValue,
+                endDate = endDateValue,
                 isActive = true,
                 note = noteWithType,
                 createdBy = sessionManager.getUid().orEmpty()
@@ -514,5 +612,14 @@ class ReminderDialogFragment : DialogFragment() {
         private const val ACTIVITY_MEDICINE = "Uống thuốc"
         private const val ACTIVITY_VITALS = "Sinh hoạt"
         private const val ACTIVITY_FOLLOW_UP = "Tái khám"
+        private val DAY_INDEX_TO_CALENDAR = intArrayOf(
+            Calendar.MONDAY,
+            Calendar.TUESDAY,
+            Calendar.WEDNESDAY,
+            Calendar.THURSDAY,
+            Calendar.FRIDAY,
+            Calendar.SATURDAY,
+            Calendar.SUNDAY
+        )
     }
 }

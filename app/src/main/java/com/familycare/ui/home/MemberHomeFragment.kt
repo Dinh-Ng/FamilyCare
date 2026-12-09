@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
@@ -35,6 +36,7 @@ class MemberHomeFragment : Fragment() {
 
     private lateinit var tvProgressLabel: TextView
     private lateinit var tvProgressPercent: TextView
+    private lateinit var pbProgressRing: ProgressBar
     private lateinit var scheduleContainer: LinearLayout
     private lateinit var tvScheduleEmpty: TextView
 
@@ -50,6 +52,7 @@ class MemberHomeFragment : Fragment() {
 
         tvProgressLabel = view.findViewById(R.id.tvProgressLabel)
         tvProgressPercent = view.findViewById(R.id.tvMemberProgressPercent)
+        pbProgressRing = view.findViewById(R.id.pbMemberProgressRing)
         scheduleContainer = view.findViewById(R.id.memberScheduleContainer)
         tvScheduleEmpty = view.findViewById(R.id.tvMemberScheduleEmpty)
 
@@ -108,10 +111,11 @@ class MemberHomeFragment : Fragment() {
     private fun renderMemberDoses(familyId: String, items: List<MedicationDoseItem>) {
         val total = items.size
         val taken = items.count { it.isTaken }
-        val percent = if (total == 0) 0 else (taken * 100) / total
+        val percent = if (total == 0) 0 else ((taken * 100) / total).coerceIn(0, 100)
 
         tvProgressLabel.text = "$taken/$total Đã hoàn thành"
         tvProgressPercent.text = "$percent%"
+        pbProgressRing.progress = percent
 
         scheduleContainer.removeAllViews()
         if (items.isEmpty()) {

@@ -12,6 +12,11 @@ data class Medication(
     val dosage: String = "",
     val mealTiming: String = "",
     val times: List<String> = emptyList(),
+    /**
+     * Days of week using [java.util.Calendar.DAY_OF_WEEK] (1 = Sunday .. 7 = Saturday).
+     * Empty list means every day (including legacy documents).
+     */
+    val daysOfWeek: List<Int> = emptyList(),
     val startDate: String = "",
     val endDate: String = "",
     @get:PropertyName("isActive")
