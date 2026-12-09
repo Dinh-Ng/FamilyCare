@@ -1,6 +1,7 @@
 package com.familycare.ui.health
 
 import android.app.AlertDialog
+import android.graphics.Color
 import android.os.Bundle
 import android.text.InputType
 import android.util.Log
@@ -8,6 +9,7 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.EditText
@@ -31,6 +33,8 @@ import com.familycare.data.repository.FamilyRepository
 import com.familycare.data.repository.HealthMetricRepository
 import com.familycare.util.MedicationUiHelper
 import com.familycare.util.SessionManager
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.card.MaterialCardView
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
@@ -444,24 +448,50 @@ class HealthFragment : Fragment() {
             if (self != null) listOf(self) else emptyList()
         }
 
-        val container = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            val pad = resources.getDimensionPixelSize(R.dimen.space_lg)
-            setPadding(pad, pad / 2, pad, 0)
+        val dialogView = LayoutInflater.from(ctx).inflate(R.layout.dialog_add_health_metric, null, false)
+        val dialog = BottomSheetDialog(ctx).apply {
+            setContentView(dialogView)
+            window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            setOnShowListener { dialogInterface ->
+                val bottomSheet = (dialogInterface as? BottomSheetDialog)
+                    ?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+                bottomSheet?.let { sheet ->
+                    sheet.setBackgroundColor(Color.TRANSPARENT)
+                    val behavior = BottomSheetBehavior.from(sheet)
+                    behavior.state = BottomSheetBehavior.STATE_EXPANDED
+                    behavior.skipCollapsed = true
+                }
+            }
         }
 
-        var spinnerMember: Spinner? = null
+        val layoutMemberField = dialogView.findViewById<View>(R.id.layoutMemberField)
+        val spinnerMember = dialogView.findViewById<Spinner>(R.id.spinnerMember)
+        val spinnerType = dialogView.findViewById<Spinner>(R.id.spinnerMetricType)
+        val tvValue1Label = dialogView.findViewById<TextView>(R.id.tvValue1Label)
+        val etValue1 = dialogView.findViewById<EditText>(R.id.etValue1)
+        val layoutValue2Field = dialogView.findViewById<View>(R.id.layoutValue2Field)
+        val etValue2 = dialogView.findViewById<EditText>(R.id.etValue2)
+        val layoutHeightField = dialogView.findViewById<View>(R.id.layoutHeightField)
+        val etHeightCm = dialogView.findViewById<EditText>(R.id.etHeightCm)
+        val etNote = dialogView.findViewById<EditText>(R.id.etNote)
+        val btnClose = dialogView.findViewById<View>(R.id.btnDialogClose)
+        val btnCancel = dialogView.findViewById<View>(R.id.btnCancelMetric)
+        val btnSave = dialogView.findViewById<View>(R.id.btnSaveMetric)
+
         if (selectableMembers.isNotEmpty()) {
-            spinnerMember = Spinner(ctx).apply {
-                adapter = ArrayAdapter(
-                    ctx,
-                    android.R.layout.simple_spinner_dropdown_item,
-                    selectableMembers.map { it.displayName }
-                )
-                val idx = selectableMembers.indexOfFirst { it.uid == selectedMemberId }.coerceAtLeast(0)
-                setSelection(idx)
+            layoutMemberField.visibility = View.VISIBLE
+            val memberAdapter = ArrayAdapter(
+                ctx,
+                android.R.layout.simple_spinner_item,
+                selectableMembers.map { it.displayName }
+            ).apply {
+                setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
             }
-            container.addView(spinnerMember)
+            spinnerMember.adapter = memberAdapter
+            val idx = selectableMembers.indexOfFirst { it.uid == selectedMemberId }.coerceAtLeast(0)
+            spinnerMember.setSelection(idx)
+        } else {
+            layoutMemberField.visibility = View.GONE
         }
 
         val typeLabels = arrayOf("Huyết áp (mmHg)", "Cân nặng (kg)", "Nhịp tim (bpm)", "Đường huyết (mmol/L)")
@@ -473,28 +503,17 @@ class HealthFragment : Fragment() {
         )
         val typeUnits = arrayOf("mmHg", "kg", "bpm", "mmol/L")
 
-        val spinnerType = Spinner(ctx).apply {
-            adapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, typeLabels)
+        val typeAdapter = ArrayAdapter(
+            ctx,
+            android.R.layout.simple_spinner_item,
+            typeLabels
+        ).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         }
-        val etValue1 = EditText(ctx).apply {
-            hint = "Tâm thu (mmHg, VD: 120)"
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-        }
-        val etValue2 = EditText(ctx).apply {
-            hint = "Tâm trương (mmHg, VD: 80)"
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-        }
-        val etHeightCm = EditText(ctx).apply {
-            hint = "Chiều cao (cm, VD: 170) - dùng để tính BMI"
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-            visibility = View.GONE
-        }
-        val etNote = EditText(ctx).apply {
-            hint = "Ghi chú (VD: Đo buổi sáng)"
-        }
+        spinnerType.adapter = typeAdapter
 
         fun selectedDialogMember(): FamilyMember? {
-            return if (isCurrentUserAdmin && spinnerMember != null && selectableMembers.isNotEmpty()) {
+            return if (isCurrentUserAdmin && selectableMembers.isNotEmpty()) {
                 selectableMembers.getOrNull(spinnerMember.selectedItemPosition) ?: currentSelectedMember()
             } else {
                 members.firstOrNull { it.uid == sessionManager.getUid() } ?: currentSelectedMember()
@@ -517,95 +536,103 @@ class HealthFragment : Fragment() {
 
         prefillHeightForMember(selectedDialogMember())
 
-        spinnerMember?.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                prefillHeightForMember(selectedDialogMember())
-            }
+        if (selectableMembers.isNotEmpty()) {
+            spinnerMember.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                    prefillHeightForMember(selectedDialogMember())
+                }
 
-            override fun onNothingSelected(parent: AdapterView<*>?) {}
+                override fun onNothingSelected(parent: AdapterView<*>?) {}
+            }
         }
 
         spinnerType.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                 val selectedType = typeValues[position]
-                etValue2.visibility =
+                layoutValue2Field.visibility =
                     if (selectedType == HealthMetric.TYPE_BLOOD_PRESSURE) View.VISIBLE else View.GONE
-                etHeightCm.visibility =
+                layoutHeightField.visibility =
                     if (selectedType == HealthMetric.TYPE_WEIGHT) View.VISIBLE else View.GONE
-                etValue1.hint = when (selectedType) {
-                    HealthMetric.TYPE_BLOOD_PRESSURE -> "Tâm thu (mmHg, VD: 120)"
-                    HealthMetric.TYPE_WEIGHT -> "Cân nặng (kg, VD: 65.5)"
-                    HealthMetric.TYPE_HEART_RATE -> "Nhịp tim (bpm, VD: 75)"
-                    else -> "Đường huyết (mmol/L, VD: 5.8)"
+                when (selectedType) {
+                    HealthMetric.TYPE_BLOOD_PRESSURE -> {
+                        tvValue1Label.text = "Tâm thu (mmHg)"
+                        etValue1.hint = "VD: 120"
+                    }
+                    HealthMetric.TYPE_WEIGHT -> {
+                        tvValue1Label.text = "Cân nặng (kg)"
+                        etValue1.hint = "VD: 65.5"
+                    }
+                    HealthMetric.TYPE_HEART_RATE -> {
+                        tvValue1Label.text = "Nhịp tim (bpm)"
+                        etValue1.hint = "VD: 75"
+                    }
+                    else -> {
+                        tvValue1Label.text = "Đường huyết (mmol/L)"
+                        etValue1.hint = "VD: 5.8"
+                    }
                 }
             }
 
             override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
 
-        container.addView(spinnerType)
-        container.addView(etValue1)
-        container.addView(etValue2)
-        container.addView(etHeightCm)
-        container.addView(etNote)
-
-        AlertDialog.Builder(ctx)
-            .setTitle("Ghi nhận chỉ số sức khỏe")
-            .setView(container)
-            .setPositiveButton("Lưu") { _, _ ->
-                val val1 = parseDecimal(etValue1.text.toString())
-                if (val1 == null || val1 <= 0.0) {
-                    Toast.makeText(ctx, "Vui lòng nhập giá trị hợp lệ.", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                val typeIdx = spinnerType.selectedItemPosition
-                val metricType = typeValues[typeIdx]
-                val val2 = if (metricType == HealthMetric.TYPE_BLOOD_PRESSURE) {
-                    parseDecimal(etValue2.text.toString())
-                } else {
-                    null
-                }
-                val normalizedHeightCm = if (metricType == HealthMetric.TYPE_WEIGHT) {
-                    val rawHeightText = etHeightCm.text.toString().trim()
-                    if (rawHeightText.isNotEmpty()) {
-                        val parsedHeight = parseDecimal(rawHeightText)
-                        if (parsedHeight == null || parsedHeight <= 0.0) {
-                            Toast.makeText(ctx, "Vui lòng nhập chiều cao hợp lệ (> 0).", Toast.LENGTH_SHORT).show()
-                            return@setPositiveButton
-                        }
-                        normalizeHeightCm(parsedHeight)
-                    } else {
-                        null
-                    }
-                } else {
-                    null
-                }
-
-                val targetMember = selectedDialogMember()
-                val targetUid = targetMember?.uid?.takeIf { it.isNotBlank() }
-                    ?: selectedMemberId?.takeIf { isCurrentUserAdmin && it.isNotBlank() }
-                    ?: sessionManager.getUid().orEmpty()
-
-                Log.d(
-                    "HealthDebug",
-                    "HealthFragment save metric -> memberId=$targetUid, type=$metricType, value1=$val1, value2=$val2, heightCm=$normalizedHeightCm"
-                )
-                saveHealthMetric(
-                    familyId = familyId,
-                    metric = HealthMetric(
-                        memberId = targetUid,
-                        type = metricType,
-                        value1 = val1,
-                        value2 = val2,
-                        unit = typeUnits[typeIdx],
-                        note = etNote.text.toString().trim()
-                    ),
-                    targetMember = targetMember,
-                    newHeightCm = normalizedHeightCm
-                )
+        btnClose.setOnClickListener { dialog.dismiss() }
+        btnCancel.setOnClickListener { dialog.dismiss() }
+        btnSave.setOnClickListener {
+            val val1 = parseDecimal(etValue1.text.toString())
+            if (val1 == null || val1 <= 0.0) {
+                Toast.makeText(ctx, "Vui lòng nhập giá trị hợp lệ.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
             }
-            .setNegativeButton("Hủy", null)
-            .show()
+            val typeIdx = spinnerType.selectedItemPosition
+            val metricType = typeValues[typeIdx]
+            val val2 = if (metricType == HealthMetric.TYPE_BLOOD_PRESSURE) {
+                parseDecimal(etValue2.text.toString())
+            } else {
+                null
+            }
+            val normalizedHeightCm = if (metricType == HealthMetric.TYPE_WEIGHT) {
+                val rawHeightText = etHeightCm.text.toString().trim()
+                if (rawHeightText.isNotEmpty()) {
+                    val parsedHeight = parseDecimal(rawHeightText)
+                    if (parsedHeight == null || parsedHeight <= 0.0) {
+                        Toast.makeText(ctx, "Vui lòng nhập chiều cao hợp lệ (> 0).", Toast.LENGTH_SHORT).show()
+                        return@setOnClickListener
+                    }
+                    normalizeHeightCm(parsedHeight)
+                } else {
+                    null
+                }
+            } else {
+                null
+            }
+
+            val targetMember = selectedDialogMember()
+            val targetUid = targetMember?.uid?.takeIf { it.isNotBlank() }
+                ?: selectedMemberId?.takeIf { isCurrentUserAdmin && it.isNotBlank() }
+                ?: sessionManager.getUid().orEmpty()
+
+            Log.d(
+                "HealthDebug",
+                "HealthFragment save metric -> memberId=$targetUid, type=$metricType, value1=$val1, value2=$val2, heightCm=$normalizedHeightCm"
+            )
+            saveHealthMetric(
+                familyId = familyId,
+                metric = HealthMetric(
+                    memberId = targetUid,
+                    type = metricType,
+                    value1 = val1,
+                    value2 = val2,
+                    unit = typeUnits[typeIdx],
+                    note = etNote.text.toString().trim()
+                ),
+                targetMember = targetMember,
+                newHeightCm = normalizedHeightCm
+            )
+            dialog.dismiss()
+        }
+
+        dialog.show()
     }
 
     private fun saveHealthMetric(
