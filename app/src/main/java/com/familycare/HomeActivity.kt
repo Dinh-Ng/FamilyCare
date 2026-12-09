@@ -14,6 +14,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.credentials.ClearCredentialStateRequest
+import androidx.credentials.CredentialManager
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.familycare.auth.LoginActivity
@@ -250,11 +252,19 @@ class HomeActivity : AppCompatActivity() {
             .setPositiveButton("Đăng xuất") { _, _ ->
                 AuthRepository().signOut()
                 sessionManager.clearSession()
-                val intent = Intent(this, LoginActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                lifecycleScope.launch {
+                    try {
+                        CredentialManager.create(this@HomeActivity)
+                            .clearCredentialState(ClearCredentialStateRequest())
+                    } catch (_: Exception) {
+                        // Ignore credential state clear errors on unsupported devices.
+                    }
+                    val intent = Intent(this@HomeActivity, LoginActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    }
+                    startActivity(intent)
+                    finish()
                 }
-                startActivity(intent)
-                finish()
             }
             .setNegativeButton("Hủy", null)
             .show()

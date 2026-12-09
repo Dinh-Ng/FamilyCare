@@ -8,7 +8,11 @@ import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.OAuthProvider
 import com.google.firebase.auth.UserProfileChangeRequest
+import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.Source
 import kotlinx.coroutines.tasks.await
 
 /**
@@ -88,7 +92,7 @@ class AuthRepository(
     }
 
     suspend fun fetchUser(uid: String): Result<User?> = runCatching {
-        val snapshot = usersCollection.document(uid).get().await()
+        val snapshot = getDocumentFromServer(usersCollection.document(uid))
         snapshot.toObject(User::class.java)
     }
 
@@ -105,7 +109,7 @@ class AuthRepository(
 
     private suspend fun ensureUserDocument(firebaseUser: FirebaseUser): User {
         val docRef = usersCollection.document(firebaseUser.uid)
-        val snapshot = docRef.get().await()
+        val snapshot = getDocumentFromServer(docRef)
         val existing = snapshot.toObject(User::class.java)
         if (existing != null) {
             return existing
@@ -115,10 +119,23 @@ class AuthRepository(
             uid = firebaseUser.uid,
             fullName = firebaseUser.displayName.orEmpty(),
             email = firebaseUser.email.orEmpty(),
+            familyId = null,
             role = User.ROLE_MEMBER
         )
         writeUserBatch(fallbackUser)
         return fallbackUser
+    }
+
+    private suspend fun getDocumentFromServer(docRef: DocumentReference): DocumentSnapshot {
+        return try {
+            docRef.get(Source.SERVER).await()
+        } catch (e: FirebaseFirestoreException) {
+            if (e.code == FirebaseFirestoreException.Code.UNAVAILABLE) {
+                docRef.get(Source.DEFAULT).await()
+            } else {
+                throw e
+            }
+        }
     }
 
     private suspend fun writeUserBatch(user: User) {

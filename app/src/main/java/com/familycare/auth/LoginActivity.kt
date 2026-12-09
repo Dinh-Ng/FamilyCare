@@ -112,6 +112,10 @@ class LoginActivity : AppCompatActivity() {
 
     private fun checkAutoLogin() {
         val currentUid = authRepository.currentUid ?: return
+        val cachedUid = sessionManager.getUid()
+        if (!cachedUid.isNullOrBlank() && cachedUid != currentUid) {
+            sessionManager.clearSession()
+        }
         setLoading(true)
         lifecycleScope.launch {
             authRepository.fetchUser(currentUid)
@@ -119,6 +123,7 @@ class LoginActivity : AppCompatActivity() {
                     if (user != null) {
                         handleAuthenticatedUser(user)
                     } else {
+                        sessionManager.clearSession()
                         setLoading(false)
                     }
                 }
@@ -198,6 +203,7 @@ class LoginActivity : AppCompatActivity() {
             return
         }
 
+        sessionManager.clearSession()
         setLoading(true)
         lifecycleScope.launch {
             try {

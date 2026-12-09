@@ -72,13 +72,12 @@ class RegisterAccountActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            setLoading(true)
+            sessionManager.clearSession()
+        setLoading(true)
             lifecycleScope.launch {
                 authRepository.registerWithEmail(name, email, password)
                     .onSuccess { user ->
-                        sessionManager.saveUserSession(user)
-                        startActivity(Intent(this@RegisterAccountActivity, RoleSelectionActivity::class.java))
-                        finish()
+                        handleAuthenticatedUser(user)
                     }
                     .onFailure { error ->
                         setLoading(false)
@@ -123,6 +122,7 @@ class RegisterAccountActivity : AppCompatActivity() {
             return
         }
 
+        sessionManager.clearSession()
         setLoading(true)
         lifecycleScope.launch {
             try {
@@ -212,6 +212,7 @@ class RegisterAccountActivity : AppCompatActivity() {
     }
 
     private fun handlePendingAuthResult(pendingTask: Task<AuthResult>) {
+        sessionManager.clearSession()
         setLoading(true)
         attachWebOAuthListeners(pendingTask)
     }
