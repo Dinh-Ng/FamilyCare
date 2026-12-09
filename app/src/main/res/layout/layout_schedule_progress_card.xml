@@ -101,13 +101,13 @@
                     android:alpha="0.45"
                     android:background="@drawable/bg_mint_circle" />
 
-                <!-- Custom Vector Progress Arc matching design -->
-                <ImageView
+                <!-- Dynamic Circular Progress Ring -->
+                <com.familycare.ui.schedule.ScheduleProgressRingView
+                    android:id="@+id/scheduleProgressRing"
                     android:layout_width="@dimen/schedule_progress_arc_size"
                     android:layout_height="@dimen/schedule_progress_arc_size"
                     android:layout_gravity="center"
-                    android:contentDescription="Tiến độ"
-                    android:src="@drawable/bg_circular_progress_arc" />
+                    android:contentDescription="Tiến độ" />
 
                 <!-- Prominent "60%" text with gold/bronze shadow -->
                 <TextView

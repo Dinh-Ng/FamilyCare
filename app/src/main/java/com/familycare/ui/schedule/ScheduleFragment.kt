@@ -63,6 +63,7 @@ class ScheduleFragment : Fragment() {
     private lateinit var tvProgressCount: TextView
     private lateinit var tvProgressBadge: TextView
     private lateinit var tvProgressPercent: TextView
+    private lateinit var progressRingView: ScheduleProgressRingView
     private lateinit var progressSegments: LinearLayout
     private lateinit var tvEventCount: TextView
     private lateinit var detailsContainer: LinearLayout
@@ -90,6 +91,7 @@ class ScheduleFragment : Fragment() {
         tvProgressCount = view.findViewById(R.id.tvScheduleProgressCount)
         tvProgressBadge = view.findViewById(R.id.tvScheduleProgressBadge)
         tvProgressPercent = view.findViewById(R.id.tvScheduleProgressPercent)
+        progressRingView = view.findViewById(R.id.scheduleProgressRing)
         progressSegments = view.findViewById(R.id.scheduleProgressSegments)
         tvEventCount = view.findViewById(R.id.tvScheduleEventCount)
         detailsContainer = view.findViewById(R.id.scheduleDetailsContainer)
@@ -127,14 +129,18 @@ class ScheduleFragment : Fragment() {
             val isSelected = dateStr == selectedDate
             val isSunday = index == 6
 
+            val horizontalMargin = resources.getDimensionPixelSize(R.dimen.space_2dp)
             val cell = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 layoutParams = LinearLayout.LayoutParams(
                     0,
-                    resources.getDimensionPixelSize(R.dimen.avatar_size_lg) + 12,
+                    resources.getDimensionPixelSize(R.dimen.schedule_week_item_height),
                     1f
-                )
+                ).apply {
+                    marginStart = horizontalMargin
+                    marginEnd = horizontalMargin
+                }
                 if (isSelected) {
                     setBackgroundResource(R.drawable.bg_teal_pill)
                 }
@@ -152,6 +158,12 @@ class ScheduleFragment : Fragment() {
 
             val dayLabelView = TextView(ctx).apply {
                 setTextAppearance(R.style.TextAppearance_FamilyCare_LabelSmall)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+                gravity = Gravity.CENTER
+                textAlignment = View.TEXT_ALIGNMENT_CENTER
                 text = dayLabels[index]
                 setTextColor(
                     ContextCompat.getColor(
@@ -167,6 +179,12 @@ class ScheduleFragment : Fragment() {
 
             val dayNumView = TextView(ctx).apply {
                 setTextAppearance(R.style.TextAppearance_FamilyCare_TitleMedium)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+                gravity = Gravity.CENTER
+                textAlignment = View.TEXT_ALIGNMENT_CENTER
                 text = dayNumberFormat.format(dateObj)
                 textSize = 18f
                 setTextColor(
@@ -352,6 +370,7 @@ class ScheduleFragment : Fragment() {
         tvProgressBadge.text = "$percent% Hoàn thành"
         tvProgressPercent.text = "$percent%"
         tvEventCount.text = "$total sự kiện"
+        progressRingView.setProgress(takenCount, total)
         renderProgressSegments(takenCount, total)
 
         detailsContainer.removeAllViews()
