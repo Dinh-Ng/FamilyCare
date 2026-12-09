@@ -14,7 +14,10 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.lifecycleScope
 import com.familycare.R
@@ -77,6 +80,24 @@ class ReminderDialogFragment : DialogFragment() {
         super.onViewCreated(view, savedInstanceState)
         sessionManager = SessionManager(requireContext())
 
+        val initialLeft = view.paddingLeft
+        val initialTop = view.paddingTop
+        val initialRight = view.paddingRight
+        val initialBottom = view.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(view) { rootView, windowInsets ->
+            val insets = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()
+            )
+            rootView.setPadding(
+                initialLeft + insets.left,
+                initialTop + insets.top,
+                initialRight + insets.right,
+                initialBottom + insets.bottom
+            )
+            windowInsets
+        }
+        ViewCompat.requestApplyInsets(view)
+
         memberContainer = view.findViewById(R.id.reminderMemberContainer)
         medicineNameInput = view.findViewById(R.id.medicineNameInput)
         reminderNoteInput = view.findViewById(R.id.reminderNoteInput)
@@ -114,7 +135,16 @@ class ReminderDialogFragment : DialogFragment() {
             window.setSoftInputMode(
                 WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
             )
+            window.setWindowAnimations(R.style.FamilyCareDialogSlideAnimation)
+            val surfaceColor = ContextCompat.getColor(requireContext(), R.color.surface)
+            window.statusBarColor = surfaceColor
+            window.navigationBarColor = surfaceColor
+            WindowInsetsControllerCompat(window, window.decorView).apply {
+                isAppearanceLightStatusBars = true
+                isAppearanceLightNavigationBars = true
+            }
         }
+        view?.let { ViewCompat.requestApplyInsets(it) }
     }
 
     private fun loadFamilyMembers() {
