@@ -50,6 +50,11 @@
 
     <style name="Theme.FamilyCare" parent="Base.Theme.FamilyCare" />
 
+    <style name="FamilyCareDialogSlideAnimation" parent="@android:style/Animation.Dialog">
+        <item name="android:windowEnterAnimation">@anim/dialog_slide_in_bottom</item>
+        <item name="android:windowExitAnimation">@anim/dialog_slide_out_bottom</item>
+    </style>
+
     <style name="Theme.FamilyCare.ReminderDialog" parent="Theme.FamilyCare">
         <item name="android:windowIsFloating">false</item>
         <item name="android:windowNoTitle">true</item>
@@ -57,6 +62,7 @@
         <item name="android:statusBarColor">@color/surface</item>
         <item name="android:navigationBarColor">@color/surface</item>
         <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowAnimationStyle">@style/FamilyCareDialogSlideAnimation</item>
     </style>
 
     <style name="CircularImageView">
