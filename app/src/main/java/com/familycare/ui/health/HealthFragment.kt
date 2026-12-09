@@ -372,13 +372,17 @@ class HealthFragment : Fragment() {
             tvBmiPointerValue.text = "--"
             if (heightCm <= 0.0 && weightKg > 0.0) {
                 tvBmiSubtitle.text = "${member.displayName} (${String.format(Locale.US, "%.1f", weightKg)}kg - Chưa có chiều cao)"
-                tvBmiStatus.text = "Cập nhật chiều cao ở Hồ sơ y tế"
+                tvBmiStatus.text = "Chưa có chiều cao"
             } else if (heightCm > 0.0) {
-                tvBmiSubtitle.text = "${member.displayName} (${String.format(Locale.US, "%.2fm", heightCm / 100.0)} - Chưa đo cân nặng)"
-                tvBmiStatus.text = "Hãy ghi nhận cân nặng"
+                tvBmiSubtitle.text = "${member.displayName} (${String.format(Locale.US, "%.2fm", heightCm / 100.0)} - Chưa có cân nặng)"
+                tvBmiStatus.text = "Chưa có cân nặng"
             } else {
                 tvBmiSubtitle.text = "${member.displayName} (Chưa có chiều cao & cân nặng)"
-                tvBmiStatus.text = "Cập nhật chiều cao ở Hồ sơ y tế"
+                tvBmiStatus.text = "Chưa có chiều cao & cân nặng"
+            }
+            (layoutBmiPointer.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
+                lp.horizontalBias = 0.5f
+                layoutBmiPointer.layoutParams = lp
             }
         }
 
@@ -420,6 +424,8 @@ class HealthFragment : Fragment() {
         tvBloodPressureValue.text = "--/--"
         tvBmiValue.text = "--"
         tvBmiPointerValue.text = "--"
+        tvBmiSubtitle.text = "Chưa có dữ liệu"
+        tvBmiStatus.text = "Chưa có chiều cao & cân nặng"
     }
 
     private fun showAddMetricDialog() {
@@ -471,21 +477,67 @@ class HealthFragment : Fragment() {
             adapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, typeLabels)
         }
         val etValue1 = EditText(ctx).apply {
-            hint = "Giá trị chính (VD: Tâm thu 120 hoặc 68.5)"
+            hint = "Tâm thu (mmHg, VD: 120)"
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         }
         val etValue2 = EditText(ctx).apply {
-            hint = "Tâm trương (VD: 80, chỉ dùng cho Huyết áp)"
+            hint = "Tâm trương (mmHg, VD: 80)"
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+        }
+        val etHeightCm = EditText(ctx).apply {
+            hint = "Chiều cao (cm, VD: 170) - dùng để tính BMI"
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            visibility = View.GONE
         }
         val etNote = EditText(ctx).apply {
             hint = "Ghi chú (VD: Đo buổi sáng)"
         }
 
+        fun selectedDialogMember(): FamilyMember? {
+            return if (isCurrentUserAdmin && spinnerMember != null && selectableMembers.isNotEmpty()) {
+                selectableMembers.getOrNull(spinnerMember.selectedItemPosition) ?: currentSelectedMember()
+            } else {
+                members.firstOrNull { it.uid == sessionManager.getUid() } ?: currentSelectedMember()
+            }
+        }
+
+        fun prefillHeightForMember(member: FamilyMember?) {
+            val currentHeight = normalizeHeightCm(member?.healthProfile?.heightCm ?: 0.0)
+            if (currentHeight > 0.0) {
+                val formatted = if (currentHeight % 1.0 == 0.0) {
+                    currentHeight.toInt().toString()
+                } else {
+                    String.format(Locale.US, "%.1f", currentHeight)
+                }
+                etHeightCm.setText(formatted)
+            } else {
+                etHeightCm.setText("")
+            }
+        }
+
+        prefillHeightForMember(selectedDialogMember())
+
+        spinnerMember?.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                prefillHeightForMember(selectedDialogMember())
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+
         spinnerType.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                val selectedType = typeValues[position]
                 etValue2.visibility =
-                    if (typeValues[position] == HealthMetric.TYPE_BLOOD_PRESSURE) View.VISIBLE else View.GONE
+                    if (selectedType == HealthMetric.TYPE_BLOOD_PRESSURE) View.VISIBLE else View.GONE
+                etHeightCm.visibility =
+                    if (selectedType == HealthMetric.TYPE_WEIGHT) View.VISIBLE else View.GONE
+                etValue1.hint = when (selectedType) {
+                    HealthMetric.TYPE_BLOOD_PRESSURE -> "Tâm thu (mmHg, VD: 120)"
+                    HealthMetric.TYPE_WEIGHT -> "Cân nặng (kg, VD: 65.5)"
+                    HealthMetric.TYPE_HEART_RATE -> "Nhịp tim (bpm, VD: 75)"
+                    else -> "Đường huyết (mmol/L, VD: 5.8)"
+                }
             }
 
             override fun onNothingSelected(parent: AdapterView<*>?) {}
@@ -494,6 +546,7 @@ class HealthFragment : Fragment() {
         container.addView(spinnerType)
         container.addView(etValue1)
         container.addView(etValue2)
+        container.addView(etHeightCm)
         container.addView(etNote)
 
         AlertDialog.Builder(ctx)
@@ -512,45 +565,86 @@ class HealthFragment : Fragment() {
                 } else {
                     null
                 }
-                val targetUid = if (isCurrentUserAdmin && spinnerMember != null && selectableMembers.isNotEmpty()) {
-                    selectableMembers.getOrNull(spinnerMember.selectedItemPosition)?.uid
-                        ?: selectedMemberId
-                        ?: sessionManager.getUid().orEmpty()
+                val normalizedHeightCm = if (metricType == HealthMetric.TYPE_WEIGHT) {
+                    val rawHeightText = etHeightCm.text.toString().trim()
+                    if (rawHeightText.isNotEmpty()) {
+                        val parsedHeight = parseDecimal(rawHeightText)
+                        if (parsedHeight == null || parsedHeight <= 0.0) {
+                            Toast.makeText(ctx, "Vui lòng nhập chiều cao hợp lệ (> 0).", Toast.LENGTH_SHORT).show()
+                            return@setPositiveButton
+                        }
+                        normalizeHeightCm(parsedHeight)
+                    } else {
+                        null
+                    }
                 } else {
-                    sessionManager.getUid().orEmpty()
+                    null
                 }
+
+                val targetMember = selectedDialogMember()
+                val targetUid = targetMember?.uid?.takeIf { it.isNotBlank() }
+                    ?: selectedMemberId?.takeIf { isCurrentUserAdmin && it.isNotBlank() }
+                    ?: sessionManager.getUid().orEmpty()
 
                 Log.d(
                     "HealthDebug",
-                    "HealthFragment save metric -> memberId=$targetUid, type=$metricType, value1=$val1, value2=$val2"
+                    "HealthFragment save metric -> memberId=$targetUid, type=$metricType, value1=$val1, value2=$val2, heightCm=$normalizedHeightCm"
                 )
                 saveHealthMetric(
-                    familyId,
-                    HealthMetric(
+                    familyId = familyId,
+                    metric = HealthMetric(
                         memberId = targetUid,
                         type = metricType,
                         value1 = val1,
                         value2 = val2,
                         unit = typeUnits[typeIdx],
                         note = etNote.text.toString().trim()
-                    )
+                    ),
+                    targetMember = targetMember,
+                    newHeightCm = normalizedHeightCm
                 )
             }
             .setNegativeButton("Hủy", null)
             .show()
     }
 
-    private fun saveHealthMetric(familyId: String, metric: HealthMetric) {
+    private fun saveHealthMetric(
+        familyId: String,
+        metric: HealthMetric,
+        targetMember: FamilyMember? = null,
+        newHeightCm: Double? = null
+    ) {
         if (isSaving) return
         isSaving = true
         viewLifecycleOwner.lifecycleScope.launch {
-            val result = healthMetricRepository.addHealthMetric(familyId, metric)
+            val metricResult = healthMetricRepository.addHealthMetric(familyId, metric)
+            var profileUpdateError: Throwable? = null
+            if (metricResult.isSuccess &&
+                newHeightCm != null &&
+                newHeightCm > 0.0 &&
+                targetMember != null &&
+                canEditMember(targetMember) &&
+                kotlin.math.abs(newHeightCm - targetMember.healthProfile.heightCm) > 0.01
+            ) {
+                val updatedProfile = targetMember.healthProfile.copy(heightCm = newHeightCm)
+                val profileResult = familyRepository.updateHealthProfile(familyId, targetMember.uid, updatedProfile)
+                profileUpdateError = profileResult.exceptionOrNull()
+                Log.d(
+                    "HealthDebug",
+                    "HealthFragment update heightCm -> memberId=${targetMember.uid}, heightCm=$newHeightCm, success=${profileResult.isSuccess}"
+                )
+            }
             isSaving = false
-            result.onSuccess {
+            metricResult.onSuccess {
                 if (metric.memberId.isNotBlank()) {
                     selectedMemberId = metric.memberId
                 }
-                Toast.makeText(requireContext(), "Đã lưu chỉ số sức khỏe.", Toast.LENGTH_SHORT).show()
+                val msg = if (profileUpdateError != null) {
+                    "Đã lưu cân nặng, nhưng chưa cập nhật được chiều cao: ${profileUpdateError.localizedMessage}"
+                } else {
+                    "Đã lưu chỉ số sức khỏe."
+                }
+                Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
             }.onFailure { error ->
                 Toast.makeText(
                     requireContext(),

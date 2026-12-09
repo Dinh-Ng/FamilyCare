@@ -164,6 +164,7 @@ class HealthDashboardFragment : Fragment() {
             chartTrendView.setPoints(trendPoints)
             tvTrendSubtitle.text = "Hiển thị ${trendPoints.size} lần đo huyết áp tâm thu gần nhất"
         } else {
+            chartTrendView.setPoints(emptyList())
             tvTrendSubtitle.text = "Chưa có dữ liệu huyết áp để vẽ xu hướng"
         }
 
