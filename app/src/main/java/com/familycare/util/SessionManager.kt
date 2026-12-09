@@ -18,12 +18,26 @@ class SessionManager(context: Context) {
         .getSharedPreferences(HomeActivity.PREFS_NAME, Context.MODE_PRIVATE)
 
     fun saveUserSession(user: User) {
+        val existingUid = getUid()
+        if (!existingUid.isNullOrBlank() && existingUid != user.uid) {
+            clearSession()
+        }
+
+        val previousFamilyId = getFamilyId()
         prefs.edit().apply {
             putString(KEY_UID, user.uid)
             putString(KEY_FULL_NAME, user.fullName)
             putString(KEY_EMAIL, user.email)
-            putString(KEY_FAMILY_ID, user.familyId)
             putString(HomeActivity.KEY_USER_ROLE, toUiRole(user.role))
+            if (user.familyId.isNullOrBlank()) {
+                remove(KEY_FAMILY_ID)
+                remove(KEY_FAMILY_NAME)
+            } else {
+                putString(KEY_FAMILY_ID, user.familyId)
+                if (previousFamilyId != user.familyId) {
+                    remove(KEY_FAMILY_NAME)
+                }
+            }
             apply()
         }
     }
