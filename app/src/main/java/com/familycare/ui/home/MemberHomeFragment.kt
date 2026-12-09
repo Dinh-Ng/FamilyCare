@@ -67,7 +67,7 @@ class MemberHomeFragment : Fragment() {
             MedicationUiHelper.formatDayHeader(Date(), isToday = true).uppercase(Locale("vi", "VN"))
 
         view.findViewById<View>(R.id.btnUserAccount)?.setOnClickListener {
-            (activity as? HomeActivity)?.showLogoutConfirmDialog()
+            (activity as? HomeActivity)?.openAccountActivity()
         }
 
         view.findViewById<View>(R.id.btnAddMemberSchedule)?.setOnClickListener {

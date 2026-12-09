@@ -105,7 +105,7 @@ class HomeFragment : Fragment() {
         }
 
         view.findViewById<View>(R.id.ivHomeProfile)?.setOnClickListener {
-            (activity as? HomeActivity)?.showLogoutConfirmDialog()
+            (activity as? HomeActivity)?.openAccountActivity()
         }
         view.findViewById<View>(R.id.tvViewAllSchedule)?.setOnClickListener {
             activity?.findViewById<BottomNavigationView>(R.id.bottomNavigation)?.selectedItemId =
