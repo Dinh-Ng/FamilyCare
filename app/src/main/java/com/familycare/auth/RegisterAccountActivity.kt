@@ -15,8 +15,6 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
-import androidx.credentials.exceptions.GetCredentialProviderConfigurationException
-import androidx.credentials.exceptions.NoCredentialException
 import androidx.lifecycle.lifecycleScope
 import com.familycare.HomeActivity
 import com.familycare.R
@@ -29,7 +27,9 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 import com.google.firebase.auth.AuthResult
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseUser
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
 
 class RegisterAccountActivity : AppCompatActivity() {
@@ -104,6 +104,14 @@ class RegisterAccountActivity : AppCompatActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        authRepository.getPendingAuthResult()?.let { pendingAuthResult ->
+            handlePendingAuthResult(pendingAuthResult)
+        }
+    }
+
     private fun signInWithGoogle() {
         val webClientId = GoogleSignInHelper.resolveWebClientId(this)
         if (webClientId.isNullOrBlank()) {
@@ -161,24 +169,20 @@ class RegisterAccountActivity : AppCompatActivity() {
                     "Đã hủy chọn tài khoản Google",
                     Toast.LENGTH_SHORT
                 ).show()
-            } catch (_: NoCredentialException) {
-                Log.d(TAG_AUTH_DEBUG, "Fallback to Firebase Web OAuth...")
+            } catch (e: GetCredentialException) {
+                Log.d(TAG_AUTH_DEBUG, "CredentialManager failed: ${e::class.java.simpleName} - ${e.message}")
                 startGoogleWebOAuthFallback()
-            } catch (_: GetCredentialProviderConfigurationException) {
-                Log.d(TAG_AUTH_DEBUG, "Fallback to Firebase Web OAuth...")
+            } catch (e: SecurityException) {
+                Log.d(TAG_AUTH_DEBUG, "CredentialManager failed: ${e::class.java.simpleName} - ${e.message}")
+                startGoogleWebOAuthFallback()
+            } catch (e: TimeoutCancellationException) {
+                Log.d(TAG_AUTH_DEBUG, "CredentialManager failed: ${e::class.java.simpleName} - ${e.message}")
                 startGoogleWebOAuthFallback()
             } catch (e: GoogleIdTokenParsingException) {
                 setLoading(false)
                 Toast.makeText(
                     this@RegisterAccountActivity,
                     e.localizedMessage ?: "Lỗi phân tích Google ID Token",
-                    Toast.LENGTH_LONG
-                ).show()
-            } catch (e: GetCredentialException) {
-                setLoading(false)
-                Toast.makeText(
-                    this@RegisterAccountActivity,
-                    e.localizedMessage ?: "Đăng ký Google thất bại",
                     Toast.LENGTH_LONG
                 ).show()
             } catch (e: Exception) {
@@ -197,11 +201,11 @@ class RegisterAccountActivity : AppCompatActivity() {
             val task = FirebaseAuth.getInstance()
                 .startActivityForSignInWithProvider(this, authRepository.buildGoogleOAuthProvider())
             attachWebOAuthListeners(task)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             setLoading(false)
             Toast.makeText(
                 this,
-                "Không thể mở trình duyệt để đăng nhập Google",
+                logAndFormatWebOAuthError(e),
                 Toast.LENGTH_LONG
             ).show()
         }
@@ -229,7 +233,7 @@ class RegisterAccountActivity : AppCompatActivity() {
             setLoading(false)
             Toast.makeText(
                 this,
-                resolveWebOAuthErrorMessage(error),
+                logAndFormatWebOAuthError(error),
                 Toast.LENGTH_LONG
             ).show()
         }
@@ -252,18 +256,23 @@ class RegisterAccountActivity : AppCompatActivity() {
         }
     }
 
-    private fun resolveWebOAuthErrorMessage(error: Exception): String {
-        val message = error.localizedMessage.orEmpty()
-        return when {
-            message.contains("cancel", ignoreCase = true) ||
-                message.contains("closed", ignoreCase = true) ->
-                "Đã hủy đăng nhập Google qua trình duyệt"
-            message.contains("browser", ignoreCase = true) ||
+    private fun logAndFormatWebOAuthError(error: Exception): String {
+        val className = error::class.java.simpleName
+        val errorCode = (error as? FirebaseAuthException)?.errorCode
+        val errorTag = if (!errorCode.isNullOrBlank()) "$className/$errorCode" else className
+        val rawMessage = error.localizedMessage ?: error.message.orEmpty()
+        Log.e(TAG_AUTH_DEBUG, "Web OAuth failed [$errorTag]: $rawMessage", error)
+        val detail = when {
+            rawMessage.contains("cancel", ignoreCase = true) ||
+                rawMessage.contains("closed", ignoreCase = true) ->
+                "Đã hủy đăng nhập qua trình duyệt"
+            rawMessage.contains("browser", ignoreCase = true) ||
                 error is ActivityNotFoundException ->
-                "Thiết bị không có trình duyệt hỗ trợ đăng nhập Google"
+                "Thiết bị không có trình duyệt hỗ trợ"
             else ->
-                message.ifBlank { "Đăng ký Google qua trình duyệt thất bại" }
+                rawMessage.ifBlank { "Không thể xác thực qua trình duyệt" }
         }
+        return "Đăng ký Google thất bại [$errorTag]: $detail"
     }
 
     private fun handleAuthenticatedUser(user: User) {
