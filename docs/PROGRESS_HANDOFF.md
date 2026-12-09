@@ -28,6 +28,9 @@
       - `suspend fun signInWithEmail(email: String, password: String): Result<User>`
       - `suspend fun registerWithEmail(fullName: String, email: String, password: String): Result<User>`
       - `suspend fun signInWithGoogle(idToken: String): Result<User>`
+      - `suspend fun completeGoogleFirebaseUser(firebaseUser: FirebaseUser): Result<User>`
+      - `fun buildGoogleOAuthProvider(): OAuthProvider`
+      - `fun getPendingAuthResult(): Task<AuthResult>?`
       - `suspend fun sendPasswordResetEmail(email: String): Result<Unit>`
       - `suspend fun fetchUser(uid: String): Result<User?>`
       - `suspend fun updateUserRole(uid: String, role: String): Result<Unit>`
@@ -104,8 +107,8 @@
   - **Quy ước Role (Firestore vs UI):** Chuỗi chuẩn lưu lên Firestore (`users/{uid}.role`, `families/{familyId}/members/{uid}.role`) là **`"ADMIN"`** (`User.ROLE_ADMIN`) hoặc **`"MEMBER"`** (`User.ROLE_MEMBER`). Chuỗi dùng cho UI/Navigation (`HomeActivity`, `SharedPreferences` key `user_role`) là **`"PARENT"`** (`HomeActivity.ROLE_PARENT`) hoặc **`"MEMBER"`** (`HomeActivity.ROLE_MEMBER`). `SessionManager.toUiRole()` và `SessionManager.toFirestoreRole()` chịu trách nhiệm convert qua lại.
 
 - **Auth Flow (`app/src/main/java/com/familycare/auth/`):**
-  - `LoginActivity`: Màn hình khởi chạy (`LAUNCHER`), đã nối `AuthRepository` + `SessionManager`: tự kiểm tra `currentUid` + `fetchUser` để vào thẳng `HomeActivity` (nếu có `familyId`) hoặc `RoleSelectionActivity` (nếu `familyId == null`), nối `btnLogin` (`signInWithEmail`), `tvForgotPassword` (`sendPasswordResetEmail`), `btnGoogle` (Credential Manager → `signInWithGoogle(idToken)`).
-  - `RegisterAccountActivity`: Đã nối `registerButton` với `AuthRepository.registerWithEmail()`, lưu session qua `SessionManager.saveUserSession()` và điều hướng sang `RoleSelectionActivity`.
+  - `LoginActivity`: Màn hình khởi chạy (`LAUNCHER`), đã nối `AuthRepository` + `SessionManager`: kiểm tra `getPendingAuthResult()` trong `onCreate()` (ưu tiên hoàn tất phiên Web OAuth nếu Activity vừa khởi tạo lại), nếu không có thì tự kiểm tra `currentUid` + `fetchUser` để vào thẳng `HomeActivity` (nếu có `familyId`) hoặc `RoleSelectionActivity` (nếu `familyId == null`); nối `btnLogin` (`signInWithEmail`), `tvForgotPassword` (`sendPasswordResetEmail`), `btnGoogle` (Credential Manager với `GetSignInWithGoogleOption` → `signInWithGoogle(idToken)`, fallback sang Firebase Web OAuth `startActivityForSignInWithProvider` khi gặp `NoCredentialException` hoặc `GetCredentialProviderConfigurationException`).
+  - `RegisterAccountActivity`: Đã nối `registerButton` với `AuthRepository.registerWithEmail()`, lưu session qua `SessionManager.saveUserSession()` và điều hướng sang `RoleSelectionActivity`; nối `btnGoogle` với Credential Manager (`GetSignInWithGoogleOption`) kèm fallback Firebase Web OAuth và kiểm tra `getPendingAuthResult()` trong `onCreate()`.
   - `RoleSelectionActivity`: Đã nối `continueRoleButton` với `SessionManager.toFirestoreRole()`, gọi `AuthRepository.updateUserRole()`, đồng bộ `SessionManager.saveRole()` và điều hướng sang `CreateFamilyActivity` hoặc `JoinFamilyActivity`.
   - `CreateFamilyActivity`: Đã nối `createFamilyButton` với `FamilyRepository.createFamily()`, validate `familyNameInput` và `emergencyPhoneInput`, lưu `SessionManager.saveFamilyInfo()` + `saveRole(User.ROLE_ADMIN)`, truyền `EXTRA_FAMILY_CODE`, `EXTRA_FAMILY_NAME`, `EXTRA_CREATOR_NAME` sang `FamilyCreatedActivity`.
   - `FamilyCreatedActivity`: Hiển thị mã mời, tên gia đình, tên người tạo thật từ Intent/`SessionManager`, hỗ trợ nút sao chép mã mời (`copyCodeButton`) và vào `HomeActivity` (`EXTRA_USER_ROLE = ROLE_PARENT`).
@@ -161,3 +164,7 @@
   - **An toàn quyền UI theo Security Rules:**
     - `ScheduleFragment.kt`, `NutritionFragment.kt`, `MemberMealFragment.kt`, `HealthDashboardFragment.kt` đã chặn sửa/xóa đối với dữ liệu do người khác tạo cho tài khoản `MEMBER`.
     - `HealthFragment.kt`: bổ sung ẩn nút chỉnh sửa hồ sơ y tế (`tvAlertsEdit`) nếu không phải `ADMIN` và không phải hồ sơ của chính mình.
+  - **Fallback Google Web OAuth (hỗ trợ Xiaomi ROM nội địa / HyperOS & máy thiếu Credential Provider):**
+    - `AuthRepository.kt`: tách logic đọc/tạo `users/{uid}` trên Firestore thành `completeGoogleFirebaseUser(firebaseUser)` dùng chung cho cả `signInWithGoogle(idToken)` và luồng Web OAuth; bổ sung `buildGoogleOAuthProvider()` (`OAuthProvider.newBuilder("google.com")` với `prompt=select_account`) và `getPendingAuthResult()`.
+    - `LoginActivity.kt` & `RegisterAccountActivity.kt`: dùng `GetSignInWithGoogleOption` làm luồng Credential Manager chính; giữ nguyên xử lý hủy (`GetCredentialCancellationException`) không fallback; tự động fallback sang `FirebaseAuth.getInstance().startActivityForSignInWithProvider(...)` khi gặp `NoCredentialException` hoặc `GetCredentialProviderConfigurationException` (log `AuthDebug`), kèm `getPendingAuthResult()` trong `onCreate()` và xử lý lỗi/hủy trình duyệt bằng `Toast` tiếng Việt rõ ràng.
+    - Kiểm tra biên dịch: `compileDebugKotlin -x processDebugGoogleServices` thành công (`BUILD SUCCESSFUL`); `assembleDebug` dừng tại `:app:processDebugGoogleServices` do thiếu `app/google-services.json` trong workspace.
