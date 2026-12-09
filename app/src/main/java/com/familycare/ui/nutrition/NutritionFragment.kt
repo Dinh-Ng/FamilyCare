@@ -1,6 +1,8 @@
 package com.familycare.ui.nutrition
 
 import android.app.AlertDialog
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -8,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Spinner
@@ -20,40 +23,62 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.familycare.HomeActivity
 import com.familycare.R
+import com.familycare.data.model.FamilyMember
 import com.familycare.data.model.Meal
+import com.familycare.data.repository.FamilyRepository
 import com.familycare.data.repository.MealRepository
-import com.familycare.util.MedicationUiHelper
 import com.familycare.util.SessionManager
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
-import java.util.Date
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 
 class NutritionFragment : Fragment() {
 
     private val mealRepository by lazy { MealRepository() }
+    private val familyRepository by lazy { FamilyRepository() }
     private lateinit var sessionManager: SessionManager
 
     private lateinit var tvSubtitle: TextView
+    private lateinit var btnPrevDate: ImageButton
+    private lateinit var btnNextDate: ImageButton
+    private lateinit var tvDateLabel: TextView
+    private lateinit var chipYesterday: TextView
+    private lateinit var chipToday: TextView
+    private lateinit var chipTomorrow: TextView
+
     private lateinit var tabBreakfast: TextView
     private lateinit var tabLunchContainer: LinearLayout
     private lateinit var tabLunch: TextView
     private lateinit var tabDinner: TextView
-    private lateinit var tabSnack: TextView
 
     private lateinit var tvTargetEnergyRange: TextView
+    private lateinit var tvTargetEnergyHint: TextView
+    private lateinit var tvStatusBadge: TextView
     private lateinit var tvMealSummaryTitle: TextView
     private lateinit var tvMealDishCount: TextView
     private lateinit var tvMealTotalCalories: TextView
+    private lateinit var tvMedicalBanner: TextView
     private lateinit var foodCardsContainer: LinearLayout
     private lateinit var btnChangeMenu: MaterialButton
     private lateinit var btnApplyMenu: MaterialButton
 
     private var selectedMealType: String = Meal.TYPE_LUNCH
-    private var todayMeals: List<Meal> = emptyList()
-    private val currentDate: String = MedicationUiHelper.todayDateString()
+    private var currentMeals: List<Meal> = emptyList()
+    private var familyMembers: List<FamilyMember> = emptyList()
     private var isMutating: Boolean = false
+    private var sampleSetCursor: Int = 0
+
+    private val selectedCalendar: Calendar = Calendar.getInstance()
+    private val selectedDateFlow = MutableStateFlow(formatDateKey(selectedCalendar))
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -68,30 +93,103 @@ class NutritionFragment : Fragment() {
         sessionManager = SessionManager(requireContext())
 
         bindViews(view)
+        setupDateControls()
         setupTabs()
         setupActions()
+        updateDateHeaderUi()
         updateTabAppearance()
-        observeTodayMeals()
+        observeFamilyAndMeals()
     }
 
     private fun bindViews(view: View) {
         tvSubtitle = view.findViewById(R.id.tvNutritionSubtitle)
+        btnPrevDate = view.findViewById(R.id.btnNutritionPrevDate)
+        btnNextDate = view.findViewById(R.id.btnNutritionNextDate)
+        tvDateLabel = view.findViewById(R.id.tvNutritionDateLabel)
+        chipYesterday = view.findViewById(R.id.chipNutritionYesterday)
+        chipToday = view.findViewById(R.id.chipNutritionToday)
+        chipTomorrow = view.findViewById(R.id.chipNutritionTomorrow)
+
         tabBreakfast = view.findViewById(R.id.tabNutritionBreakfast)
         tabLunchContainer = view.findViewById(R.id.tabNutritionLunchContainer)
         tabLunch = view.findViewById(R.id.tabNutritionLunch)
         tabDinner = view.findViewById(R.id.tabNutritionDinner)
-        tabSnack = view.findViewById(R.id.tabNutritionSnack)
 
         tvTargetEnergyRange = view.findViewById(R.id.tvTargetEnergyRange)
+        tvTargetEnergyHint = view.findViewById(R.id.tvTargetEnergyHint)
+        tvStatusBadge = view.findViewById(R.id.tvNutritionStatusBadge)
         tvMealSummaryTitle = view.findViewById(R.id.tvMealSummaryTitle)
         tvMealDishCount = view.findViewById(R.id.tvMealDishCount)
         tvMealTotalCalories = view.findViewById(R.id.tvMealTotalCalories)
+        tvMedicalBanner = view.findViewById(R.id.tvNutritionMedicalBanner)
         foodCardsContainer = view.findViewById(R.id.sectionFoodCards)
         btnChangeMenu = view.findViewById(R.id.btnChangeMenu)
         btnApplyMenu = view.findViewById(R.id.btnApplyMenu)
+    }
 
-        val dateHeader = MedicationUiHelper.formatDayHeader(Date(), isToday = true)
-        tvSubtitle.text = "Thực đơn gia đình • $dateHeader"
+    private fun setupDateControls() {
+        btnPrevDate.setOnClickListener {
+            selectedCalendar.add(Calendar.DAY_OF_YEAR, -1)
+            onDateChanged()
+        }
+        btnNextDate.setOnClickListener {
+            selectedCalendar.add(Calendar.DAY_OF_YEAR, 1)
+            onDateChanged()
+        }
+        chipYesterday.setOnClickListener {
+            setCalendarOffset(-1)
+        }
+        chipToday.setOnClickListener {
+            setCalendarOffset(0)
+        }
+        chipTomorrow.setOnClickListener {
+            setCalendarOffset(1)
+        }
+    }
+
+    private fun setCalendarOffset(daysFromToday: Int) {
+        val target = Calendar.getInstance().apply {
+            add(Calendar.DAY_OF_YEAR, daysFromToday)
+        }
+        selectedCalendar.timeInMillis = target.timeInMillis
+        onDateChanged()
+    }
+
+    private fun onDateChanged() {
+        updateDateHeaderUi()
+        selectedDateFlow.value = formatDateKey(selectedCalendar)
+    }
+
+    private fun updateDateHeaderUi() {
+        val ctx = context ?: return
+        val offset = daysOffsetFromToday(selectedCalendar)
+        val formattedDay = formatDayAndDate(selectedCalendar)
+        tvDateLabel.text = when (offset) {
+            -1 -> "Hôm qua, $formattedDay"
+            0 -> "Hôm nay, $formattedDay"
+            1 -> "Ngày mai, $formattedDay"
+            else -> formattedDay
+        }
+
+        val memberCount = familyMembers.size
+        val familyName = sessionManager.getFamilyName()?.takeIf { it.isNotBlank() } ?: "gia đình"
+        tvSubtitle.text = if (memberCount > 0) {
+            "Thực đơn $familyName • $memberCount thành viên"
+        } else {
+            "Thực đơn $familyName"
+        }
+
+        val selectedColor = ContextCompat.getColor(ctx, R.color.primary)
+        val unselectedColor = ContextCompat.getColor(ctx, R.color.on_surface_variant)
+
+        listOf(
+            chipYesterday to (offset == -1),
+            chipToday to (offset == 0),
+            chipTomorrow to (offset == 1)
+        ).forEach { (chip, isSelected) ->
+            chip.setBackgroundResource(if (isSelected) R.drawable.bg_badge_tag else R.drawable.bg_stat_box)
+            chip.setTextColor(if (isSelected) selectedColor else unselectedColor)
+        }
     }
 
     private fun setupTabs() {
@@ -110,13 +208,6 @@ class NutritionFragment : Fragment() {
             updateTabAppearance()
             renderMealsForSelectedType()
         }
-        tabSnack.setOnClickListener {
-            Toast.makeText(
-                requireContext(),
-                "Hiện hỗ trợ 3 bữa chính: Sáng, Trưa, Tối.",
-                Toast.LENGTH_SHORT
-            ).show()
-        }
     }
 
     private fun setupActions() {
@@ -124,16 +215,15 @@ class NutritionFragment : Fragment() {
             showAddOrEditMealDialog(existingMeal = null)
         }
         btnChangeMenu.setOnClickListener {
-            addSuggestedSampleMeal()
+            addSuggestedSampleMealSet()
         }
     }
 
     private fun updateTabAppearance() {
-        val ctx = requireContext()
+        val ctx = context ?: return
         val selectedColor = ContextCompat.getColor(ctx, R.color.primary)
         val unselectedColor = ContextCompat.getColor(ctx, R.color.on_surface_variant)
 
-        // Reset all
         tabBreakfast.background = null
         tabBreakfast.text = "Sáng"
         tabBreakfast.setTextColor(unselectedColor)
@@ -151,58 +241,119 @@ class NutritionFragment : Fragment() {
                 tabBreakfast.setBackgroundResource(R.drawable.bg_card_white)
                 tabBreakfast.text = "• Sáng"
                 tabBreakfast.setTextColor(selectedColor)
-                tvTargetEnergyRange.text = "350 – 450"
                 tvMealSummaryTitle.text = "Thực đơn bữa sáng"
             }
             Meal.TYPE_DINNER -> {
                 tabDinner.setBackgroundResource(R.drawable.bg_card_white)
                 tabDinner.text = "• Tối"
                 tabDinner.setTextColor(selectedColor)
-                tvTargetEnergyRange.text = "500 – 600"
                 tvMealSummaryTitle.text = "Thực đơn bữa tối"
             }
             else -> {
                 tabLunchContainer.setBackgroundResource(R.drawable.bg_card_white)
                 tabLunch.text = "• Trưa"
                 tabLunch.setTextColor(selectedColor)
-                tvTargetEnergyRange.text = "650 – 750"
                 tvMealSummaryTitle.text = "Thực đơn bữa trưa"
             }
         }
     }
 
-    private fun observeTodayMeals() {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observeFamilyAndMeals() {
         val familyId = sessionManager.getFamilyId().orEmpty()
         if (familyId.isBlank()) {
-            todayMeals = emptyList()
+            currentMeals = emptyList()
+            familyMembers = emptyList()
+            updateMedicalBanner()
             renderMealsForSelectedType()
             return
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                mealRepository.observeMealsByDate(familyId, currentDate)
-                    .catch { error ->
-                        Toast.makeText(
-                            requireContext(),
-                            error.localizedMessage ?: "Không thể tải thực đơn hôm nay.",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                    .collect { meals ->
-                        todayMeals = meals
-                        renderMealsForSelectedType()
-                    }
+                launch {
+                    familyRepository.observeFamilyMembers(familyId)
+                        .catch {
+                            // Keep fallback count = 1 if member stream errors
+                        }
+                        .collect { members ->
+                            if (!isAdded || view == null) return@collect
+                            familyMembers = members
+                            updateDateHeaderUi()
+                            updateMedicalBanner()
+                            renderMealsForSelectedType()
+                        }
+                }
+
+                launch {
+                    selectedDateFlow
+                        .flatMapLatest { date ->
+                            if (date.isBlank()) flowOf(emptyList())
+                            else mealRepository.observeMealsByDate(familyId, date)
+                        }
+                        .catch { error ->
+                            if (!isAdded || view == null) return@catch
+                            Toast.makeText(
+                                requireContext(),
+                                error.localizedMessage ?: "Không thể tải thực đơn.",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                        .collect { meals ->
+                            if (!isAdded || view == null) return@collect
+                            currentMeals = meals
+                            renderMealsForSelectedType()
+                        }
+                }
             }
         }
     }
 
+    private fun updateMedicalBanner() {
+        if (!isAdded || view == null) return
+        val alerts = familyMembers.mapNotNull { member ->
+            val allergies = member.healthProfile.allergies.map { it.trim() }.filter { it.isNotEmpty() }
+            val diseases = member.healthProfile.chronicDiseases.map { it.trim() }.filter { it.isNotEmpty() }
+            if (allergies.isEmpty() && diseases.isEmpty()) {
+                null
+            } else {
+                val details = buildList {
+                    if (allergies.isNotEmpty()) add("Dị ứng: ${allergies.joinToString(", ")}")
+                    if (diseases.isNotEmpty()) add("Bệnh nền: ${diseases.joinToString(", ")}")
+                }
+                val name = member.displayName.ifBlank { member.relation.ifBlank { "Thành viên" } }
+                "$name (${details.joinToString("; ")})"
+            }
+        }
+
+        if (alerts.isEmpty()) {
+            tvMedicalBanner.text =
+                "Chưa có ghi nhận dị ứng hoặc bệnh nền. Cập nhật tại Hồ sơ sức khỏe để lọc thực đơn an toàn."
+        } else {
+            tvMedicalBanner.text = "Lưu ý gia đình: ${alerts.joinToString(" • ")}"
+        }
+    }
+
     private fun renderMealsForSelectedType() {
-        val filtered = todayMeals.filter { it.mealType == selectedMealType }
+        if (!isAdded || view == null) return
+        val filtered = currentMeals.filter { it.mealType == selectedMealType }
         val totalCalories = filtered.sumOf { it.calories }
+        val memberCount = familyMembers.size.coerceAtLeast(1)
+        val avgPerPerson = totalCalories / memberCount
 
         tvMealDishCount.text = "${filtered.size} món"
         tvMealTotalCalories.text = "$totalCalories kcal"
+
+        val (minTarget, maxTarget) = targetRangeForMealType(selectedMealType)
+        tvTargetEnergyRange.text = "Bình quân: $avgPerPerson kcal/người ($memberCount thành viên)"
+        tvTargetEnergyHint.text = "Mục tiêu: $minTarget – $maxTarget kcal/người"
+
+        updateCalorieStatusBadge(
+            hasMeals = filtered.isNotEmpty() && totalCalories > 0,
+            avgPerPerson = avgPerPerson,
+            minTarget = minTarget,
+            maxTarget = maxTarget
+        )
 
         foodCardsContainer.removeAllViews()
         if (filtered.isEmpty()) {
@@ -213,6 +364,34 @@ class NutritionFragment : Fragment() {
         filtered.forEachIndexed { index, meal ->
             foodCardsContainer.addView(buildMealCard(meal, index))
         }
+    }
+
+    private fun updateCalorieStatusBadge(
+        hasMeals: Boolean,
+        avgPerPerson: Int,
+        minTarget: Int,
+        maxTarget: Int
+    ) {
+        val (label, bgHex, textHex) = when {
+            !hasMeals -> Triple("Chưa có món", "#EEF2F0", "#5A6560")
+            avgPerPerson < minTarget -> Triple("Hơi ít năng lượng", "#FEF3C7", "#92400E")
+            avgPerPerson <= maxTarget -> Triple("Cân đối", "#D1FAE5", "#065F46")
+            else -> Triple("Năng lượng cao", "#FEE2E2", "#991B1B")
+        }
+
+        tvStatusBadge.text = label
+        tvStatusBadge.setTextColor(Color.parseColor(textHex))
+        val radiusPx = resources.getDimension(R.dimen.radius_lg)
+        tvStatusBadge.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radiusPx
+            setColor(Color.parseColor(bgHex))
+        }
+    }
+
+    private fun targetRangeForMealType(mealType: String): Pair<Int, Int> = when (mealType) {
+        Meal.TYPE_BREAKFAST -> 350 to 500
+        else -> 550 to 750
     }
 
     private fun buildEmptyStateCard(): View {
@@ -236,7 +415,7 @@ class NutritionFragment : Fragment() {
             gravity = Gravity.CENTER
             val pad = resources.getDimensionPixelSize(R.dimen.space_xl)
             setPadding(pad, pad, pad, pad)
-            text = "Chưa có món ăn nào cho bữa này hôm nay.\nNhấn \"+ Thêm món ăn mới\" hoặc tạo gợi ý mẫu."
+            text = "Chưa có món ăn nào cho bữa này.\nNhấn \"Thêm món ăn mới\" hoặc tạo gợi ý mâm cơm mẫu."
         }
         card.addView(text)
         return card
@@ -308,6 +487,12 @@ class NutritionFragment : Fragment() {
         val tvCal = TextView(ctx).apply {
             setTextAppearance(R.style.TextAppearance_FamilyCare_TitleSmall)
             setTextColor(ContextCompat.getColor(ctx, R.color.primary))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                marginStart = padSm
+            }
             text = "${meal.calories} kcal"
         }
         titleRow.addView(tvTitle)
@@ -315,7 +500,11 @@ class NutritionFragment : Fragment() {
         content.addView(titleRow)
 
         val descText = meal.note.ifBlank {
-            if (meal.dishes.isNotEmpty()) meal.dishes.joinToString(" • ") else "Món ăn gia đình"
+            if (meal.dishes.isNotEmpty()) {
+                "Thành phần: ${meal.dishes.joinToString(", ")}"
+            } else {
+                "Món ăn gia đình"
+            }
         }
         val tvDesc = TextView(ctx).apply {
             setTextAppearance(R.style.TextAppearance_FamilyCare_BodySmall)
@@ -340,12 +529,14 @@ class NutritionFragment : Fragment() {
                     topMargin = padSm
                 }
             }
-            meal.dishes.take(3).forEach { dish ->
+            val displayDishes = meal.dishes.take(3)
+            displayDishes.forEach { dish ->
                 val tag = TextView(ctx).apply {
                     setTextAppearance(R.style.TextAppearance_FamilyCare_LabelSmall)
                     setTextColor(ContextCompat.getColor(ctx, R.color.on_surface_variant))
                     setBackgroundResource(R.drawable.bg_stat_box)
                     setPadding(padSm, padXs, padSm, padXs)
+                    maxLines = 1
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
@@ -356,6 +547,16 @@ class NutritionFragment : Fragment() {
                 }
                 tagsRow.addView(tag)
             }
+            if (meal.dishes.size > 3) {
+                val moreTag = TextView(ctx).apply {
+                    setTextAppearance(R.style.TextAppearance_FamilyCare_LabelSmall)
+                    setTextColor(ContextCompat.getColor(ctx, R.color.primary))
+                    setBackgroundResource(R.drawable.bg_badge_tag)
+                    setPadding(padSm, padXs, padSm, padXs)
+                    text = "+${meal.dishes.size - 3}"
+                }
+                tagsRow.addView(moreTag)
+            }
             content.addView(tagsRow)
         }
 
@@ -363,51 +564,77 @@ class NutritionFragment : Fragment() {
         card.addView(row)
 
         card.setOnClickListener {
-            onMealCardClicked(meal)
+            showMealDetailBottomSheet(meal)
         }
         return card
     }
 
-    private fun onMealCardClicked(meal: Meal) {
+    private fun showMealDetailBottomSheet(meal: Meal) {
+        val ctx = context ?: return
+        val dialog = BottomSheetDialog(ctx)
+        val sheetView = LayoutInflater.from(ctx).inflate(R.layout.dialog_meal_detail, null)
+        dialog.setContentView(sheetView)
+
+        val tvTypeBadge = sheetView.findViewById<TextView>(R.id.tvMealDetailTypeBadge)
+        val tvCalories = sheetView.findViewById<TextView>(R.id.tvMealDetailCalories)
+        val tvTitle = sheetView.findViewById<TextView>(R.id.tvMealDetailTitle)
+        val tvCreator = sheetView.findViewById<TextView>(R.id.tvMealDetailCreator)
+        val tvDishes = sheetView.findViewById<TextView>(R.id.tvMealDetailDishes)
+        val tvNote = sheetView.findViewById<TextView>(R.id.tvMealDetailNote)
+        val tvPermissionHint = sheetView.findViewById<TextView>(R.id.tvMealDetailPermissionHint)
+        val layoutActions = sheetView.findViewById<LinearLayout>(R.id.layoutMealDetailActions)
+        val btnEdit = sheetView.findViewById<MaterialButton>(R.id.btnMealDetailEdit)
+        val btnDelete = sheetView.findViewById<MaterialButton>(R.id.btnMealDetailDelete)
+        val btnClose = sheetView.findViewById<MaterialButton>(R.id.btnMealDetailClose)
+
+        tvTypeBadge.text = mealTypeLabel(meal.mealType)
+        tvCalories.text = "${meal.calories} kcal"
+        tvTitle.text = meal.title
+        tvCreator.text = "Người tạo: ${resolveCreatorName(meal.createdBy)}"
+        tvDishes.text = meal.dishes.joinToString(", ").ifBlank { "Chưa cập nhật thành phần" }
+        tvNote.text = meal.note.ifBlank { "Không có ghi chú" }
+
         val currentUid = sessionManager.getUid().orEmpty()
         val isAdmin = sessionManager.getRole() == HomeActivity.ROLE_PARENT
         val canModify = isAdmin || meal.createdBy == currentUid
 
-        if (!canModify) {
-            AlertDialog.Builder(requireContext())
-                .setTitle(meal.title)
-                .setMessage(
-                    "Năng lượng: ${meal.calories} kcal\n" +
-                        "Thành phần: ${meal.dishes.joinToString(", ").ifBlank { "Không có" }}\n" +
-                        "Ghi chú: ${meal.note.ifBlank { "Không có" }}\n\n" +
-                        "(Chỉ Quản trị viên hoặc người tạo mới có quyền sửa/xóa)"
-                )
-                .setPositiveButton("Đóng", null)
-                .show()
-            return
+        if (canModify) {
+            layoutActions.visibility = View.VISIBLE
+            tvPermissionHint.visibility = View.GONE
+            btnEdit.setOnClickListener {
+                dialog.dismiss()
+                showAddOrEditMealDialog(meal)
+            }
+            btnDelete.setOnClickListener {
+                dialog.dismiss()
+                confirmDeleteMeal(meal)
+            }
+        } else {
+            layoutActions.visibility = View.GONE
+            tvPermissionHint.visibility = View.VISIBLE
         }
 
-        val options = arrayOf("Chỉnh sửa món ăn", "Xóa món ăn")
-        AlertDialog.Builder(requireContext())
-            .setTitle(meal.title)
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> showAddOrEditMealDialog(meal)
-                    1 -> confirmDeleteMeal(meal)
-                }
-            }
-            .setNegativeButton("Hủy", null)
-            .show()
+        btnClose.setOnClickListener { dialog.dismiss() }
+        dialog.show()
+    }
+
+    private fun resolveCreatorName(createdBy: String): String {
+        val currentUid = sessionManager.getUid().orEmpty()
+        if (createdBy.isNotBlank() && createdBy == currentUid) {
+            return sessionManager.getFullName()?.takeIf { it.isNotBlank() } ?: "Bạn"
+        }
+        val member = familyMembers.firstOrNull { it.uid == createdBy }
+        return member?.displayName?.takeIf { it.isNotBlank() } ?: "Thành viên gia đình"
     }
 
     private fun showAddOrEditMealDialog(existingMeal: Meal?) {
+        val ctx = context ?: return
         val familyId = sessionManager.getFamilyId().orEmpty()
         if (familyId.isBlank()) {
-            Toast.makeText(requireContext(), "Bạn chưa tham gia gia đình nào.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, "Bạn chưa tham gia gia đình nào.", Toast.LENGTH_SHORT).show()
             return
         }
 
-        val ctx = requireContext()
         val container = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             val pad = resources.getDimensionPixelSize(R.dimen.space_lg)
@@ -423,7 +650,7 @@ class NutritionFragment : Fragment() {
         }
 
         val etTitle = EditText(ctx).apply {
-            hint = "Tên món ăn (VD: Canh bầu nấu tôm)"
+            hint = "Tên món ăn (VD: Canh bầu nấu thịt)"
             setText(existingMeal?.title.orEmpty())
         }
         val etCalories = EditText(ctx).apply {
@@ -434,11 +661,11 @@ class NutritionFragment : Fragment() {
             }
         }
         val etDishes = EditText(ctx).apply {
-            hint = "Thành phần/Nhóm chất (cách nhau dấu phẩy)"
+            hint = "Thành phần/Món kèm (cách nhau dấu phẩy)"
             setText(existingMeal?.dishes?.joinToString(", ").orEmpty())
         }
         val etNote = EditText(ctx).apply {
-            hint = "Ghi chú chế biến / dị ứng"
+            hint = "Ghi chú chế biến / dinh dưỡng"
             setText(existingMeal?.note.orEmpty())
         }
 
@@ -449,7 +676,7 @@ class NutritionFragment : Fragment() {
         container.addView(etNote)
 
         AlertDialog.Builder(ctx)
-            .setTitle(if (existingMeal == null) "Thêm món ăn hôm nay" else "Cập nhật món ăn")
+            .setTitle(if (existingMeal == null) "Thêm món ăn" else "Cập nhật món ăn")
             .setView(container)
             .setPositiveButton(if (existingMeal == null) "Thêm" else "Lưu") { _, _ ->
                 val title = etTitle.text.toString().trim()
@@ -466,15 +693,23 @@ class NutritionFragment : Fragment() {
                     return@setPositiveButton
                 }
 
-                saveMeal(
-                    familyId = familyId,
-                    existingMeal = existingMeal,
-                    mealType = chosenType,
-                    title = title,
-                    calories = calories,
-                    dishes = dishes,
-                    note = note
-                )
+                val allergyWarnings = findAllergyConflicts(title, dishes)
+                if (allergyWarnings.isNotEmpty()) {
+                    AlertDialog.Builder(ctx)
+                        .setTitle("Cảnh báo dị ứng gia đình")
+                        .setMessage(
+                            "Món \"$title\" có thể chứa thành phần gây dị ứng:\n" +
+                                allergyWarnings.joinToString("\n") { "• $it" } +
+                                "\n\nBạn vẫn muốn lưu món này?"
+                        )
+                        .setPositiveButton("Vẫn lưu") { _, _ ->
+                            saveMeal(familyId, existingMeal, chosenType, title, calories, dishes, note)
+                        }
+                        .setNegativeButton("Kiểm tra lại", null)
+                        .show()
+                } else {
+                    saveMeal(familyId, existingMeal, chosenType, title, calories, dishes, note)
+                }
             }
             .setNegativeButton("Hủy", null)
             .show()
@@ -490,13 +725,14 @@ class NutritionFragment : Fragment() {
         note: String
     ) {
         if (isMutating) return
+        val targetDate = existingMeal?.date?.ifBlank { selectedDateFlow.value } ?: selectedDateFlow.value
         setLoading(true)
         viewLifecycleOwner.lifecycleScope.launch {
             val result = if (existingMeal == null) {
                 mealRepository.addMeal(
                     familyId,
                     Meal(
-                        date = currentDate,
+                        date = targetDate,
                         mealType = mealType,
                         title = title,
                         calories = calories,
@@ -517,6 +753,7 @@ class NutritionFragment : Fragment() {
                     )
                 )
             }
+            if (!isAdded || view == null) return@launch
             setLoading(false)
             result.onSuccess {
                 selectedMealType = mealType
@@ -537,16 +774,18 @@ class NutritionFragment : Fragment() {
     }
 
     private fun confirmDeleteMeal(meal: Meal) {
+        val ctx = context ?: return
         val familyId = sessionManager.getFamilyId().orEmpty()
         if (familyId.isBlank() || isMutating) return
 
-        AlertDialog.Builder(requireContext())
+        AlertDialog.Builder(ctx)
             .setTitle("Xóa món ăn")
-            .setMessage("Bạn có chắc muốn xóa \"${meal.title}\" khỏi thực đơn hôm nay?")
+            .setMessage("Bạn có chắc muốn xóa \"${meal.title}\" khỏi thực đơn?")
             .setPositiveButton("Xóa") { _, _ ->
                 setLoading(true)
                 viewLifecycleOwner.lifecycleScope.launch {
                     val result = mealRepository.deleteMeal(familyId, meal.id)
+                    if (!isAdded || view == null) return@launch
                     setLoading(false)
                     result.onSuccess {
                         Toast.makeText(requireContext(), "Đã xóa món ăn.", Toast.LENGTH_SHORT).show()
@@ -563,63 +802,521 @@ class NutritionFragment : Fragment() {
             .show()
     }
 
-    private fun addSuggestedSampleMeal() {
+    private fun addSuggestedSampleMealSet() {
+        val ctx = context ?: return
         val familyId = sessionManager.getFamilyId().orEmpty()
         if (familyId.isBlank()) {
-            Toast.makeText(requireContext(), "Bạn chưa tham gia gia đình nào.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, "Bạn chưa tham gia gia đình nào.", Toast.LENGTH_SHORT).show()
             return
         }
         if (isMutating) return
 
-        val sample = when (selectedMealType) {
-            Meal.TYPE_BREAKFAST -> Meal(
-                date = currentDate,
-                mealType = Meal.TYPE_BREAKFAST,
-                title = "Cháo thịt bằm cà rốt & sữa hạt",
-                calories = 380,
-                dishes = listOf("Tinh bột", "Đạm nhẹ", "Chất xơ"),
-                note = "Mềm ấm, dễ tiêu hóa cho cả gia đình.",
-                createdBy = sessionManager.getUid().orEmpty()
-            )
-            Meal.TYPE_DINNER -> Meal(
-                date = currentDate,
-                mealType = Meal.TYPE_DINNER,
-                title = "Canh sườn hầm củ sen & đậu phụ sốt cà",
-                calories = 520,
-                dishes = listOf("Đạm", "Vitamin", "Ít Natri"),
-                note = "Nấu nhạt thanh đạm, tốt cho giấc ngủ.",
-                createdBy = sessionManager.getUid().orEmpty()
-            )
-            else -> Meal(
-                date = currentDate,
-                mealType = Meal.TYPE_LUNCH,
-                title = "Canh bầu nấu tôm & cá lóc hấp gừng",
-                calories = 640,
-                dishes = listOf("Canxi", "Đạm cao", "Chất xơ"),
-                note = "Đã loại trừ hải sản vỏ cứng, giảm mặn.",
-                createdBy = sessionManager.getUid().orEmpty()
-            )
+        val setsForType = SAMPLE_MENU_BANK[selectedMealType].orEmpty()
+        val allergyKeywords = collectExpandedAllergyKeywords()
+
+        val safeSets = if (allergyKeywords.isEmpty()) {
+            setsForType
+        } else {
+            setsForType.filterNot { set -> setMatchesAllergies(set, allergyKeywords) }
         }
+
+        if (safeSets.isEmpty()) {
+            Toast.makeText(
+                ctx,
+                "Không tìm thấy mâm cơm mẫu phù hợp với toàn bộ dị ứng của gia đình. Vui lòng thêm món thủ công.",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+
+        val existingTitles = currentMeals
+            .filter { it.mealType == selectedMealType }
+            .map { it.title.lowercase(Locale.getDefault()) }
+            .toSet()
+
+        val nonDuplicateSets = safeSets.filter { set ->
+            set.items.none { it.title.lowercase(Locale.getDefault()) in existingTitles }
+        }
+        val pool = nonDuplicateSets.ifEmpty { safeSets }
+        val chosenSet = pool[sampleSetCursor % pool.size]
+        sampleSetCursor++
+
+        val dateKey = selectedDateFlow.value
+        val uid = sessionManager.getUid().orEmpty()
+        val hasAllergies = familyMembers.any { it.healthProfile.allergies.any { a -> a.isNotBlank() } }
 
         setLoading(true)
         viewLifecycleOwner.lifecycleScope.launch {
-            val result = mealRepository.addMeal(familyId, sample)
+            var successCount = 0
+            var lastError: Throwable? = null
+
+            for (item in chosenSet.items) {
+                val finalNote = if (hasAllergies) {
+                    "${item.note} • Đã lọc an toàn theo dị ứng gia đình"
+                } else {
+                    item.note
+                }
+                val meal = Meal(
+                    date = dateKey,
+                    mealType = selectedMealType,
+                    title = item.title,
+                    calories = item.calories,
+                    dishes = item.dishes,
+                    note = finalNote,
+                    createdBy = uid
+                )
+                mealRepository.addMeal(familyId, meal)
+                    .onSuccess { successCount++ }
+                    .onFailure { lastError = it }
+            }
+
+            if (!isAdded || view == null) return@launch
             setLoading(false)
-            result.onSuccess {
-                Toast.makeText(requireContext(), "Đã thêm gợi ý vào thực đơn.", Toast.LENGTH_SHORT).show()
-            }.onFailure { error ->
+
+            if (successCount > 0) {
+                val suffix = if (hasAllergies) " (đã lọc an toàn dị ứng)" else ""
                 Toast.makeText(
                     requireContext(),
-                    error.localizedMessage ?: "Không thể thêm gợi ý thực đơn.",
+                    "Đã thêm bộ $successCount món gợi ý cho ${mealTypeLabel(selectedMealType).lowercase()}$suffix.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            } else {
+                Toast.makeText(
+                    requireContext(),
+                    lastError?.localizedMessage ?: "Không thể thêm gợi ý thực đơn.",
                     Toast.LENGTH_SHORT
                 ).show()
             }
         }
     }
 
+    private fun collectExpandedAllergyKeywords(): Set<String> {
+        val raw = familyMembers
+            .flatMap { it.healthProfile.allergies }
+            .map { it.trim().lowercase(Locale.getDefault()) }
+            .filter { it.isNotEmpty() }
+        return expandAllergyTerms(raw)
+    }
+
+    private fun findAllergyConflicts(title: String, dishes: List<String>): List<String> {
+        val haystack = (listOf(title) + dishes).joinToString(" ").lowercase(Locale.getDefault())
+        if (haystack.isBlank()) return emptyList()
+
+        val conflicts = mutableListOf<String>()
+        for (member in familyMembers) {
+            val memberName = member.displayName.ifBlank { member.relation.ifBlank { "Thành viên" } }
+            val allergies = member.healthProfile.allergies.map { it.trim() }.filter { it.isNotEmpty() }
+            for (allergy in allergies) {
+                val expanded = expandAllergyTerms(listOf(allergy.lowercase(Locale.getDefault())))
+                if (expanded.any { keyword -> haystack.contains(keyword) }) {
+                    conflicts.add("$memberName (Dị ứng: $allergy)")
+                }
+            }
+        }
+        return conflicts.distinct()
+    }
+
+    private fun expandAllergyTerms(rawTerms: List<String>): Set<String> {
+        val expanded = mutableSetOf<String>()
+        for (term in rawTerms) {
+            expanded.add(term)
+            when {
+                term.contains("hải sản") || term.contains("hai san") -> {
+                    expanded.addAll(
+                        listOf("hải sản", "tôm", "cua", "cá", "mực", "ngao", "hàu", "ghẹ", "ốc", "sò", "tép", "rong biển")
+                    )
+                }
+                term.contains("đậu phộng") || term.contains("lạc") -> {
+                    expanded.addAll(listOf("đậu phộng", "lạc"))
+                }
+                term.contains("sữa") -> expanded.add("sữa")
+                term.contains("trứng") -> expanded.add("trứng")
+                term.contains("thịt bò") || term == "bò" -> expanded.add("bò")
+                term.contains("thịt gà") || term == "gà" -> expanded.add("gà")
+            }
+        }
+        return expanded
+    }
+
+    private fun setMatchesAllergies(set: SampleMealSet, allergyKeywords: Set<String>): Boolean {
+        val combinedText = buildString {
+            append(set.allergens.joinToString(" "))
+            append(' ')
+            set.items.forEach { item ->
+                append(item.title).append(' ')
+                append(item.dishes.joinToString(" ")).append(' ')
+                append(item.note).append(' ')
+            }
+        }.lowercase(Locale.getDefault())
+
+        return allergyKeywords.any { keyword -> combinedText.contains(keyword) }
+    }
+
     private fun setLoading(loading: Boolean) {
         isMutating = loading
         btnApplyMenu.isEnabled = !loading
         btnChangeMenu.isEnabled = !loading
+    }
+
+    private fun mealTypeLabel(type: String): String = when (type) {
+        Meal.TYPE_BREAKFAST -> "Bữa Sáng"
+        Meal.TYPE_DINNER -> "Bữa Tối"
+        else -> "Bữa Trưa"
+    }
+
+    private fun formatDateKey(cal: Calendar): String =
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
+
+    private fun formatDayAndDate(cal: Calendar): String {
+        val dayLabel = when (cal.get(Calendar.DAY_OF_WEEK)) {
+            Calendar.MONDAY -> "Th 2"
+            Calendar.TUESDAY -> "Th 3"
+            Calendar.WEDNESDAY -> "Th 4"
+            Calendar.THURSDAY -> "Th 5"
+            Calendar.FRIDAY -> "Th 6"
+            Calendar.SATURDAY -> "Th 7"
+            else -> "CN"
+        }
+        val dm = SimpleDateFormat("dd/MM", Locale.US).format(cal.time)
+        return "$dayLabel, $dm"
+    }
+
+    private fun daysOffsetFromToday(cal: Calendar): Int {
+        val today = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val target = (cal.clone() as Calendar).apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val diffMillis = target.timeInMillis - today.timeInMillis
+        return (diffMillis / (24L * 60L * 60L * 1000L)).toInt()
+    }
+
+    private data class SampleMealItem(
+        val title: String,
+        val calories: Int,
+        val dishes: List<String>,
+        val note: String
+    )
+
+    private data class SampleMealSet(
+        val allergens: Set<String>,
+        val items: List<SampleMealItem>
+    )
+
+    companion object {
+        private val SAMPLE_MENU_BANK: Map<String, List<SampleMealSet>> = mapOf(
+            Meal.TYPE_BREAKFAST to listOf(
+                SampleMealSet(
+                    allergens = setOf("thịt bò", "đậu nành"),
+                    items = listOf(
+                        SampleMealItem(
+                            title = "Phở bò tái chín ít béo",
+                            calories = 420,
+                            dishes = listOf("Bánh phở", "Thịt bò thăn", "Hành lá, gừng"),
+                            note = "Nước dùng ninh xương trong, ít muối, ấm bụng buổi sáng."
+                        ),
+                        SampleMealItem(
+                            title = "Sữa đậu nành ấm ít đường",
+                            calories = 110,
+                            dishes = listOf("Đậu nành nguyên chất", "Đường phèn nhẹ"),
+                            note = "Bổ sung đạm thực vật nhẹ nhàng."
+                        ),
+                        SampleMealItem(
+                            title = "Chuối tiêu chín tráng miệng",
+                            calories = 95,
+                            dishes = listOf("Chuối chín", "Kali", "Chất xơ"),
+                            note = "Hỗ trợ tiêu hóa và ổn định huyết áp buổi sáng."
+                        )
+                    )
+                ),
+                SampleMealSet(
+                    allergens = setOf("thịt heo", "hạt"),
+                    items = listOf(
+                        SampleMealItem(
+                            title = "Cháo thịt bằm cà rốt hạt sen",
+                            calories = 340,
+                            dishes = listOf("Gạo tẻ", "Thịt nạc băm", "Cà rốt", "Hạt sen"),
+                            note = "Nấu mềm nhừ, dễ tiêu hóa cho người lớn tuổi và trẻ nhỏ."
+                        ),
+                        SampleMealItem(
+                            title = "Sữa hạt óc chó hạnh nhân",
+                            calories = 130,
+                            dishes = listOf("Óc chó", "Hạnh nhân", "Sữa hạt"),
+                            note = "Không lactose, giàu Omega-3 thực vật."
+                        ),
+                        SampleMealItem(
+                            title = "Táo đỏ cắt lát",
+                            calories = 75,
+                            dishes = listOf("Táo tươi", "Vitamin C", "Chất xơ"),
+                            note = "Thanh mát, bổ sung vitamin tự nhiên."
+                        )
+                    )
+                ),
+                SampleMealSet(
+                    allergens = setOf("hải sản", "cua", "tôm"),
+                    items = listOf(
+                        SampleMealItem(
+                            title = "Bún riêu cua đồng đậu hũ",
+                            calories = 410,
+                            dishes = listOf("Bún tươi", "Cua đồng", "Đậu phụ", "Cà chua"),
+                            note = "Giàu canxi tự nhiên từ cua đồng, ăn kèm rau sống."
+                        ),
+                        SampleMealItem(
+                            title = "Trà hoa cúc táo đỏ ấm",
+                            calories = 35,
+                            dishes = listOf("Hoa cúc", "Táo đỏ"),
+                            note = "Thanh nhiệt, thư giãn tinh thần."
+                        ),
+                        SampleMealItem(
+                            title = "Đu đủ chín",
+                            calories = 80,
+                            dishes = listOf("Đu đủ", "Beta-carotene"),
+                            note = "Giúp tiêu hóa tốt sau bữa sáng."
+                        )
+                    )
+                ),
+                SampleMealSet(
+                    allergens = setOf("trứng", "sữa"),
+                    items = listOf(
+                        SampleMealItem(
+                            title = "Bánh mì nguyên cám trứng ốp la",
+                            calories = 380,
+                            dishes = listOf("Bánh mì nguyên cám", "Trứng gà", "Xà lách, cà chua"),
+                            note = "Cung cấp tinh bột chậm và đạm dễ hấp thu."
+                        ),
+                        SampleMealItem(
+                            title = "Sữa chua không đường hạt chia",
+                            calories = 115,
+                            dishes = listOf("Sữa chua", "Hạt chia"),
+                            note = "Tốt cho hệ vi sinh đường ruột."
+                        ),
+                        SampleMealItem(
+                            title = "Ổi giòn ít hạt",
+                            calories = 65,
+                            dishes = listOf("Ổi tươi", "Vitamin C"),
+                            note = "Giàu chất xơ, ít đường."
+                        )
+                    )
+                )
+            ),
+            Meal.TYPE_LUNCH to listOf(
+                SampleMealSet(
+                    allergens = setOf("thịt heo", "trứng"),
+                    items = listOf(
+                        SampleMealItem(
+                            title = "Thịt heo kho trứng cút mềm",
+                            calories = 320,
+                            dishes = listOf("Thịt nạc vai", "Trứng cút", "Nước dừa tươi"),
+                            note = "Kho nhừ giảm mặn, phù hợp mọi lứa tuổi."
+                        ),
+                        SampleMealItem(
+                            title = "Canh bí đỏ nấu thịt bằm",
+                            calories = 165,
+                            dishes = listOf("Bí đỏ", "Thịt nạc băm", "Hành ngò"),
+                            note = "Ngọt tự nhiên, giàu vitamin A tốt cho mắt."
+                        ),
+                        SampleMealItem(
+                            title = "Cải thìa luộc chấm nước tương tỏi",
+                            calories = 85,
+                            dishes = listOf("Cải thìa", "Tỏi băm", "Nước tương nhạt"),
+                            note = "Thanh đạm, bổ sung chất xơ hòa tan."
+                        )
+                    )
+                ),
+                SampleMealSet(
+                    allergens = setOf("hải sản", "cá"),
+                    items = listOf(
+                        SampleMealItem(
+                            title = "Cá lóc kho tộ ít muối",
+                            calories = 290,
+                            dishes = listOf("Cá lóc đồng", "Hành tím", "Tiêu xanh"),
+                            note = "Giàu đạm dễ tiêu, ít chất béo bão hòa."
+                        ),
+                        SampleMealItem(
+                            title = "Canh chua cá lóc bông điên điển",
+                            calories = 180,
+                            dishes = listOf("Cá lóc", "Cà chua", "Dứa, giá đỗ"),
+                            note = "Chua thanh kích thích vị giác bữa trưa."
+                        ),
+                        SampleMealItem(
+                            title = "Rau muống xào tỏi ít dầu",
+                            calories = 110,
+                            dishes = listOf("Rau muống", "Tỏi", "Dầu ô liu"),
+                            note = "Xào nhanh giữ độ giòn và vitamin."
+                        )
+                    )
+                ),
+                SampleMealSet(
+                    allergens = setOf("thịt gà"),
+                    items = listOf(
+                        SampleMealItem(
+                            title = "Ức gà áp chảo sốt gừng mật ong",
+                            calories = 285,
+                            dishes = listOf("Ức gà", "Gừng tươi", "Mật ong"),
+                            note = "Giàu đạm nạc, ít mỡ, tốt cho người kiểm soát cân nặng."
+                        ),
+                        SampleMealItem(
+                            title = "Canh rau ngót nấu thịt bằm",
+                            calories = 140,
+                            dishes = listOf("Rau ngót", "Thịt nạc băm"),
+                            note = "Mát gan, thanh nhiệt cơ thể."
+                        ),
+                        SampleMealItem(
+                            title = "Đậu que xào nấm đông cô",
+                            calories = 120,
+                            dishes = listOf("Đậu que", "Nấm đông cô", "Cà rốt"),
+                            note = "Giàu chất xơ và khoáng chất thực vật."
+                        )
+                    )
+                ),
+                SampleMealSet(
+                    allergens = setOf("hải sản", "tôm", "thịt heo"),
+                    items = listOf(
+                        SampleMealItem(
+                            title = "Tôm rim thịt ba chỉ ít đường",
+                            calories = 340,
+                            dishes = listOf("Tôm sú", "Thịt ba chỉ", "Hành lá"),
+                            note = "Đậm đà đưa cơm, giàu canxi và đạm."
+                        ),
+                        SampleMealItem(
+                            title = "Canh bầu nấu tôm tươi",
+                            calories = 145,
+                            dishes = listOf("Bầu non", "Tôm băm", "Ngò rí"),
+                            note = "Thanh mát, dễ nuốt cho người cao tuổi."
+                        ),
+                        SampleMealItem(
+                            title = "Cải ngọt luộc gừng",
+                            calories = 75,
+                            dishes = listOf("Cải ngọt", "Gừng lát"),
+                            note = "Giảm dầu mỡ, hỗ trợ tiêu hóa."
+                        )
+                    )
+                ),
+                SampleMealSet(
+                    allergens = setOf("đậu nành"),
+                    items = listOf(
+                        SampleMealItem(
+                            title = "Đậu phụ nhồi thịt sốt cà chua",
+                            calories = 295,
+                            dishes = listOf("Đậu phụ non", "Thịt nạc", "Cà chua, mộc nhĩ"),
+                            note = "Mềm mịn, kết hợp đạm động vật và thực vật."
+                        ),
+                        SampleMealItem(
+                            title = "Canh mướp hương nấu nấm rơm",
+                            calories = 115,
+                            dishes = listOf("Mướp hương", "Nấm rơm", "Hành ngò"),
+                            note = "Ngọt thanh tự nhiên, không dầu mỡ."
+                        ),
+                        SampleMealItem(
+                            title = "Bông cải xanh luộc",
+                            calories = 90,
+                            dishes = listOf("Bông cải xanh", "Cà rốt"),
+                            note = "Giàu vitamin C và chất chống oxy hóa."
+                        )
+                    )
+                )
+            ),
+            Meal.TYPE_DINNER to listOf(
+                SampleMealSet(
+                    allergens = setOf("thịt bò"),
+                    items = listOf(
+                        SampleMealItem(
+                            title = "Thịt bò xào bông cải xanh",
+                            calories = 275,
+                            dishes = listOf("Thịt bò thăn", "Bông cải xanh", "Tỏi"),
+                            note = "Giàu sắt và vitamin C giúp hấp thu tốt."
+                        ),
+                        SampleMealItem(
+                            title = "Canh sườn hầm củ sen",
+                            calories = 210,
+                            dishes = listOf("Sườn non", "Củ sen", "Cà rốt"),
+                            note = "Nấu nhạt thanh đạm, tốt cho giấc ngủ."
+                        ),
+                        SampleMealItem(
+                            title = "Rau lang luộc chấm mè",
+                            calories = 95,
+                            dishes = listOf("Rau lang", "Mè rang"),
+                            note = "Nhuận tràng, nhẹ bụng buổi tối."
+                        )
+                    )
+                ),
+                SampleMealSet(
+                    allergens = setOf("hải sản", "cá", "rong biển"),
+                    items = listOf(
+                        SampleMealItem(
+                            title = "Cá hồi áp chảo sốt chanh dây",
+                            calories = 310,
+                            dishes = listOf("Phi lê cá hồi", "Chanh dây", "Măng tây"),
+                            note = "Giàu Omega-3 tốt cho tim mạch và trí não."
+                        ),
+                        SampleMealItem(
+                            title = "Canh rong biển đậu phụ non",
+                            calories = 135,
+                            dishes = listOf("Rong biển", "Đậu phụ non", "Gừng"),
+                            note = "Nhẹ bụng, giàu khoáng chất."
+                        ),
+                        SampleMealItem(
+                            title = "Salad dưa leo cà chua bi",
+                            calories = 80,
+                            dishes = listOf("Dưa leo", "Cà chua bi", "Dầu giấm nhẹ"),
+                            note = "Tươi mát, ít calo cho bữa tối."
+                        )
+                    )
+                ),
+                SampleMealSet(
+                    allergens = setOf("trứng", "thịt heo"),
+                    items = listOf(
+                        SampleMealItem(
+                            title = "Trứng hấp thịt bằm nấm hương",
+                            calories = 250,
+                            dishes = listOf("Trứng gà", "Thịt nạc băm", "Nấm hương"),
+                            note = "Mềm mịn, ít dầu mỡ, dễ tiêu hóa buổi tối."
+                        ),
+                        SampleMealItem(
+                            title = "Canh cải thảo cuộn thịt",
+                            calories = 175,
+                            dishes = listOf("Cải thảo", "Thịt băm", "Hành lá"),
+                            note = "Thanh ngọt, không gây nặng bụng trước khi ngủ."
+                        ),
+                        SampleMealItem(
+                            title = "Đậu bắp luộc",
+                            calories = 75,
+                            dishes = listOf("Đậu bắp", "Chất xơ hòa tan"),
+                            note = "Hỗ trợ kiểm soát đường huyết."
+                        )
+                    )
+                ),
+                SampleMealSet(
+                    allergens = setOf("thịt gà", "trứng"),
+                    items = listOf(
+                        SampleMealItem(
+                            title = "Gà hấp lá chanh bỏ da",
+                            calories = 265,
+                            dishes = listOf("Thịt gà ta", "Lá chanh", "Gừng"),
+                            note = "Ít béo, giữ trọn vị ngọt tự nhiên."
+                        ),
+                        SampleMealItem(
+                            title = "Canh bí đao nấu gừng",
+                            calories = 110,
+                            dishes = listOf("Bí đao", "Gừng thái sợi", "Ngò rí"),
+                            note = "Thanh mát, giảm tích nước."
+                        ),
+                        SampleMealItem(
+                            title = "Mướp đắng xào trứng",
+                            calories = 145,
+                            dishes = listOf("Mướp đắng", "Trứng gà"),
+                            note = "Hỗ trợ thanh nhiệt và ổn định đường huyết."
+                        )
+                    )
+                )
+            )
+        )
     }
 }

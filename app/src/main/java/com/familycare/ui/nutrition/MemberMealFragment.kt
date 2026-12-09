@@ -8,6 +8,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
@@ -19,27 +20,41 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.familycare.HomeActivity
 import com.familycare.R
+import com.familycare.data.model.FamilyMember
 import com.familycare.data.model.Meal
+import com.familycare.data.repository.FamilyRepository
 import com.familycare.data.repository.MealRepository
 import com.familycare.util.MedicationUiHelper
 import com.familycare.util.SessionManager
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.imageview.ShapeableImageView
 import com.google.android.material.shape.CornerFamily
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
-import java.util.Date
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 
 class MemberMealFragment : Fragment() {
 
     private val mealRepository by lazy { MealRepository() }
+    private val familyRepository by lazy { FamilyRepository() }
     private lateinit var sessionManager: SessionManager
 
     private lateinit var tvFamilyName: TextView
+    private lateinit var tvHeading: TextView
+    private lateinit var btnPrevDate: ImageButton
+    private lateinit var btnNextDate: ImageButton
     private lateinit var tvDate: TextView
     private lateinit var tvNoteTitle: TextView
     private lateinit var tvNoteTime: TextView
     private lateinit var tvNoteBody: TextView
+    private lateinit var tvMedicalBanner: TextView
 
     private lateinit var tvBreakfastStatus: TextView
     private lateinit var tvBreakfastTitle: TextView
@@ -54,7 +69,11 @@ class MemberMealFragment : Fragment() {
     private lateinit var tvDinnerTitle: TextView
     private lateinit var tvDinnerDesc: TextView
 
-    private val currentDate: String = MedicationUiHelper.todayDateString()
+    private val selectedCalendar: Calendar = Calendar.getInstance()
+    private val selectedDateFlow = MutableStateFlow(formatDateKey(selectedCalendar))
+
+    private var currentMeals: List<Meal> = emptyList()
+    private var familyMembers: List<FamilyMember> = emptyList()
     private var isMutating: Boolean = false
     private var lunchConfirmed: Boolean = false
 
@@ -71,16 +90,22 @@ class MemberMealFragment : Fragment() {
         sessionManager = SessionManager(requireContext())
 
         bindViews(view)
+        setupDateControls()
         setupActions()
-        observeTodayMeals()
+        updateDateHeaderUi()
+        observeFamilyAndMeals()
     }
 
     private fun bindViews(view: View) {
         tvFamilyName = view.findViewById(R.id.tvMemberMealFamilyName)
+        tvHeading = view.findViewById(R.id.tvMemberMealHeading)
+        btnPrevDate = view.findViewById(R.id.btnMemberMealPrevDate)
+        btnNextDate = view.findViewById(R.id.btnMemberMealNextDate)
         tvDate = view.findViewById(R.id.tvMemberMealDate)
         tvNoteTitle = view.findViewById(R.id.tvMemberMealNoteTitle)
         tvNoteTime = view.findViewById(R.id.tvMemberMealNoteTime)
         tvNoteBody = view.findViewById(R.id.tvMemberMealNoteBody)
+        tvMedicalBanner = view.findViewById(R.id.tvMemberMealMedicalBanner)
 
         tvBreakfastStatus = view.findViewById(R.id.tvMemberBreakfastStatus)
         tvBreakfastTitle = view.findViewById(R.id.tvMemberBreakfastTitle)
@@ -98,8 +123,38 @@ class MemberMealFragment : Fragment() {
         sessionManager.getFamilyName()?.takeIf { it.isNotBlank() }?.let {
             tvFamilyName.text = it
         }
-        tvDate.text = MedicationUiHelper.formatDayHeader(Date(), isToday = true)
         btnAddMeal.text = "Thêm món ăn của tôi"
+    }
+
+    private fun setupDateControls() {
+        btnPrevDate.setOnClickListener {
+            selectedCalendar.add(Calendar.DAY_OF_YEAR, -1)
+            updateDateHeaderUi()
+            selectedDateFlow.value = formatDateKey(selectedCalendar)
+        }
+        btnNextDate.setOnClickListener {
+            selectedCalendar.add(Calendar.DAY_OF_YEAR, 1)
+            updateDateHeaderUi()
+            selectedDateFlow.value = formatDateKey(selectedCalendar)
+        }
+    }
+
+    private fun updateDateHeaderUi() {
+        if (!isAdded || view == null) return
+        val offset = daysOffsetFromToday(selectedCalendar)
+        val formattedDay = formatDayAndDate(selectedCalendar)
+        tvHeading.text = when (offset) {
+            -1 -> "Bữa ăn hôm qua"
+            0 -> "Bữa ăn hôm nay"
+            1 -> "Bữa ăn ngày mai"
+            else -> "Bữa ăn trong ngày"
+        }
+        tvDate.text = when (offset) {
+            -1 -> "Hôm qua, $formattedDay"
+            0 -> "Hôm nay, $formattedDay"
+            1 -> "Ngày mai, $formattedDay"
+            else -> formattedDay
+        }
     }
 
     private fun setupActions() {
@@ -116,48 +171,124 @@ class MemberMealFragment : Fragment() {
         }
 
         btnAddMeal.setOnClickListener {
-            showAddMealDialog()
+            showAddOrEditMealDialog(existingMeal = null)
+        }
+
+        tvBreakfastTitle.setOnClickListener {
+            val breakfasts = currentMeals.filter { it.mealType == Meal.TYPE_BREAKFAST }
+            onMealGroupClicked(breakfasts, "Bữa Sáng")
+        }
+
+        tvDinnerTitle.setOnClickListener {
+            val dinners = currentMeals.filter { it.mealType == Meal.TYPE_DINNER }
+            onMealGroupClicked(dinners, "Bữa Tối")
         }
     }
 
-    private fun observeTodayMeals() {
+    private fun onMealGroupClicked(meals: List<Meal>, label: String) {
+        if (meals.isEmpty()) return
+        if (meals.size == 1) {
+            showMealDetailBottomSheet(meals.first())
+            return
+        }
+        val ctx = context ?: return
+        val titles = meals.map { "${it.title} (${it.calories} kcal)" }.toTypedArray()
+        AlertDialog.Builder(ctx)
+            .setTitle("Chọn món $label")
+            .setItems(titles) { _, which ->
+                showMealDetailBottomSheet(meals[which])
+            }
+            .setNegativeButton("Đóng", null)
+            .show()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observeFamilyAndMeals() {
         val familyId = sessionManager.getFamilyId().orEmpty()
         if (familyId.isBlank()) {
+            currentMeals = emptyList()
+            familyMembers = emptyList()
+            updateMedicalBanner()
             renderMeals(emptyList())
             return
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                mealRepository.observeMealsByDate(familyId, currentDate)
-                    .catch { error ->
-                        Toast.makeText(
-                            requireContext(),
-                            error.localizedMessage ?: "Không thể tải thực đơn hôm nay.",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                    .collect { meals ->
-                        renderMeals(meals)
-                    }
+                launch {
+                    familyRepository.observeFamilyMembers(familyId)
+                        .catch {
+                            // Keep UI working even if member stream fails
+                        }
+                        .collect { members ->
+                            if (!isAdded || view == null) return@collect
+                            familyMembers = members
+                            updateMedicalBanner()
+                        }
+                }
+
+                launch {
+                    selectedDateFlow
+                        .flatMapLatest { date ->
+                            if (date.isBlank()) flowOf(emptyList())
+                            else mealRepository.observeMealsByDate(familyId, date)
+                        }
+                        .catch { error ->
+                            if (!isAdded || view == null) return@catch
+                            Toast.makeText(
+                                requireContext(),
+                                error.localizedMessage ?: "Không thể tải thực đơn.",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                        .collect { meals ->
+                            if (!isAdded || view == null) return@collect
+                            currentMeals = meals
+                            renderMeals(meals)
+                        }
+                }
             }
         }
     }
 
+    private fun updateMedicalBanner() {
+        if (!isAdded || view == null) return
+        val alerts = familyMembers.mapNotNull { member ->
+            val allergies = member.healthProfile.allergies.map { it.trim() }.filter { it.isNotEmpty() }
+            val diseases = member.healthProfile.chronicDiseases.map { it.trim() }.filter { it.isNotEmpty() }
+            if (allergies.isEmpty() && diseases.isEmpty()) {
+                null
+            } else {
+                val details = buildList {
+                    if (allergies.isNotEmpty()) add("Dị ứng: ${allergies.joinToString(", ")}")
+                    if (diseases.isNotEmpty()) add("Bệnh nền: ${diseases.joinToString(", ")}")
+                }
+                val name = member.displayName.ifBlank { member.relation.ifBlank { "Thành viên" } }
+                "$name (${details.joinToString("; ")})"
+            }
+        }
+
+        tvMedicalBanner.text = if (alerts.isEmpty()) {
+            "Chưa có ghi nhận dị ứng hoặc bệnh nền. Cập nhật tại Hồ sơ sức khỏe để nhận cảnh báo khi thêm món."
+        } else {
+            "Lưu ý gia đình: ${alerts.joinToString(" • ")}"
+        }
+    }
+
     private fun renderMeals(meals: List<Meal>) {
-        // Family note from latest meal with a note
+        if (!isAdded || view == null) return
+
         val noteMeal = meals.lastOrNull { it.note.isNotBlank() }
         if (noteMeal != null) {
             tvNoteTitle.text = "Ghi chú bữa ăn (${mealTypeLabel(noteMeal.mealType)})"
-            tvNoteTime.text = MedicationUiHelper.formatTime(noteMeal.createdAt).ifBlank { "Hôm nay" }
+            tvNoteTime.text = MedicationUiHelper.formatTime(noteMeal.createdAt).ifBlank { tvDate.text }
             tvNoteBody.text = noteMeal.note
         } else {
             tvNoteTitle.text = "Ghi chú bữa ăn gia đình"
-            tvNoteTime.text = "Hôm nay"
-            tvNoteBody.text = "Chưa có ghi chú bữa ăn mới hôm nay."
+            tvNoteTime.text = tvDate.text
+            tvNoteBody.text = "Chưa có ghi chú bữa ăn mới."
         }
 
-        // Breakfast
         val breakfasts = meals.filter { it.mealType == Meal.TYPE_BREAKFAST }
         if (breakfasts.isEmpty()) {
             tvBreakfastStatus.text = "Chưa có món"
@@ -170,7 +301,6 @@ class MemberMealFragment : Fragment() {
             tvBreakfastBadge.text = "$totalCal kcal"
         }
 
-        // Lunch
         val lunches = meals.filter { it.mealType == Meal.TYPE_LUNCH }
         lunchDishesContainer.removeAllViews()
         if (lunches.isEmpty()) {
@@ -180,14 +310,13 @@ class MemberMealFragment : Fragment() {
             lunchDishesContainer.addView(buildEmptyLunchTile())
         } else {
             if (!lunchConfirmed) {
-                tvLunchStatus.text = "${lunches.size} MÓN HÔM NAY"
+                tvLunchStatus.text = "${lunches.size} MÓN"
             }
             lunches.forEach { meal ->
                 lunchDishesContainer.addView(buildLunchDishTile(meal))
             }
         }
 
-        // Dinner
         val dinners = meals.filter { it.mealType == Meal.TYPE_DINNER }
         if (dinners.isEmpty()) {
             tvDinnerStatus.text = "Dự kiến"
@@ -212,7 +341,7 @@ class MemberMealFragment : Fragment() {
             setBackgroundResource(R.drawable.bg_member_meal_food_tile)
             val pad = resources.getDimensionPixelSize(R.dimen.card_gap)
             setPadding(pad, pad, pad, pad)
-            text = "Chưa có món ăn bữa trưa nào được thêm hôm nay."
+            text = "Chưa có món ăn bữa trưa nào được thêm."
         }
     }
 
@@ -277,27 +406,84 @@ class MemberMealFragment : Fragment() {
         tile.addView(textCol)
 
         tile.setOnClickListener {
-            onMealClicked(meal)
+            showMealDetailBottomSheet(meal)
         }
         return tile
     }
 
-    private fun onMealClicked(meal: Meal) {
+    private fun showMealDetailBottomSheet(meal: Meal) {
+        val ctx = context ?: return
+        val dialog = BottomSheetDialog(ctx)
+        val sheetView = LayoutInflater.from(ctx).inflate(R.layout.dialog_meal_detail, null)
+        dialog.setContentView(sheetView)
+
+        val tvTypeBadge = sheetView.findViewById<TextView>(R.id.tvMealDetailTypeBadge)
+        val tvCalories = sheetView.findViewById<TextView>(R.id.tvMealDetailCalories)
+        val tvTitle = sheetView.findViewById<TextView>(R.id.tvMealDetailTitle)
+        val tvCreator = sheetView.findViewById<TextView>(R.id.tvMealDetailCreator)
+        val tvDishes = sheetView.findViewById<TextView>(R.id.tvMealDetailDishes)
+        val tvNote = sheetView.findViewById<TextView>(R.id.tvMealDetailNote)
+        val tvPermissionHint = sheetView.findViewById<TextView>(R.id.tvMealDetailPermissionHint)
+        val layoutActions = sheetView.findViewById<LinearLayout>(R.id.layoutMealDetailActions)
+        val btnEdit = sheetView.findViewById<MaterialButton>(R.id.btnMealDetailEdit)
+        val btnDelete = sheetView.findViewById<MaterialButton>(R.id.btnMealDetailDelete)
+        val btnClose = sheetView.findViewById<MaterialButton>(R.id.btnMealDetailClose)
+
+        tvTypeBadge.text = mealTypeLabel(meal.mealType)
+        tvCalories.text = "${meal.calories} kcal"
+        tvTitle.text = meal.title
+        tvCreator.text = "Người tạo: ${resolveCreatorName(meal.createdBy)}"
+        tvDishes.text = meal.dishes.joinToString(", ").ifBlank { "Chưa cập nhật thành phần" }
+        tvNote.text = meal.note.ifBlank { "Không có ghi chú" }
+
         val currentUid = sessionManager.getUid().orEmpty()
         val isAdmin = sessionManager.getRole() == HomeActivity.ROLE_PARENT
-        val canDelete = isAdmin || meal.createdBy == currentUid
-        if (!canDelete) return
+        val canModify = isAdmin || meal.createdBy == currentUid
 
-        AlertDialog.Builder(requireContext())
-            .setTitle(meal.title)
-            .setMessage("Bạn có muốn xóa món ăn này khỏi thực đơn?")
+        if (canModify) {
+            layoutActions.visibility = View.VISIBLE
+            tvPermissionHint.visibility = View.GONE
+            btnEdit.setOnClickListener {
+                dialog.dismiss()
+                showAddOrEditMealDialog(meal)
+            }
+            btnDelete.setOnClickListener {
+                dialog.dismiss()
+                confirmDeleteMeal(meal)
+            }
+        } else {
+            layoutActions.visibility = View.GONE
+            tvPermissionHint.visibility = View.VISIBLE
+        }
+
+        btnClose.setOnClickListener { dialog.dismiss() }
+        dialog.show()
+    }
+
+    private fun resolveCreatorName(createdBy: String): String {
+        val currentUid = sessionManager.getUid().orEmpty()
+        if (createdBy.isNotBlank() && createdBy == currentUid) {
+            return sessionManager.getFullName()?.takeIf { it.isNotBlank() } ?: "Bạn"
+        }
+        val member = familyMembers.firstOrNull { it.uid == createdBy }
+        return member?.displayName?.takeIf { it.isNotBlank() } ?: "Thành viên gia đình"
+    }
+
+    private fun confirmDeleteMeal(meal: Meal) {
+        val ctx = context ?: return
+        val familyId = sessionManager.getFamilyId().orEmpty()
+        if (familyId.isBlank() || isMutating) return
+
+        AlertDialog.Builder(ctx)
+            .setTitle("Xóa món ăn")
+            .setMessage("Bạn có chắc muốn xóa \"${meal.title}\" khỏi thực đơn?")
             .setPositiveButton("Xóa") { _, _ ->
-                val familyId = sessionManager.getFamilyId().orEmpty()
-                if (familyId.isBlank() || isMutating) return@setPositiveButton
-                isMutating = true
+                if (isMutating) return@setPositiveButton
+                setLoading(true)
                 viewLifecycleOwner.lifecycleScope.launch {
                     val result = mealRepository.deleteMeal(familyId, meal.id)
-                    isMutating = false
+                    if (!isAdded || view == null) return@launch
+                    setLoading(false)
                     result.onSuccess {
                         Toast.makeText(requireContext(), "Đã xóa món ăn.", Toast.LENGTH_SHORT).show()
                     }.onFailure { error ->
@@ -309,18 +495,18 @@ class MemberMealFragment : Fragment() {
                     }
                 }
             }
-            .setNegativeButton("Đóng", null)
+            .setNegativeButton("Hủy", null)
             .show()
     }
 
-    private fun showAddMealDialog() {
+    private fun showAddOrEditMealDialog(existingMeal: Meal?) {
+        val ctx = context ?: return
         val familyId = sessionManager.getFamilyId().orEmpty()
         if (familyId.isBlank()) {
-            Toast.makeText(requireContext(), "Bạn chưa tham gia gia đình nào.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, "Bạn chưa tham gia gia đình nào.", Toast.LENGTH_SHORT).show()
             return
         }
 
-        val ctx = requireContext()
         val container = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             val pad = resources.getDimensionPixelSize(R.dimen.space_lg)
@@ -331,22 +517,37 @@ class MemberMealFragment : Fragment() {
         val mealTypeValues = arrayOf(Meal.TYPE_BREAKFAST, Meal.TYPE_LUNCH, Meal.TYPE_DINNER)
         val spinnerType = Spinner(ctx).apply {
             adapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, mealTypeLabels)
-            setSelection(1)
+            val initialType = existingMeal?.mealType ?: Meal.TYPE_LUNCH
+            setSelection(mealTypeValues.indexOf(initialType).coerceAtLeast(0))
         }
-        val etTitle = EditText(ctx).apply { hint = "Tên món ăn (VD: Cháo sườn mềm)" }
+        val etTitle = EditText(ctx).apply {
+            hint = "Tên món ăn (VD: Cháo sườn mềm)"
+            setText(existingMeal?.title.orEmpty())
+        }
         val etCalories = EditText(ctx).apply {
             hint = "Năng lượng (kcal)"
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            if (existingMeal != null && existingMeal.calories > 0) {
+                setText(existingMeal.calories.toString())
+            }
         }
-        val etNote = EditText(ctx).apply { hint = "Ghi chú thêm" }
+        val etDishes = EditText(ctx).apply {
+            hint = "Thành phần (cách nhau dấu phẩy)"
+            setText(existingMeal?.dishes?.joinToString(", ").orEmpty())
+        }
+        val etNote = EditText(ctx).apply {
+            hint = "Ghi chú thêm"
+            setText(existingMeal?.note.orEmpty())
+        }
 
         container.addView(spinnerType)
         container.addView(etTitle)
         container.addView(etCalories)
+        container.addView(etDishes)
         container.addView(etNote)
 
         AlertDialog.Builder(ctx)
-            .setTitle("Thêm món ăn hôm nay")
+            .setTitle(if (existingMeal == null) "Thêm món ăn" else "Cập nhật món ăn")
             .setView(container)
             .setPositiveButton("Lưu") { _, _ ->
                 val title = etTitle.text.toString().trim()
@@ -355,44 +556,168 @@ class MemberMealFragment : Fragment() {
                     return@setPositiveButton
                 }
                 val calories = etCalories.text.toString().trim().toIntOrNull() ?: 0
+                val dishes = etDishes.text.toString()
+                    .split(",")
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
                 val note = etNote.text.toString().trim()
                 val mealType = mealTypeValues[spinnerType.selectedItemPosition]
 
-                if (isMutating) return@setPositiveButton
-                isMutating = true
-                btnAddMeal.isEnabled = false
-                viewLifecycleOwner.lifecycleScope.launch {
-                    val result = mealRepository.addMeal(
-                        familyId,
-                        Meal(
-                            date = currentDate,
-                            mealType = mealType,
-                            title = title,
-                            calories = calories,
-                            note = note,
-                            createdBy = sessionManager.getUid().orEmpty()
+                val allergyWarnings = findAllergyConflicts(title, dishes)
+                if (allergyWarnings.isNotEmpty()) {
+                    AlertDialog.Builder(ctx)
+                        .setTitle("Cảnh báo dị ứng gia đình")
+                        .setMessage(
+                            "Món \"$title\" có thể chứa thành phần gây dị ứng:\n" +
+                                allergyWarnings.joinToString("\n") { "• $it" } +
+                                "\n\nBạn vẫn muốn lưu món này?"
                         )
-                    )
-                    isMutating = false
-                    btnAddMeal.isEnabled = true
-                    result.onSuccess {
-                        Toast.makeText(ctx, "Đã thêm món ăn.", Toast.LENGTH_SHORT).show()
-                    }.onFailure { error ->
-                        Toast.makeText(
-                            ctx,
-                            error.localizedMessage ?: "Không thể lưu món ăn.",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
+                        .setPositiveButton("Vẫn lưu") { _, _ ->
+                            saveMeal(familyId, existingMeal, mealType, title, calories, dishes, note)
+                        }
+                        .setNegativeButton("Kiểm tra lại", null)
+                        .show()
+                } else {
+                    saveMeal(familyId, existingMeal, mealType, title, calories, dishes, note)
                 }
             }
             .setNegativeButton("Hủy", null)
             .show()
     }
 
+    private fun saveMeal(
+        familyId: String,
+        existingMeal: Meal?,
+        mealType: String,
+        title: String,
+        calories: Int,
+        dishes: List<String>,
+        note: String
+    ) {
+        if (isMutating) return
+        val targetDate = existingMeal?.date?.ifBlank { selectedDateFlow.value } ?: selectedDateFlow.value
+        setLoading(true)
+        viewLifecycleOwner.lifecycleScope.launch {
+            val result = if (existingMeal == null) {
+                mealRepository.addMeal(
+                    familyId,
+                    Meal(
+                        date = targetDate,
+                        mealType = mealType,
+                        title = title,
+                        calories = calories,
+                        dishes = dishes,
+                        note = note,
+                        createdBy = sessionManager.getUid().orEmpty()
+                    )
+                ).map { }
+            } else {
+                mealRepository.updateMeal(
+                    familyId,
+                    existingMeal.copy(
+                        mealType = mealType,
+                        title = title,
+                        calories = calories,
+                        dishes = dishes,
+                        note = note
+                    )
+                )
+            }
+            if (!isAdded || view == null) return@launch
+            setLoading(false)
+            result.onSuccess {
+                Toast.makeText(
+                    requireContext(),
+                    if (existingMeal == null) "Đã thêm món ăn." else "Đã cập nhật món ăn.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }.onFailure { error ->
+                Toast.makeText(
+                    requireContext(),
+                    error.localizedMessage ?: "Không thể lưu món ăn.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    private fun findAllergyConflicts(title: String, dishes: List<String>): List<String> {
+        val haystack = (listOf(title) + dishes).joinToString(" ").lowercase(Locale.getDefault())
+        if (haystack.isBlank()) return emptyList()
+
+        val conflicts = mutableListOf<String>()
+        for (member in familyMembers) {
+            val memberName = member.displayName.ifBlank { member.relation.ifBlank { "Thành viên" } }
+            val allergies = member.healthProfile.allergies.map { it.trim() }.filter { it.isNotEmpty() }
+            for (allergy in allergies) {
+                val expanded = expandAllergyTerms(allergy.lowercase(Locale.getDefault()))
+                if (expanded.any { keyword -> haystack.contains(keyword) }) {
+                    conflicts.add("$memberName (Dị ứng: $allergy)")
+                }
+            }
+        }
+        return conflicts.distinct()
+    }
+
+    private fun expandAllergyTerms(term: String): Set<String> {
+        val expanded = mutableSetOf(term)
+        when {
+            term.contains("hải sản") || term.contains("hai san") -> {
+                expanded.addAll(
+                    listOf("hải sản", "tôm", "cua", "cá", "mực", "ngao", "hàu", "ghẹ", "ốc", "sò", "tép", "rong biển")
+                )
+            }
+            term.contains("đậu phộng") || term.contains("lạc") -> expanded.addAll(listOf("đậu phộng", "lạc"))
+            term.contains("sữa") -> expanded.add("sữa")
+            term.contains("trứng") -> expanded.add("trứng")
+            term.contains("thịt bò") || term == "bò" -> expanded.add("bò")
+            term.contains("thịt gà") || term == "gà" -> expanded.add("gà")
+        }
+        return expanded
+    }
+
+    private fun setLoading(loading: Boolean) {
+        isMutating = loading
+        btnAddMeal.isEnabled = !loading
+    }
+
     private fun mealTypeLabel(type: String): String = when (type) {
         Meal.TYPE_BREAKFAST -> "Bữa Sáng"
         Meal.TYPE_DINNER -> "Bữa Tối"
         else -> "Bữa Trưa"
+    }
+
+    private fun formatDateKey(cal: Calendar): String =
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
+
+    private fun formatDayAndDate(cal: Calendar): String {
+        val dayLabel = when (cal.get(Calendar.DAY_OF_WEEK)) {
+            Calendar.MONDAY -> "Th 2"
+            Calendar.TUESDAY -> "Th 3"
+            Calendar.WEDNESDAY -> "Th 4"
+            Calendar.THURSDAY -> "Th 5"
+            Calendar.FRIDAY -> "Th 6"
+            Calendar.SATURDAY -> "Th 7"
+            else -> "CN"
+        }
+        val dm = SimpleDateFormat("dd/MM", Locale.US).format(cal.time)
+        return "$dayLabel, $dm"
+    }
+
+    private fun daysOffsetFromToday(cal: Calendar): Int {
+        val today = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val target = (cal.clone() as Calendar).apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val diffMillis = target.timeInMillis - today.timeInMillis
+        return (diffMillis / (24L * 60L * 60L * 1000L)).toInt()
     }
 }

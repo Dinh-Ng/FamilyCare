@@ -18,6 +18,90 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/space_xs"
-        android:text="Gợi ý món ăn &amp; cân bằng dinh dưỡng gia đình"
+        android:text="Thực đơn gia đình"
         android:textColor="@color/on_surface_variant" />
+
+    <!-- Compact Date Switcher -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_sm"
+        android:background="@drawable/bg_tab_container"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="@dimen/space_xs">
+
+        <ImageButton
+            android:id="@+id/btnNutritionPrevDate"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Ngày trước"
+            android:padding="@dimen/space_xs"
+            android:src="@drawable/ic_arrow_back" />
+
+        <TextView
+            android:id="@+id/tvNutritionDateLabel"
+            style="@style/TextAppearance.FamilyCare.TitleSmall"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:text="Hôm nay"
+            android:textColor="@color/on_surface" />
+
+        <ImageButton
+            android:id="@+id/btnNutritionNextDate"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Ngày sau"
+            android:padding="@dimen/space_xs"
+            android:src="@drawable/ic_arrow_right" />
+    </LinearLayout>
+
+    <!-- Quick Date Pills -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_xs"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/chipNutritionYesterday"
+            style="@style/TextAppearance.FamilyCare.LabelSmall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/space_xs"
+            android:background="@drawable/bg_stat_box"
+            android:paddingHorizontal="@dimen/space_sm"
+            android:paddingVertical="@dimen/space_xs"
+            android:text="Hôm qua"
+            android:textColor="@color/on_surface_variant" />
+
+        <TextView
+            android:id="@+id/chipNutritionToday"
+            style="@style/TextAppearance.FamilyCare.LabelSmall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/space_xs"
+            android:background="@drawable/bg_badge_tag"
+            android:paddingHorizontal="@dimen/space_sm"
+            android:paddingVertical="@dimen/space_xs"
+            android:text="Hôm nay"
+            android:textColor="@color/primary" />
+
+        <TextView
+            android:id="@+id/chipNutritionTomorrow"
+            style="@style/TextAppearance.FamilyCare.LabelSmall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_stat_box"
+            android:paddingHorizontal="@dimen/space_sm"
+            android:paddingVertical="@dimen/space_xs"
+            android:text="Ngày mai"
+            android:textColor="@color/on_surface_variant" />
+    </LinearLayout>
 </LinearLayout>

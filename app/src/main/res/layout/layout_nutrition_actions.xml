@@ -23,7 +23,7 @@
         android:layout_width="match_parent"
         android:layout_height="@dimen/cta_height_primary"
         android:layout_marginTop="@dimen/card_gap"
-        android:text="+ Thêm món ăn mới"
+        android:text="Thêm món ăn mới"
         android:textColor="@color/on_primary"
         app:icon="@drawable/ic_plus"
         app:iconGravity="textStart"

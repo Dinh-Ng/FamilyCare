@@ -44,6 +44,40 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/section_gap" />
 
+        <!-- Medical / Allergy Banner -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardNutritionMedicalBanner"
+            style="@style/Widget.FamilyCare.Card.Level1.Flush"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_sm">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="@dimen/space_md"
+                android:paddingVertical="@dimen/space_sm">
+
+                <ImageView
+                    android:layout_width="@dimen/icon_size_md"
+                    android:layout_height="@dimen/icon_size_md"
+                    android:layout_marginEnd="@dimen/space_sm"
+                    android:contentDescription="Lưu ý y tế"
+                    android:src="@drawable/ic_info_circle" />
+
+                <TextView
+                    android:id="@+id/tvNutritionMedicalBanner"
+                    style="@style/TextAppearance.FamilyCare.BodySmall"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Đang đồng bộ hồ sơ dị ứng &amp; bệnh nền gia đình..."
+                    android:textColor="@color/on_surface" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
         <!-- Component 5: Food Cards List -->
         <include
             android:id="@+id/sectionFoodCards"
