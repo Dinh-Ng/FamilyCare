@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Paint
 import android.os.Bundle
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -166,7 +167,7 @@ class HomeFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 combine(
                     familyRepository.observeFamilyMembers(familyId),
-                    healthMetricRepository.observeHealthMetrics(familyId, limitCount = 50L),
+                    healthMetricRepository.observeHealthMetrics(familyId),
                     mealRepository.observeMealsByDate(familyId, today)
                 ) { members, metrics, meals ->
                     Triple(members, metrics, meals)
@@ -205,7 +206,8 @@ class HomeFragment : Fragment() {
         val memberMetrics = metrics.filter { it.memberId == focusMember.uid }
         val latestWeight = memberMetrics.firstOrNull { it.type == HealthMetric.TYPE_WEIGHT }
         val latestBp = memberMetrics.firstOrNull { it.type == HealthMetric.TYPE_BLOOD_PRESSURE }
-        val heightCm = focusMember.healthProfile.heightCm
+        val rawHeight = focusMember.healthProfile.heightCm
+        val heightCm = if (rawHeight > 0.0 && rawHeight < 3.0) rawHeight * 100.0 else rawHeight
 
         tvHeightValue.text = if (heightCm > 0.0) heightCm.roundToInt().toString() else "--"
         tvWeightValue.text = if (latestWeight != null) {
@@ -214,11 +216,20 @@ class HomeFragment : Fragment() {
             "--"
         }
 
-        if (heightCm > 0.0 && latestWeight != null) {
+        if (heightCm > 0.0 && latestWeight != null && latestWeight.value1 > 0.0) {
             val heightM = heightCm / 100.0
-            val bmi = latestWeight.value1 / (heightM * heightM)
+            val rawBmi = latestWeight.value1 / (heightM * heightM)
+            val bmi = (rawBmi * 10.0).roundToInt() / 10.0
+            Log.d(
+                "HealthDebug",
+                "HomeFragment BMI -> memberId=${focusMember.uid}, heightCm=$heightCm, weightKg=${latestWeight.value1}, bmiResult=$bmi"
+            )
             tvBmiValue.text = String.format(Locale.US, "%.1f", bmi)
         } else {
+            Log.d(
+                "HealthDebug",
+                "HomeFragment BMI skipped -> memberId=${focusMember.uid}, heightCm=$heightCm, weightKg=${latestWeight?.value1}, bmiResult=null"
+            )
             tvBmiValue.text = "--"
         }
 

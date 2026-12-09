@@ -3,6 +3,7 @@ package com.familycare.ui.health
 import android.app.AlertDialog
 import android.os.Bundle
 import android.text.InputType
+import android.util.Log
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -161,7 +162,7 @@ class HealthFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 combine(
                     familyRepository.observeFamilyMembers(familyId),
-                    healthMetricRepository.observeHealthMetrics(familyId, limitCount = 50L)
+                    healthMetricRepository.observeHealthMetrics(familyId)
                 ) { familyMembers, metrics ->
                     familyMembers to metrics
                 }
@@ -297,13 +298,13 @@ class HealthFragment : Fragment() {
         }
 
         // Height from HealthProfile
-        val heightCm = member.healthProfile.heightCm
+        val heightCm = normalizeHeightCm(member.healthProfile.heightCm)
         if (heightCm > 0.0) {
             tvHeightValue.text = heightCm.roundToInt().toString()
             tvHeightStatus.text = "Nhóm máu: ${member.healthProfile.bloodType.ifBlank { "--" }}"
         } else {
             tvHeightValue.text = "--"
-            tvHeightStatus.text = "Chưa cập nhật"
+            tvHeightStatus.text = "Cập nhật ở Hồ sơ y tế"
         }
 
         // Weight
@@ -340,7 +341,12 @@ class HealthFragment : Fragment() {
         val weightKg = latestWeight?.value1 ?: 0.0
         if (heightCm > 0.0 && weightKg > 0.0) {
             val heightM = heightCm / 100.0
-            val bmi = weightKg / (heightM * heightM)
+            val rawBmi = weightKg / (heightM * heightM)
+            val bmi = (rawBmi * 10.0).roundToInt() / 10.0
+            Log.d(
+                "HealthDebug",
+                "HealthFragment BMI -> memberId=${member.uid}, heightCm=$heightCm, weightKg=$weightKg, bmiResult=$bmi"
+            )
             val bmiFormatted = String.format(Locale.US, "%.1f", bmi)
             val heightFormatted = String.format(Locale.US, "%.2fm", heightM)
             tvBmiSubtitle.text = "${member.displayName} ($heightFormatted - ${String.format(Locale.US, "%.1f", weightKg)}kg)"
@@ -358,10 +364,22 @@ class HealthFragment : Fragment() {
                 layoutBmiPointer.layoutParams = lp
             }
         } else {
-            tvBmiSubtitle.text = "${member.displayName} (Cần chiều cao & cân nặng)"
+            Log.d(
+                "HealthDebug",
+                "HealthFragment BMI skipped -> memberId=${member.uid}, heightCm=$heightCm, weightKg=$weightKg, bmiResult=null"
+            )
             tvBmiValue.text = "--"
             tvBmiPointerValue.text = "--"
-            tvBmiStatus.text = "Chưa đủ dữ liệu"
+            if (heightCm <= 0.0 && weightKg > 0.0) {
+                tvBmiSubtitle.text = "${member.displayName} (${String.format(Locale.US, "%.1f", weightKg)}kg - Chưa có chiều cao)"
+                tvBmiStatus.text = "Cập nhật chiều cao ở Hồ sơ y tế"
+            } else if (heightCm > 0.0) {
+                tvBmiSubtitle.text = "${member.displayName} (${String.format(Locale.US, "%.2fm", heightCm / 100.0)} - Chưa đo cân nặng)"
+                tvBmiStatus.text = "Hãy ghi nhận cân nặng"
+            } else {
+                tvBmiSubtitle.text = "${member.displayName} (Chưa có chiều cao & cân nặng)"
+                tvBmiStatus.text = "Cập nhật chiều cao ở Hồ sơ y tế"
+            }
         }
 
         // Medical History & Allergies Card
@@ -482,7 +500,7 @@ class HealthFragment : Fragment() {
             .setTitle("Ghi nhận chỉ số sức khỏe")
             .setView(container)
             .setPositiveButton("Lưu") { _, _ ->
-                val val1 = etValue1.text.toString().trim().toDoubleOrNull()
+                val val1 = parseDecimal(etValue1.text.toString())
                 if (val1 == null || val1 <= 0.0) {
                     Toast.makeText(ctx, "Vui lòng nhập giá trị hợp lệ.", Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
@@ -490,16 +508,22 @@ class HealthFragment : Fragment() {
                 val typeIdx = spinnerType.selectedItemPosition
                 val metricType = typeValues[typeIdx]
                 val val2 = if (metricType == HealthMetric.TYPE_BLOOD_PRESSURE) {
-                    etValue2.text.toString().trim().toDoubleOrNull()
+                    parseDecimal(etValue2.text.toString())
                 } else {
                     null
                 }
-                val targetUid = if (spinnerMember != null && selectableMembers.isNotEmpty()) {
-                    selectableMembers[spinnerMember.selectedItemPosition].uid
+                val targetUid = if (isCurrentUserAdmin && spinnerMember != null && selectableMembers.isNotEmpty()) {
+                    selectableMembers.getOrNull(spinnerMember.selectedItemPosition)?.uid
+                        ?: selectedMemberId
+                        ?: sessionManager.getUid().orEmpty()
                 } else {
                     sessionManager.getUid().orEmpty()
                 }
 
+                Log.d(
+                    "HealthDebug",
+                    "HealthFragment save metric -> memberId=$targetUid, type=$metricType, value1=$val1, value2=$val2"
+                )
                 saveHealthMetric(
                     familyId,
                     HealthMetric(
@@ -523,6 +547,9 @@ class HealthFragment : Fragment() {
             val result = healthMetricRepository.addHealthMetric(familyId, metric)
             isSaving = false
             result.onSuccess {
+                if (metric.memberId.isNotBlank()) {
+                    selectedMemberId = metric.memberId
+                }
                 Toast.makeText(requireContext(), "Đã lưu chỉ số sức khỏe.", Toast.LENGTH_SHORT).show()
             }.onFailure { error ->
                 Toast.makeText(
@@ -588,9 +615,11 @@ class HealthFragment : Fragment() {
             .setView(container)
             .setPositiveButton("Cập nhật") { _, _ ->
                 if (isSaving) return@setPositiveButton
+                val parsedHeight = parseDecimal(etHeight.text.toString()) ?: 0.0
+                val normalizedHeightCm = normalizeHeightCm(parsedHeight)
                 val updatedProfile = HealthProfile(
                     bloodType = etBloodType.text.toString().trim().uppercase(),
-                    heightCm = etHeight.text.toString().trim().toDoubleOrNull() ?: 0.0,
+                    heightCm = normalizedHeightCm,
                     allergies = etAllergies.text.toString().split(",").map { it.trim() }.filter { it.isNotEmpty() },
                     chronicDiseases = etDiseases.text.toString().split(",").map { it.trim() }.filter { it.isNotEmpty() },
                     emergencyPhone = etEmergency.text.toString().trim()
@@ -612,5 +641,13 @@ class HealthFragment : Fragment() {
             }
             .setNegativeButton("Hủy", null)
             .show()
+    }
+
+    private fun parseDecimal(raw: String): Double? {
+        return raw.trim().replace(',', '.').toDoubleOrNull()
+    }
+
+    private fun normalizeHeightCm(rawHeight: Double): Double {
+        return if (rawHeight > 0.0 && rawHeight < 3.0) rawHeight * 100.0 else rawHeight
     }
 }
