@@ -3,6 +3,7 @@ package com.familycare.ui.health
 import android.app.AlertDialog
 import android.os.Bundle
 import android.text.InputType
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -114,7 +115,7 @@ class HealthDashboardFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 combine(
                     familyRepository.observeFamilyMembers(familyId),
-                    healthMetricRepository.observeHealthMetrics(familyId, memberId = currentUid, limitCount = 50L)
+                    healthMetricRepository.observeHealthMetrics(familyId, memberId = currentUid)
                 ) { members, metrics ->
                     currentMember = members.firstOrNull { it.uid == currentUid }
                     metrics
@@ -188,14 +189,25 @@ class HealthDashboardFragment : Fragment() {
         // Weight & BMI
         val latestWeight = metrics.firstOrNull { it.type == HealthMetric.TYPE_WEIGHT }
         if (latestWeight != null) {
-            tvDashboardWeightVal.text = String.format(Locale.US, "%.1f", latestWeight.value1)
-            val heightCm = currentMember?.healthProfile?.heightCm ?: 0.0
+            val weightKg = latestWeight.value1
+            tvDashboardWeightVal.text = String.format(Locale.US, "%.1f", weightKg)
+            val rawHeight = currentMember?.healthProfile?.heightCm ?: 0.0
+            val heightCm = if (rawHeight > 0.0 && rawHeight < 3.0) rawHeight * 100.0 else rawHeight
             if (heightCm > 0.0) {
                 val heightM = heightCm / 100.0
-                val bmi = latestWeight.value1 / (heightM * heightM)
+                val rawBmi = weightKg / (heightM * heightM)
+                val bmi = (rawBmi * 10.0).roundToInt() / 10.0
+                Log.d(
+                    "HealthDebug",
+                    "HealthDashboardFragment BMI -> memberId=${currentMember?.uid}, heightCm=$heightCm, weightKg=$weightKg, bmiResult=$bmi"
+                )
                 tvDashboardWeightBmi.text = String.format(Locale.US, "BMI %.1f", bmi)
             } else {
-                tvDashboardWeightBmi.text = "Đã ghi nhận"
+                Log.d(
+                    "HealthDebug",
+                    "HealthDashboardFragment BMI skipped -> memberId=${currentMember?.uid}, heightCm=$heightCm, weightKg=$weightKg, bmiResult=null"
+                )
+                tvDashboardWeightBmi.text = "Cập nhật chiều cao ở Hồ sơ y tế"
             }
         } else {
             tvDashboardWeightVal.text = "--"
@@ -240,14 +252,18 @@ class HealthDashboardFragment : Fragment() {
             .setTitle(if (isBp) "Ghi nhận Huyết áp" else "Ghi nhận Đường huyết")
             .setView(container)
             .setPositiveButton("Lưu") { _, _ ->
-                val v1 = etVal1.text.toString().trim().toDoubleOrNull()
+                val v1 = parseDecimal(etVal1.text.toString())
                 if (v1 == null || v1 <= 0.0) {
                     Toast.makeText(ctx, "Vui lòng nhập giá trị hợp lệ.", Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
-                val v2 = if (isBp) etVal2.text.toString().trim().toDoubleOrNull() else null
+                val v2 = if (isBp) parseDecimal(etVal2.text.toString()) else null
                 if (isSaving) return@setPositiveButton
                 isSaving = true
+                Log.d(
+                    "HealthDebug",
+                    "HealthDashboardFragment save metric -> memberId=$currentUid, type=$metricType, value1=$v1, value2=$v2"
+                )
                 viewLifecycleOwner.lifecycleScope.launch {
                     val result = healthMetricRepository.addHealthMetric(
                         familyId,
@@ -274,5 +290,9 @@ class HealthDashboardFragment : Fragment() {
             }
             .setNegativeButton("Hủy", null)
             .show()
+    }
+
+    private fun parseDecimal(raw: String): Double? {
+        return raw.trim().replace(',', '.').toDoubleOrNull()
     }
 }

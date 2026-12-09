@@ -1,7 +1,9 @@
 package com.familycare.data.repository
 
+import android.util.Log
 import com.familycare.data.model.HealthMetric
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
@@ -9,6 +11,8 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
+import java.util.Date
+import java.util.Locale
 
 /**
  * Repository managing member health metrics (`families/{familyId}/healthMetrics`).
@@ -34,14 +38,20 @@ class HealthMetricRepository(
             ?: throw IllegalStateException("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.")
         val trimmedFamilyId = familyId.trim()
         require(trimmedFamilyId.isNotEmpty()) { "Không tìm thấy thông tin gia đình." }
-        require(metric.type in VALID_METRIC_TYPES) { "Loại chỉ số sức khỏe không hợp lệ." }
+        val normalizedType = metric.type.trim().uppercase(Locale.US)
+        require(normalizedType in VALID_METRIC_TYPES) { "Loại chỉ số sức khỏe không hợp lệ." }
         require(metric.value1 > 0.0) { "Giá trị chỉ số phải lớn hơn 0." }
 
-        val targetMemberId = metric.memberId.ifBlank { currentUid }
+        val targetMemberId = metric.memberId.trim().ifBlank { currentUid }
+        Log.d(
+            "HealthDebug",
+            "addHealthMetric: familyId=$trimmedFamilyId, memberId=$targetMemberId, type=$normalizedType, value1=${metric.value1}, value2=${metric.value2}"
+        )
         val docRef = healthMetricsCollection(trimmedFamilyId).document()
         val newMetric = metric.copy(
             id = docRef.id,
-            memberId = targetMemberId
+            memberId = targetMemberId,
+            type = normalizedType
         )
         docRef.set(newMetric).await()
         newMetric
@@ -57,12 +67,13 @@ class HealthMetricRepository(
         val trimmedFamilyId = familyId.trim()
         require(trimmedFamilyId.isNotEmpty()) { "Không tìm thấy thông tin gia đình." }
         require(metric.id.isNotBlank()) { "Thiếu mã chỉ số sức khỏe." }
-        require(metric.type in VALID_METRIC_TYPES) { "Loại chỉ số sức khỏe không hợp lệ." }
+        val normalizedType = metric.type.trim().uppercase(Locale.US)
+        require(normalizedType in VALID_METRIC_TYPES) { "Loại chỉ số sức khỏe không hợp lệ." }
         require(metric.value1 > 0.0) { "Giá trị chỉ số phải lớn hơn 0." }
 
         healthMetricsCollection(trimmedFamilyId)
             .document(metric.id)
-            .set(metric, SetOptions.merge())
+            .set(metric.copy(type = normalizedType), SetOptions.merge())
             .await()
     }
 
@@ -100,34 +111,88 @@ class HealthMetricRepository(
             return@callbackFlow
         }
 
-        val registration = healthMetricsCollection(trimmedFamilyId)
+        val effectiveLimit = limitCount.coerceAtLeast(1L)
+        var latestMainEntries: List<Pair<Long, HealthMetric>> = emptyList()
+        var latestWeightEntries: List<Pair<Long, HealthMetric>> = emptyList()
+
+        fun emitCombined() {
+            val merged = (latestWeightEntries + latestMainEntries)
+                .distinctBy { it.second.id }
+                .filter { (_, metric) ->
+                    val memberMatch = memberId.isNullOrBlank() || metric.memberId == memberId
+                    val typeMatch = type.isNullOrBlank() || metric.type == type
+                    memberMatch && typeMatch
+                }
+                .sortedByDescending { it.first }
+                .map { it.second }
+
+            trySend(merged)
+        }
+
+        val mainRegistration = healthMetricsCollection(trimmedFamilyId)
             .orderBy(FIELD_RECORDED_AT, Query.Direction.DESCENDING)
-            .limit(limitCount.coerceAtLeast(1L))
+            .limit(effectiveLimit)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     close(error)
                     return@addSnapshotListener
                 }
-                val metrics = snapshot?.documents.orEmpty().mapNotNull { doc ->
-                    doc.toObject(HealthMetric::class.java)?.let { metric ->
-                        if (metric.id.isBlank()) metric.copy(id = doc.id) else metric
-                    }
-                }.let { list ->
-                    val byMember = if (memberId.isNullOrBlank()) list else list.filter { it.memberId == memberId }
-                    if (type.isNullOrBlank()) byMember else byMember.filter { it.type == type }
-                }
-
-                trySend(metrics)
+                latestMainEntries = snapshot?.documents.orEmpty().mapNotNull(::parseMetricEntry)
+                emitCombined()
             }
 
-        awaitClose { registration.remove() }
+        // Keep WEIGHT metrics observable separately (single-field filter, no composite index)
+        // so frequent BP/blood-sugar logs never push WEIGHT out of limitCount and break BMI.
+        val weightRegistration = if (type.isNullOrBlank() || type == HealthMetric.TYPE_WEIGHT) {
+            healthMetricsCollection(trimmedFamilyId)
+                .whereEqualTo(FIELD_TYPE, HealthMetric.TYPE_WEIGHT)
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        Log.w("HealthDebug", "Weight listener error: ${error.localizedMessage}")
+                        return@addSnapshotListener
+                    }
+                    latestWeightEntries = snapshot?.documents.orEmpty().mapNotNull(::parseMetricEntry)
+                    emitCombined()
+                }
+        } else {
+            null
+        }
+
+        awaitClose {
+            mainRegistration.remove()
+            weightRegistration?.remove()
+        }
+    }
+
+    private fun parseMetricEntry(doc: DocumentSnapshot): Pair<Long, HealthMetric>? {
+        val raw = doc.toObject(HealthMetric::class.java) ?: return null
+        val estimatedDate = doc.getDate(
+            FIELD_RECORDED_AT,
+            DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+        )
+        val hasPendingTimestamp = raw.recordedAt == null || doc.metadata.hasPendingWrites()
+        val displayDate = raw.recordedAt ?: estimatedDate ?: Date()
+        val sortKey = if (raw.recordedAt == null && doc.metadata.hasPendingWrites()) {
+            Long.MAX_VALUE
+        } else if (hasPendingTimestamp && raw.recordedAt == null) {
+            System.currentTimeMillis()
+        } else {
+            displayDate.time
+        }
+        val normalized = raw.copy(
+            id = raw.id.ifBlank { doc.id },
+            type = raw.type.trim().uppercase(Locale.US),
+            recordedAt = displayDate
+        )
+        return sortKey to normalized
     }
 
     companion object {
         private const val COLLECTION_FAMILIES = "families"
         private const val COLLECTION_HEALTH_METRICS = "healthMetrics"
         private const val FIELD_RECORDED_AT = "recordedAt"
-        private const val DEFAULT_LIMIT = 50L
+        private const val FIELD_TYPE = "type"
+        const val DEFAULT_LIMIT = 200L
 
         private val VALID_METRIC_TYPES = setOf(
             HealthMetric.TYPE_BLOOD_PRESSURE,
