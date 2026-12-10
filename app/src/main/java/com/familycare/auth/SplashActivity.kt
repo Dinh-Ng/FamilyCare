@@ -14,10 +14,12 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import com.familycare.HomeActivity
 import com.familycare.R
+import com.familycare.data.model.User
 import com.familycare.data.repository.AuthRepository
 import com.familycare.data.repository.FamilyRepository
 import com.familycare.notification.MedicationAlarmScheduler
 import com.familycare.util.SessionManager
+import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -71,25 +73,49 @@ class SplashActivity : AppCompatActivity() {
             authRepository.fetchUser(currentUid)
                 .onSuccess { user ->
                     if (user != null) {
-                        sessionManager.saveUserSession(user)
                         val familyId = user.familyId?.trim().orEmpty()
                         if (familyId.isNotEmpty()) {
-                            val stillMember = familyRepository.isUserStillMember(familyId, user.uid)
-                                .getOrNull()
-                            if (stillMember == false) {
-                                authRepository.clearOwnFamilyBinding()
-                                MedicationAlarmScheduler.cancelAllAlarms(this@SplashActivity)
-                                sessionManager.clearFamilyInfo()
-                                Toast.makeText(
-                                    this@SplashActivity,
-                                    "Bạn không còn thuộc gia đình trước đó",
-                                    Toast.LENGTH_LONG
-                                ).show()
-                                openRoleSelection()
-                            } else {
-                                openHome(SessionManager.toUiRole(user.role))
+                            val membershipResult = familyRepository.isUserStillMember(familyId, user.uid)
+                            when {
+                                membershipResult.getOrNull() == true -> {
+                                    sessionManager.saveUserSession(user)
+                                    openHome(SessionManager.toUiRole(user.role))
+                                }
+                                membershipResult.getOrNull() == false -> {
+                                    sessionManager.saveUserSession(
+                                        user.copy(familyId = null, role = User.ROLE_MEMBER)
+                                    )
+                                    authRepository.clearOwnFamilyBinding()
+                                    MedicationAlarmScheduler.cancelAllAlarms(this@SplashActivity)
+                                    sessionManager.clearFamilyInfo()
+                                    Toast.makeText(
+                                        this@SplashActivity,
+                                        "Bạn không còn thuộc gia đình trước đó",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                    openRoleSelection()
+                                }
+                                else -> {
+                                    val error = membershipResult.exceptionOrNull()
+                                    val isUnavailable = isUnavailableError(error)
+                                    val canFallbackHome = isUnavailable &&
+                                        sessionManager.isLoggedIn() &&
+                                        sessionManager.getUid() == currentUid &&
+                                        sessionManager.getFamilyId() == familyId
+                                    if (canFallbackHome) {
+                                        openHome(sessionManager.getRole())
+                                    } else {
+                                        Toast.makeText(
+                                            this@SplashActivity,
+                                            "Không thể kết nối mạng. Vui lòng đăng nhập lại.",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                        openLogin()
+                                    }
+                                }
                             }
                         } else {
+                            sessionManager.saveUserSession(user)
                             openRoleSelection()
                         }
                     } else {
@@ -98,8 +124,10 @@ class SplashActivity : AppCompatActivity() {
                         openLogin()
                     }
                 }
-                .onFailure {
-                    val canFallbackHome = sessionManager.isLoggedIn() &&
+                .onFailure { error ->
+                    val isUnavailable = isUnavailableError(error)
+                    val canFallbackHome = isUnavailable &&
+                        sessionManager.isLoggedIn() &&
                         sessionManager.getUid() == currentUid &&
                         !sessionManager.getFamilyId().isNullOrBlank()
                     if (canFallbackHome) {
@@ -125,8 +153,22 @@ class SplashActivity : AppCompatActivity() {
         finish()
     }
 
+    private fun isUnavailableError(error: Throwable?): Boolean {
+        var current = error
+        while (current != null) {
+            if (current is FirebaseFirestoreException) {
+                return current.code == FirebaseFirestoreException.Code.UNAVAILABLE
+            }
+            current = current.cause
+        }
+        return false
+    }
+
     private fun openRoleSelection() {
-        startActivity(Intent(this, RoleSelectionActivity::class.java))
+        val intent = Intent(this, RoleSelectionActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        }
+        startActivity(intent)
         finish()
     }
 

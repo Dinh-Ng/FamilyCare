@@ -14,6 +14,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.familycare.HomeActivity
 import com.familycare.R
 import com.familycare.data.model.FamilyMember
 import com.familycare.data.model.HealthMetric
@@ -23,6 +24,7 @@ import com.familycare.util.MedicationUiHelper
 import com.familycare.util.SessionManager
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -122,6 +124,12 @@ class HealthDashboardFragment : Fragment() {
                     metrics
                 }
                     .catch { error ->
+                        if (isPermissionDenied(error)) {
+                            Log.w("HealthDashboardFragment", "Health dashboard stream PERMISSION_DENIED", error)
+                            (activity as? HomeActivity)?.handleMemberRemovedFromFamily()
+                            return@catch
+                        }
+                        if (!isAdded || view == null) return@catch
                         Toast.makeText(
                             requireContext(),
                             error.localizedMessage ?: "Không thể tải chỉ số sức khỏe.",
@@ -309,5 +317,18 @@ class HealthDashboardFragment : Fragment() {
 
     private fun parseDecimal(raw: String): Double? {
         return raw.trim().replace(',', '.').toDoubleOrNull()
+    }
+
+    private fun isPermissionDenied(error: Throwable): Boolean {
+        var current: Throwable? = error
+        while (current != null) {
+            if (current is FirebaseFirestoreException &&
+                current.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
+            ) {
+                return true
+            }
+            current = current.cause
+        }
+        return false
     }
 }

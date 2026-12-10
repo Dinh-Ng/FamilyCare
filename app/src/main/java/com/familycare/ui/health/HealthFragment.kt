@@ -22,6 +22,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.familycare.HomeActivity
 import com.familycare.R
 import com.familycare.data.model.FamilyMember
 import com.familycare.data.model.HealthMetric
@@ -34,6 +35,7 @@ import com.familycare.util.SessionManager
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.card.MaterialCardView
+import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -199,6 +201,11 @@ class HealthFragment : Fragment() {
                     familyMembers to metrics
                 }
                     .catch { error ->
+                        if (isPermissionDenied(error)) {
+                            Log.w("HealthFragment", "Health stream PERMISSION_DENIED", error)
+                            (activity as? HomeActivity)?.handleMemberRemovedFromFamily()
+                            return@catch
+                        }
                         if (!isAdded || view == null) return@catch
                         Toast.makeText(
                             requireContext(),
@@ -1019,5 +1026,18 @@ class HealthFragment : Fragment() {
 
     private fun normalizeHeightCm(rawHeight: Double): Double {
         return if (rawHeight > 0.0 && rawHeight < 3.0) rawHeight * 100.0 else rawHeight
+    }
+
+    private fun isPermissionDenied(error: Throwable): Boolean {
+        var current: Throwable? = error
+        while (current != null) {
+            if (current is FirebaseFirestoreException &&
+                current.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
+            ) {
+                return true
+            }
+            current = current.cause
+        }
+        return false
     }
 }

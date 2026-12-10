@@ -349,8 +349,9 @@ class FamilyRepository(
     }
 
     /**
-     * Checks directly from Firestore (`Source.SERVER`, falling back to `Source.DEFAULT` when offline)
-     * whether `families/{familyId}/members/{uid}` still exists.
+     * Checks directly from Firestore (`Source.SERVER`, falling back to `Source.DEFAULT` only when
+     * `UNAVAILABLE`) whether `families/{familyId}/members/{uid}` still exists.
+     * Returns `Result.success(false)` on `PERMISSION_DENIED` or when the document does not exist.
      */
     suspend fun isUserStillMember(familyId: String, uid: String): Result<Boolean> = runCatching {
         val trimmedFamilyId = familyId.trim()
@@ -362,16 +363,61 @@ class FamilyRepository(
             .collection(COLLECTION_MEMBERS)
             .document(trimmedUid)
 
-        val snapshot = try {
-            memberRef.get(Source.SERVER).await()
+        try {
+            val snapshot = memberRef.get(Source.SERVER).await()
+            snapshot.exists()
         } catch (e: FirebaseFirestoreException) {
-            if (e.code == FirebaseFirestoreException.Code.UNAVAILABLE) {
-                memberRef.get(Source.DEFAULT).await()
-            } else {
-                throw e
+            when (e.code) {
+                FirebaseFirestoreException.Code.PERMISSION_DENIED -> false
+                FirebaseFirestoreException.Code.UNAVAILABLE -> {
+                    try {
+                        memberRef.get(Source.DEFAULT).await().exists()
+                    } catch (fallbackError: FirebaseFirestoreException) {
+                        if (fallbackError.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                            false
+                        } else {
+                            throw fallbackError
+                        }
+                    }
+                }
+                else -> throw e
             }
         }
-        snapshot.exists()
+    }
+
+    /**
+     * Observes real-time membership status of `families/{familyId}/members/{uid}`.
+     * Emits `false` and closes cleanly (without throwing) on `PERMISSION_DENIED` or when the
+     * member document does not exist.
+     */
+    fun observeMembershipStatus(familyId: String, uid: String): Flow<Boolean> = callbackFlow {
+        val trimmedFamilyId = familyId.trim()
+        val trimmedUid = uid.trim()
+        if (trimmedFamilyId.isEmpty() || trimmedUid.isEmpty()) {
+            trySend(false)
+            close()
+            return@callbackFlow
+        }
+
+        val registration = familiesCollection.document(trimmedFamilyId)
+            .collection(COLLECTION_MEMBERS)
+            .document(trimmedUid)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    if (error.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                        trySend(false)
+                        close()
+                    } else {
+                        close(error)
+                    }
+                    return@addSnapshotListener
+                }
+                if (snapshot != null) {
+                    trySend(snapshot.exists())
+                }
+            }
+
+        awaitClose { registration.remove() }
     }
 
     /**

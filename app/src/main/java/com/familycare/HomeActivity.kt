@@ -32,6 +32,7 @@ import com.familycare.ui.schedule.ScheduleFragment
 import com.familycare.util.SessionManager
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 
@@ -145,7 +146,11 @@ class HomeActivity : AppCompatActivity() {
                 familyId = familyId,
                 memberId = currentUid
             )
-                .catch { /* Ignore transient Firestore errors to keep HomeActivity stable */ }
+                .catch { error ->
+                    if (userRole == ROLE_MEMBER && isPermissionDenied(error)) {
+                        handleMemberRemovedFromFamily()
+                    }
+                }
                 .collect { medications ->
                     MedicationAlarmScheduler.syncMedications(this@HomeActivity, medications)
                 }
@@ -161,34 +166,71 @@ class HomeActivity : AppCompatActivity() {
         if (familyId.isBlank() || currentUid.isBlank()) return
 
         val familyRepository = FamilyRepository()
-        val authRepository = AuthRepository()
+
+        lifecycleScope.launch {
+            familyRepository.observeMembershipStatus(familyId, currentUid)
+                .catch { /* Ignore transient Firestore errors */ }
+                .collect { isStillMember ->
+                    if (!isStillMember) {
+                        handleMemberRemovedFromFamily()
+                    }
+                }
+        }
+
         lifecycleScope.launch {
             familyRepository.observeFamilyMembers(familyId)
-                .catch { /* Ignore transient Firestore errors */ }
+                .catch { error ->
+                    if (isPermissionDenied(error)) {
+                        handleMemberRemovedFromFamily()
+                    }
+                }
                 .collect { members ->
                     if (isHandlingMemberRemoval) return@collect
                     if (members.isNotEmpty() && members.none { it.uid == currentUid }) {
                         val stillMember = familyRepository.isUserStillMember(familyId, currentUid)
                             .getOrNull()
                         if (stillMember == false) {
-                            isHandlingMemberRemoval = true
-                            authRepository.clearOwnFamilyBinding()
-                            MedicationAlarmScheduler.cancelAllAlarms(this@HomeActivity)
-                            sessionManager.clearFamilyInfo()
-                            Toast.makeText(
-                                this@HomeActivity,
-                                "Bạn đã được quản trị viên xóa khỏi gia đình",
-                                Toast.LENGTH_LONG
-                            ).show()
-                            val intent = Intent(this@HomeActivity, RoleSelectionActivity::class.java).apply {
-                                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                            }
-                            startActivity(intent)
-                            finish()
+                            handleMemberRemovedFromFamily()
                         }
                     }
                 }
         }
+    }
+
+    fun handleMemberRemovedFromFamily() {
+        if (isHandlingMemberRemoval || isFinishing || isDestroyed) return
+        isHandlingMemberRemoval = true
+
+        val sessionManager = SessionManager(this)
+        val authRepository = AuthRepository()
+        lifecycleScope.launch {
+            authRepository.clearOwnFamilyBinding()
+            MedicationAlarmScheduler.cancelAllAlarms(this@HomeActivity)
+            sessionManager.clearFamilyInfo()
+            Toast.makeText(
+                this@HomeActivity,
+                "Bạn đã được quản trị viên xóa khỏi gia đình",
+                Toast.LENGTH_LONG
+            ).show()
+            val intent = Intent(this@HomeActivity, RoleSelectionActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            }
+            startActivity(intent)
+            finish()
+        }
+    }
+
+    private fun isPermissionDenied(error: Throwable): Boolean {
+        var current: Throwable? = error
+        while (current != null) {
+            if (current is FirebaseFirestoreException &&
+                current.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
+            ) {
+                return true
+            }
+            current = current.cause
+        }
+        return false
     }
 
     override fun onNewIntent(intent: Intent) {

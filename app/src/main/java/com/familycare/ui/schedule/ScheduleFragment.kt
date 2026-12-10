@@ -5,6 +5,7 @@ import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.app.AlertDialog
 import android.os.Bundle
+import android.util.Log
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -21,6 +22,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.familycare.HomeActivity
 import com.familycare.R
 import com.familycare.data.model.FamilyMember
 import com.familycare.data.model.Medication
@@ -35,6 +37,7 @@ import com.familycare.util.MedicationUiHelper
 import com.familycare.util.SessionManager
 import com.google.android.material.imageview.ShapeableImageView
 import com.google.android.material.shape.ShapeAppearanceModel
+import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
@@ -231,6 +234,12 @@ class ScheduleFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 familyRepository.observeFamilyMembers(familyId)
                     .catch { error ->
+                        if (isPermissionDenied(error)) {
+                            Log.w("ScheduleFragment", "Members stream PERMISSION_DENIED", error)
+                            (activity as? HomeActivity)?.handleMemberRemovedFromFamily()
+                            return@catch
+                        }
+                        if (!isAdded || view == null) return@catch
                         Toast.makeText(
                             requireContext(),
                             error.localizedMessage ?: "Không thể tải danh sách thành viên.",
@@ -367,6 +376,12 @@ class ScheduleFragment : Fragment() {
                     MedicationUiHelper.buildDoseItems(meds, logs, selectedDate)
                 }
                     .catch { error ->
+                        if (isPermissionDenied(error)) {
+                            Log.w("ScheduleFragment", "Schedule stream PERMISSION_DENIED", error)
+                            (activity as? HomeActivity)?.handleMemberRemovedFromFamily()
+                            return@catch
+                        }
+                        if (!isAdded || view == null) return@catch
                         Toast.makeText(
                             requireContext(),
                             error.localizedMessage ?: "Không thể tải lịch uống thuốc.",
@@ -620,5 +635,18 @@ class ScheduleFragment : Fragment() {
                 }
             }
             .show()
+    }
+
+    private fun isPermissionDenied(error: Throwable): Boolean {
+        var current: Throwable? = error
+        while (current != null) {
+            if (current is FirebaseFirestoreException &&
+                current.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
+            ) {
+                return true
+            }
+            current = current.cause
+        }
+        return false
     }
 }

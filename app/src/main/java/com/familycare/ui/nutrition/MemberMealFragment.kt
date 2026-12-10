@@ -2,6 +2,7 @@ package com.familycare.ui.nutrition
 
 import android.app.AlertDialog
 import android.os.Bundle
+import android.util.Log
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -31,6 +32,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.imageview.ShapeableImageView
 import com.google.android.material.shape.CornerFamily
+import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
@@ -231,7 +233,11 @@ class MemberMealFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     familyRepository.observeFamilyMembers(familyId)
-                        .catch {
+                        .catch { error ->
+                            if (isPermissionDenied(error)) {
+                                Log.w("MemberMealFragment", "Member stream PERMISSION_DENIED", error)
+                                (activity as? HomeActivity)?.handleMemberRemovedFromFamily()
+                            }
                             // Keep UI working even if member stream fails
                         }
                         .collect { members ->
@@ -248,6 +254,11 @@ class MemberMealFragment : Fragment() {
                             else mealRepository.observeMealsByDate(familyId, date)
                         }
                         .catch { error ->
+                            if (isPermissionDenied(error)) {
+                                Log.w("MemberMealFragment", "Meal stream PERMISSION_DENIED", error)
+                                (activity as? HomeActivity)?.handleMemberRemovedFromFamily()
+                                return@catch
+                            }
                             if (!isAdded || view == null) return@catch
                             Toast.makeText(
                                 requireContext(),
@@ -863,6 +874,19 @@ class MemberMealFragment : Fragment() {
         }
         val diffMillis = target.timeInMillis - today.timeInMillis
         return (diffMillis / (24L * 60L * 60L * 1000L)).toInt()
+    }
+
+    private fun isPermissionDenied(error: Throwable): Boolean {
+        var current: Throwable? = error
+        while (current != null) {
+            if (current is FirebaseFirestoreException &&
+                current.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
+            ) {
+                return true
+            }
+            current = current.cause
+        }
+        return false
     }
 
     companion object {

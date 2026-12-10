@@ -1,6 +1,7 @@
 package com.familycare.ui.home
 
 import android.os.Bundle
+import android.util.Log
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -23,6 +24,7 @@ import com.familycare.reminder.ReminderDialogFragment
 import com.familycare.util.MedicationDoseItem
 import com.familycare.util.MedicationUiHelper
 import com.familycare.util.SessionManager
+import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -105,6 +107,12 @@ class MemberHomeFragment : Fragment() {
                     MedicationUiHelper.buildDoseItems(meds, logs, today)
                 }
                     .catch { error ->
+                        if (isPermissionDenied(error)) {
+                            Log.w("MemberHomeFragment", "Member stream PERMISSION_DENIED", error)
+                            (activity as? HomeActivity)?.handleMemberRemovedFromFamily()
+                            return@catch
+                        }
+                        if (!isAdded || view == null) return@catch
                         Toast.makeText(
                             requireContext(),
                             error.localizedMessage ?: "Không thể tải lịch thuốc hôm nay.",
@@ -240,5 +248,18 @@ class MemberHomeFragment : Fragment() {
             MedicationDetailBottomSheet.newInstance(familyId, item)
                 .show(parentFragmentManager, MedicationDetailBottomSheet.TAG)
         }
+    }
+
+    private fun isPermissionDenied(error: Throwable): Boolean {
+        var current: Throwable? = error
+        while (current != null) {
+            if (current is FirebaseFirestoreException &&
+                current.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
+            ) {
+                return true
+            }
+            current = current.cause
+        }
+        return false
     }
 }
