@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -16,6 +17,9 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
+import com.familycare.auth.RoleSelectionActivity
+import com.familycare.data.repository.AuthRepository
+import com.familycare.data.repository.FamilyRepository
 import com.familycare.data.repository.MedicationRepository
 import com.familycare.notification.MedicationAlarmScheduler
 import com.familycare.ui.health.HealthDashboardFragment
@@ -35,6 +39,7 @@ class HomeActivity : AppCompatActivity() {
 
     private var userRole: String = ROLE_PARENT
     private var activeTabId: Int = R.id.nav_home
+    private var isHandlingMemberRemoval: Boolean = false
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -88,6 +93,7 @@ class HomeActivity : AppCompatActivity() {
         requestNotificationPermissionIfNeeded()
         requestExactAlarmPermissionIfNeeded()
         observeMedicationAlarms()
+        observeMemberMembershipIfNeeded()
     }
 
     private fun requestNotificationPermissionIfNeeded() {
@@ -142,6 +148,45 @@ class HomeActivity : AppCompatActivity() {
                 .catch { /* Ignore transient Firestore errors to keep HomeActivity stable */ }
                 .collect { medications ->
                     MedicationAlarmScheduler.syncMedications(this@HomeActivity, medications)
+                }
+        }
+    }
+
+    private fun observeMemberMembershipIfNeeded() {
+        if (userRole != ROLE_MEMBER) return
+        val sessionManager = SessionManager(this)
+        val familyId = sessionManager.getFamilyId().orEmpty()
+        val currentUid = sessionManager.getUid()
+            ?: FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+        if (familyId.isBlank() || currentUid.isBlank()) return
+
+        val familyRepository = FamilyRepository()
+        val authRepository = AuthRepository()
+        lifecycleScope.launch {
+            familyRepository.observeFamilyMembers(familyId)
+                .catch { /* Ignore transient Firestore errors */ }
+                .collect { members ->
+                    if (isHandlingMemberRemoval) return@collect
+                    if (members.isNotEmpty() && members.none { it.uid == currentUid }) {
+                        val stillMember = familyRepository.isUserStillMember(familyId, currentUid)
+                            .getOrNull()
+                        if (stillMember == false) {
+                            isHandlingMemberRemoval = true
+                            authRepository.clearOwnFamilyBinding()
+                            MedicationAlarmScheduler.cancelAllAlarms(this@HomeActivity)
+                            sessionManager.clearFamilyInfo()
+                            Toast.makeText(
+                                this@HomeActivity,
+                                "Bạn đã được quản trị viên xóa khỏi gia đình",
+                                Toast.LENGTH_LONG
+                            ).show()
+                            val intent = Intent(this@HomeActivity, RoleSelectionActivity::class.java).apply {
+                                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                            }
+                            startActivity(intent)
+                            finish()
+                        }
+                    }
                 }
         }
     }

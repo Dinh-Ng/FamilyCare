@@ -15,6 +15,8 @@ import androidx.lifecycle.lifecycleScope
 import com.familycare.HomeActivity
 import com.familycare.R
 import com.familycare.data.repository.AuthRepository
+import com.familycare.data.repository.FamilyRepository
+import com.familycare.notification.MedicationAlarmScheduler
 import com.familycare.util.SessionManager
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -22,6 +24,7 @@ import kotlinx.coroutines.launch
 class SplashActivity : AppCompatActivity() {
 
     private lateinit var authRepository: AuthRepository
+    private lateinit var familyRepository: FamilyRepository
     private lateinit var sessionManager: SessionManager
     private lateinit var pbSplashLoading: ProgressBar
     private lateinit var tvSplashStatus: TextView
@@ -43,6 +46,7 @@ class SplashActivity : AppCompatActivity() {
         }
 
         authRepository = AuthRepository()
+        familyRepository = FamilyRepository()
         sessionManager = SessionManager(this)
         pbSplashLoading = findViewById(R.id.pbSplashLoading)
         tvSplashStatus = findViewById(R.id.tvSplashStatus)
@@ -68,8 +72,23 @@ class SplashActivity : AppCompatActivity() {
                 .onSuccess { user ->
                     if (user != null) {
                         sessionManager.saveUserSession(user)
-                        if (!user.familyId.isNullOrBlank()) {
-                            openHome(SessionManager.toUiRole(user.role))
+                        val familyId = user.familyId?.trim().orEmpty()
+                        if (familyId.isNotEmpty()) {
+                            val stillMember = familyRepository.isUserStillMember(familyId, user.uid)
+                                .getOrNull()
+                            if (stillMember == false) {
+                                authRepository.clearOwnFamilyBinding()
+                                MedicationAlarmScheduler.cancelAllAlarms(this@SplashActivity)
+                                sessionManager.clearFamilyInfo()
+                                Toast.makeText(
+                                    this@SplashActivity,
+                                    "Bạn không còn thuộc gia đình trước đó",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                                openRoleSelection()
+                            } else {
+                                openHome(SessionManager.toUiRole(user.role))
+                            }
                         } else {
                             openRoleSelection()
                         }

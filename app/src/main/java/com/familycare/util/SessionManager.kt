@@ -85,6 +85,15 @@ class SessionManager(context: Context) {
 
     fun isLoggedIn(): Boolean = !getUid().isNullOrBlank()
 
+    fun clearFamilyInfo() {
+        prefs.edit().apply {
+            remove(KEY_FAMILY_ID)
+            remove(KEY_FAMILY_NAME)
+            putString(HomeActivity.KEY_USER_ROLE, HomeActivity.ROLE_MEMBER)
+            apply()
+        }
+    }
+
     fun clearSession() {
         MedicationAlarmScheduler.cancelAllAlarms(appContext)
         prefs.edit().clear().apply()

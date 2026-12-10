@@ -7,15 +7,18 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.util.Patterns
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
@@ -29,6 +32,7 @@ import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.lifecycleScope
 import com.familycare.auth.LoginActivity
+import com.familycare.auth.RoleSelectionActivity
 import com.familycare.data.model.FamilyMember
 import com.familycare.data.model.User
 import com.familycare.data.repository.AuthRepository
@@ -38,6 +42,8 @@ import com.familycare.util.MedicationUiHelper
 import com.familycare.util.SessionManager
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.imageview.ShapeableImageView
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 
 class AccountActivity : AppCompatActivity() {
@@ -55,6 +61,10 @@ class AccountActivity : AppCompatActivity() {
     private lateinit var layoutInviteCodeSection: View
     private lateinit var tvInviteCode: TextView
     private lateinit var btnCopyInviteCode: MaterialButton
+    private lateinit var layoutMemberManagementSection: View
+    private lateinit var tvNoOtherMembers: TextView
+    private lateinit var layoutFamilyMembersContainer: LinearLayout
+    private lateinit var btnLeaveFamily: MaterialButton
     private lateinit var rowResetPassword: View
     private lateinit var rowReminderPermissions: View
     private lateinit var tvPermissionSubtitle: TextView
@@ -65,6 +75,10 @@ class AccountActivity : AppCompatActivity() {
     private var currentInviteCode: String = ""
     private var currentMemberRelation: String = ""
     private var isSendingResetEmail: Boolean = false
+    private var isLeavingFamily: Boolean = false
+    private var isRemovingMember: Boolean = false
+    private var memberObserveJob: Job? = null
+    private var currentMembers: List<FamilyMember> = emptyList()
 
     private val editProfileLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -119,6 +133,10 @@ class AccountActivity : AppCompatActivity() {
         layoutInviteCodeSection = findViewById(R.id.layoutInviteCodeSection)
         tvInviteCode = findViewById(R.id.tvAccountInviteCode)
         btnCopyInviteCode = findViewById(R.id.btnCopyInviteCode)
+        layoutMemberManagementSection = findViewById(R.id.layoutMemberManagementSection)
+        tvNoOtherMembers = findViewById(R.id.tvNoOtherMembers)
+        layoutFamilyMembersContainer = findViewById(R.id.layoutFamilyMembersContainer)
+        btnLeaveFamily = findViewById(R.id.btnLeaveFamily)
         rowResetPassword = findViewById(R.id.rowResetPassword)
         rowReminderPermissions = findViewById(R.id.rowReminderPermissions)
         tvPermissionSubtitle = findViewById(R.id.tvPermissionSubtitle)
@@ -140,6 +158,10 @@ class AccountActivity : AppCompatActivity() {
             val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
             clipboard?.setPrimaryClip(ClipData.newPlainText("Family Invite Code", currentInviteCode))
             Toast.makeText(this, "Đã sao chép mã mời: $currentInviteCode", Toast.LENGTH_SHORT).show()
+        }
+
+        btnLeaveFamily.setOnClickListener {
+            confirmAndLeaveFamily()
         }
 
         rowResetPassword.setOnClickListener {
@@ -175,9 +197,19 @@ class AccountActivity : AppCompatActivity() {
         renderAvatar(fullName, isAdmin)
 
         val familyName = sessionManager.getFamilyName()?.takeIf { it.isNotBlank() }
-        tvFamilyName.text = familyName ?: "Đang cập nhật..."
-        if (!isAdmin) {
+        val hasFamily = !sessionManager.getFamilyId().isNullOrBlank()
+        tvFamilyName.text = familyName ?: if (hasFamily) "Đang cập nhật..." else "Chưa tham gia gia đình"
+        if (!hasFamily) {
             layoutInviteCodeSection.visibility = View.GONE
+            layoutMemberManagementSection.visibility = View.GONE
+            btnLeaveFamily.visibility = View.GONE
+        } else if (isAdmin) {
+            btnLeaveFamily.visibility = View.GONE
+            layoutMemberManagementSection.visibility = View.VISIBLE
+        } else {
+            layoutInviteCodeSection.visibility = View.GONE
+            layoutMemberManagementSection.visibility = View.GONE
+            btnLeaveFamily.visibility = View.VISIBLE
         }
     }
 
@@ -234,6 +266,9 @@ class AccountActivity : AppCompatActivity() {
             if (familyId.isBlank()) {
                 tvFamilyName.text = "Chưa tham gia gia đình"
                 layoutInviteCodeSection.visibility = View.GONE
+                layoutMemberManagementSection.visibility = View.GONE
+                btnLeaveFamily.visibility = View.GONE
+                memberObserveJob?.cancel()
                 return@launch
             }
 
@@ -246,13 +281,17 @@ class AccountActivity : AppCompatActivity() {
                 }
             }
 
+            val isAdmin = SessionManager.toFirestoreRole(sessionManager.getRole()) == User.ROLE_ADMIN
+            if (isAdmin) {
+                startObservingFamilyMembers(familyId, uid)
+            }
+
             familyRepository.fetchFamily(familyId).onSuccess { family ->
                 if (family != null) {
                     val resolvedName = family.name.takeIf { it.isNotBlank() } ?: "Gia đình của bạn"
                     sessionManager.saveFamilyInfo(familyId, resolvedName)
                     tvFamilyName.text = resolvedName
 
-                    val isAdmin = SessionManager.toFirestoreRole(sessionManager.getRole()) == User.ROLE_ADMIN
                     val inviteCode = family.inviteCode.trim()
                     if (isAdmin && inviteCode.isNotEmpty()) {
                         currentInviteCode = inviteCode
@@ -269,6 +308,224 @@ class AccountActivity : AppCompatActivity() {
                     tvFamilyName.text = "Gia đình của bạn"
                 }
             }
+        }
+    }
+
+    private fun startObservingFamilyMembers(familyId: String, currentUid: String) {
+        memberObserveJob?.cancel()
+        memberObserveJob = lifecycleScope.launch {
+            familyRepository.observeFamilyMembers(familyId)
+                .catch { /* Keep existing UI state on transient Firestore errors */ }
+                .collect { members ->
+                    currentMembers = members
+                    renderFamilyMembers(familyId, members, currentUid)
+                }
+        }
+    }
+
+    private fun renderFamilyMembers(
+        familyId: String,
+        members: List<FamilyMember>,
+        currentUid: String
+    ) {
+        val otherMembers = members.filter { it.uid.isNotBlank() && it.uid != currentUid }
+        layoutFamilyMembersContainer.removeAllViews()
+
+        if (otherMembers.isEmpty()) {
+            tvNoOtherMembers.visibility = View.VISIBLE
+            return
+        }
+
+        tvNoOtherMembers.visibility = View.GONE
+        val density = resources.displayMetrics.density
+        val padVertical = (8 * density).toInt()
+        val btnHeight = (34 * density).toInt()
+        val btnPadH = (12 * density).toInt()
+
+        otherMembers.forEachIndexed { index, member ->
+            if (index > 0) {
+                val divider = View(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        (1 * density).toInt().coerceAtLeast(1)
+                    )
+                    setBackgroundColor(ContextCompat.getColor(this@AccountActivity, R.color.surface_container))
+                }
+                layoutFamilyMembersContainer.addView(divider)
+            }
+
+            val row = LinearLayout(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, padVertical, 0, padVertical)
+            }
+
+            val infoLayout = LinearLayout(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    1f
+                )
+                orientation = LinearLayout.VERTICAL
+            }
+
+            val displayName = member.displayName.ifBlank { "Thành viên" }
+            val tvName = TextView(this).apply {
+                text = displayName
+                setTextAppearance(R.style.TextAppearance_FamilyCare_TitleSmall)
+                setTextColor(ContextCompat.getColor(this@AccountActivity, R.color.on_surface))
+            }
+
+            val relationText = member.relation.ifBlank { "Thành viên" }
+            val roleText = if (member.role.equals(User.ROLE_ADMIN, ignoreCase = true)) {
+                "Quản trị viên"
+            } else {
+                "Thành viên"
+            }
+            val tvMeta = TextView(this).apply {
+                text = "$relationText • $roleText"
+                setTextAppearance(R.style.TextAppearance_FamilyCare_BodySmall)
+                setTextColor(ContextCompat.getColor(this@AccountActivity, R.color.on_surface_variant))
+            }
+
+            infoLayout.addView(tvName)
+            infoLayout.addView(tvMeta)
+
+            val btnRemove = MaterialButton(
+                this,
+                null,
+                com.google.android.material.R.attr.materialButtonOutlinedStyle
+            ).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    btnHeight
+                ).apply {
+                    marginStart = (8 * density).toInt()
+                }
+                text = "Xóa"
+                isAllCaps = false
+                minHeight = 0
+                minimumHeight = 0
+                minWidth = 0
+                minimumWidth = 0
+                insetTop = 0
+                insetBottom = 0
+                setPadding(btnPadH, 0, btnPadH, 0)
+                setTextColor(Color.parseColor("#D32F2F"))
+                backgroundTintList = ContextCompat.getColorStateList(this@AccountActivity, R.color.alert_light_red_bg)
+                strokeColor = android.content.res.ColorStateList.valueOf(Color.parseColor("#D32F2F"))
+                strokeWidth = (1 * density).toInt().coerceAtLeast(1)
+                cornerRadius = (20 * density).toInt()
+                setOnClickListener {
+                    confirmAndRemoveMember(familyId, member, currentUid)
+                }
+            }
+
+            row.addView(infoLayout)
+            row.addView(btnRemove)
+            layoutFamilyMembersContainer.addView(row)
+        }
+    }
+
+    private fun confirmAndRemoveMember(
+        familyId: String,
+        member: FamilyMember,
+        currentUid: String
+    ) {
+        if (isRemovingMember) return
+        val memberName = member.displayName.ifBlank { "thành viên này" }
+        AlertDialog.Builder(this)
+            .setTitle("Xóa thành viên")
+            .setMessage("Bạn có chắc chắn muốn xóa $memberName khỏi gia đình? Các lịch nhắc thuốc của thành viên này cũng sẽ bị tắt.")
+            .setPositiveButton("Xóa") { _, _ ->
+                performRemoveMember(familyId, member, currentUid)
+            }
+            .setNegativeButton("Hủy", null)
+            .show()
+    }
+
+    private fun performRemoveMember(
+        familyId: String,
+        member: FamilyMember,
+        currentUid: String
+    ) {
+        if (isRemovingMember) return
+        isRemovingMember = true
+
+        lifecycleScope.launch {
+            familyRepository.removeMember(familyId, member.uid)
+                .onSuccess {
+                    currentMembers = currentMembers.filterNot { it.uid == member.uid }
+                    renderFamilyMembers(familyId, currentMembers, currentUid)
+                    val memberName = member.displayName.ifBlank { "thành viên" }
+                    Toast.makeText(
+                        this@AccountActivity,
+                        "Đã xóa $memberName khỏi gia đình.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+                .onFailure { error ->
+                    Toast.makeText(
+                        this@AccountActivity,
+                        error.localizedMessage ?: "Không thể xóa thành viên. Vui lòng thử lại.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            isRemovingMember = false
+        }
+    }
+
+    private fun confirmAndLeaveFamily() {
+        if (isLeavingFamily) return
+        val familyId = sessionManager.getFamilyId().orEmpty()
+        if (familyId.isBlank()) return
+
+        AlertDialog.Builder(this)
+            .setTitle("Rời khỏi gia đình")
+            .setMessage("Bạn sẽ ngắt kết nối với gia đình hiện tại và hủy toàn bộ lịch nhắc thuốc của gia đình trên thiết bị này để có thể nhập lại mã mời mới. Bạn có chắc chắn muốn tiếp tục?")
+            .setPositiveButton("Rời gia đình") { _, _ ->
+                performLeaveFamily(familyId)
+            }
+            .setNegativeButton("Hủy", null)
+            .show()
+    }
+
+    private fun performLeaveFamily(familyId: String) {
+        if (isLeavingFamily) return
+        isLeavingFamily = true
+        btnLeaveFamily.isEnabled = false
+        btnLeaveFamily.alpha = 0.6f
+
+        lifecycleScope.launch {
+            familyRepository.leaveFamily(familyId)
+                .onSuccess {
+                    MedicationAlarmScheduler.cancelAllAlarms(this@AccountActivity)
+                    sessionManager.clearFamilyInfo()
+                    Toast.makeText(
+                        this@AccountActivity,
+                        "Bạn đã rời khỏi gia đình.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    val intent = Intent(this@AccountActivity, RoleSelectionActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    }
+                    startActivity(intent)
+                    finish()
+                }
+                .onFailure { error ->
+                    isLeavingFamily = false
+                    btnLeaveFamily.isEnabled = true
+                    btnLeaveFamily.alpha = 1f
+                    Toast.makeText(
+                        this@AccountActivity,
+                        error.localizedMessage ?: "Không thể rời khỏi gia đình. Vui lòng thử lại.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
         }
     }
 

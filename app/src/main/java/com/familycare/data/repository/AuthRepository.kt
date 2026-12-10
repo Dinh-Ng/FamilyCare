@@ -104,6 +104,24 @@ class AuthRepository(
     }
 
     /**
+     * Clears `familyId` (to `null`) and resets `role` to `"MEMBER"` on the signed-in user's
+     * own `users/{currentUid}` document.
+     */
+    suspend fun clearOwnFamilyBinding(): Result<Unit> = runCatching {
+        val uid = auth.currentUser?.uid
+            ?: throw IllegalStateException("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.")
+
+        usersCollection.document(uid)
+            .update(
+                mapOf(
+                    FIELD_FAMILY_ID to null,
+                    FIELD_ROLE to User.ROLE_MEMBER
+                )
+            )
+            .await()
+    }
+
+    /**
      * Atomically updates the current user's profile in `users/{uid}` (fullName, avatarKey)
      * and, if the user belongs to a family, in `families/{familyId}/members/{uid}`
      * (displayName, and relation when provided), without modifying `role` or `familyId`.
@@ -213,6 +231,7 @@ class AuthRepository(
         private const val COLLECTION_FAMILIES = "families"
         private const val COLLECTION_MEMBERS = "members"
 
+        private const val FIELD_FAMILY_ID = "familyId"
         private const val FIELD_ROLE = "role"
         private const val FIELD_FULL_NAME = "fullName"
         private const val FIELD_AVATAR_KEY = "avatarKey"

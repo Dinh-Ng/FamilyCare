@@ -264,6 +264,61 @@
                             app:icon="@drawable/ic_copy_badge"
                             app:iconSize="16dp" />
                     </LinearLayout>
+
+                    <!-- Khối Quản lý thành viên (chỉ dành cho Admin) -->
+                    <LinearLayout
+                        android:id="@+id/layoutMemberManagementSection"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_sm"
+                        android:background="@drawable/bg_stat_box"
+                        android:orientation="vertical"
+                        android:padding="@dimen/space_md"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Quản lý thành viên"
+                            android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                            android:textColor="@color/on_surface_variant" />
+
+                        <TextView
+                            android:id="@+id/tvNoOtherMembers"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/space_sm"
+                            android:text="Chưa có thành viên nào khác tham gia gia đình."
+                            android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
+                            android:textColor="@color/on_surface_variant"
+                            android:visibility="gone" />
+
+                        <LinearLayout
+                            android:id="@+id/layoutFamilyMembersContainer"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/space_xs"
+                            android:orientation="vertical" />
+                    </LinearLayout>
+
+                    <!-- Nút Rời khỏi gia đình (chỉ dành cho Member) -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnLeaveFamily"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="@dimen/space_md"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="Rời khỏi gia đình"
+                        android:textAllCaps="false"
+                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelLarge"
+                        android:textColor="#D32F2F"
+                        android:visibility="gone"
+                        app:backgroundTint="@color/alert_light_red_bg"
+                        app:cornerRadius="@dimen/radius_pill"
+                        app:strokeColor="#D32F2F"
+                        app:strokeWidth="1.2dp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

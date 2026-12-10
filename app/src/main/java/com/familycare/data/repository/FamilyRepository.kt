@@ -7,6 +7,8 @@ import com.familycare.data.model.InviteCode
 import com.familycare.data.model.User
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.Source
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -246,6 +248,133 @@ class FamilyRepository(
     }
 
     /**
+     * Allows a non-admin member to leave the family they joined (e.g. wrong invite code).
+     * Atomically deletes `families/{familyId}/members/{currentUid}` and clears `familyId`
+     * on `users/{currentUid}` while resetting `role` to `"MEMBER"`.
+     */
+    suspend fun leaveFamily(familyId: String): Result<Unit> = runCatching {
+        val currentUser = auth.currentUser
+            ?: throw IllegalStateException("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.")
+        val currentUid = currentUser.uid
+        val trimmedFamilyId = familyId.trim()
+        require(trimmedFamilyId.isNotEmpty()) { "Không tìm thấy mã gia đình." }
+
+        val familyRef = familiesCollection.document(trimmedFamilyId)
+        val familySnapshot = familyRef.get().await()
+        val family = familySnapshot.toObject(Family::class.java)
+        if (family?.adminId == currentUid) {
+            throw IllegalStateException("Quản trị viên không thể tự rời khỏi gia đình.")
+        }
+
+        val memberRef = familyRef.collection(COLLECTION_MEMBERS).document(currentUid)
+        val memberSnapshot = memberRef.get().await()
+        val memberRole = memberSnapshot.getString(FIELD_ROLE).orEmpty()
+        if (memberRole.equals(User.ROLE_ADMIN, ignoreCase = true)) {
+            throw IllegalStateException("Quản trị viên không thể tự rời khỏi gia đình.")
+        }
+
+        val userRef = usersCollection.document(currentUid)
+        val batch = db.batch()
+        batch.delete(memberRef)
+        batch.update(
+            userRef,
+            mapOf(
+                FIELD_FAMILY_ID to null,
+                FIELD_ROLE to User.ROLE_MEMBER
+            )
+        )
+        batch.commit().await()
+    }
+
+    /**
+     * Allows the family Admin to remove another member from the family.
+     * Atomically deletes `families/{familyId}/members/{targetUid}` and deactivates
+     * any active medications belonging to `targetUid` (client-filtered from `isActive == true`
+     * to avoid requiring a Composite Index on Spark).
+     * Also attempts a non-fatal best-effort cleanup of `users/{targetUid}`.
+     */
+    suspend fun removeMember(familyId: String, targetUid: String): Result<Unit> = runCatching {
+        val currentUser = auth.currentUser
+            ?: throw IllegalStateException("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.")
+        val currentUid = currentUser.uid
+        val trimmedFamilyId = familyId.trim()
+        val trimmedTargetUid = targetUid.trim()
+
+        require(trimmedFamilyId.isNotEmpty()) { "Không tìm thấy mã gia đình." }
+        require(trimmedTargetUid.isNotEmpty()) { "Không tìm thấy mã thành viên." }
+        require(trimmedTargetUid != currentUid) { "Không thể tự xóa chính mình khỏi gia đình." }
+
+        val familyRef = familiesCollection.document(trimmedFamilyId)
+        val familySnapshot = familyRef.get().await()
+        val family = familySnapshot.toObject(Family::class.java)
+            ?: throw IllegalStateException("Không tìm thấy thông tin gia đình.")
+
+        if (family.adminId != currentUid) {
+            throw IllegalStateException("Chỉ quản trị viên mới có quyền xóa thành viên.")
+        }
+        if (trimmedTargetUid == family.adminId) {
+            throw IllegalArgumentException("Không thể xóa quản trị viên khỏi gia đình.")
+        }
+
+        val activeMedicationsSnapshot = familyRef.collection(COLLECTION_MEDICATIONS)
+            .whereEqualTo(FIELD_IS_ACTIVE, true)
+            .get()
+            .await()
+
+        val targetMemberMedDocs = activeMedicationsSnapshot.documents.filter { doc ->
+            doc.getString(FIELD_MEMBER_ID)?.trim() == trimmedTargetUid
+        }
+
+        val memberRef = familyRef.collection(COLLECTION_MEMBERS).document(trimmedTargetUid)
+        val batch = db.batch()
+        batch.delete(memberRef)
+        for (medDoc in targetMemberMedDocs) {
+            batch.update(medDoc.reference, FIELD_IS_ACTIVE, false)
+        }
+        batch.commit().await()
+
+        // Best-effort secondary cleanup; member devices also self-heal if rules deny cross-user writes.
+        try {
+            usersCollection.document(trimmedTargetUid)
+                .update(
+                    mapOf(
+                        FIELD_FAMILY_ID to null,
+                        FIELD_ROLE to User.ROLE_MEMBER
+                    )
+                )
+                .await()
+        } catch (_: Exception) {
+            // Non-fatal (e.g., PERMISSION_DENIED under strict user-owned Security Rules)
+        }
+    }
+
+    /**
+     * Checks directly from Firestore (`Source.SERVER`, falling back to `Source.DEFAULT` when offline)
+     * whether `families/{familyId}/members/{uid}` still exists.
+     */
+    suspend fun isUserStillMember(familyId: String, uid: String): Result<Boolean> = runCatching {
+        val trimmedFamilyId = familyId.trim()
+        val trimmedUid = uid.trim()
+        require(trimmedFamilyId.isNotEmpty()) { "Không tìm thấy mã gia đình." }
+        require(trimmedUid.isNotEmpty()) { "Không tìm thấy mã thành viên." }
+
+        val memberRef = familiesCollection.document(trimmedFamilyId)
+            .collection(COLLECTION_MEMBERS)
+            .document(trimmedUid)
+
+        val snapshot = try {
+            memberRef.get(Source.SERVER).await()
+        } catch (e: FirebaseFirestoreException) {
+            if (e.code == FirebaseFirestoreException.Code.UNAVAILABLE) {
+                memberRef.get(Source.DEFAULT).await()
+            } else {
+                throw e
+            }
+        }
+        snapshot.exists()
+    }
+
+    /**
      * Updates the [HealthProfile] of a specific member at `families/{familyId}/members/{uid}`.
      */
     suspend fun updateHealthProfile(
@@ -284,11 +413,14 @@ class FamilyRepository(
         private const val COLLECTION_FAMILIES = "families"
         private const val COLLECTION_INVITE_CODES = "inviteCodes"
         private const val COLLECTION_MEMBERS = "members"
+        private const val COLLECTION_MEDICATIONS = "medications"
         private const val COLLECTION_USERS = "users"
 
         private const val FIELD_FAMILY_ID = "familyId"
         private const val FIELD_ROLE = "role"
         private const val FIELD_HEALTH_PROFILE = "healthProfile"
+        private const val FIELD_IS_ACTIVE = "isActive"
+        private const val FIELD_MEMBER_ID = "memberId"
 
         private const val DEFAULT_ADMIN_RELATION = "Quản trị viên"
         private const val DEFAULT_MEMBER_RELATION = "Thành viên"
