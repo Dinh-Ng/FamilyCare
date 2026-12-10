@@ -432,11 +432,20 @@ class FamilyRepository(
         val trimmedUid = uid.trim()
         require(trimmedFamilyId.isNotEmpty()) { "Không tìm thấy mã gia đình." }
         require(trimmedUid.isNotEmpty()) { "Không tìm thấy mã thành viên." }
+        val sanitizedProfile = if (healthProfile.heightCm != 0.0) {
+            val rawHeight = healthProfile.heightCm
+            val normalizedHeight = if (rawHeight > 0.0 && rawHeight < 3.0) rawHeight * 100.0 else rawHeight
+            val heightError = HealthMetricRepository.validateHeightCm(normalizedHeight)
+            require(heightError == null) { heightError ?: "Chiều cao không hợp lệ." }
+            healthProfile.copy(heightCm = normalizedHeight)
+        } else {
+            healthProfile
+        }
 
         familiesCollection.document(trimmedFamilyId)
             .collection(COLLECTION_MEMBERS)
             .document(trimmedUid)
-            .update(FIELD_HEALTH_PROFILE, healthProfile)
+            .update(FIELD_HEALTH_PROFILE, sanitizedProfile)
             .await()
     }
 

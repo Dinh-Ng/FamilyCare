@@ -274,12 +274,38 @@ class HealthDashboardFragment : Fragment() {
         dialogView.findViewById<View>(R.id.btnDialogClose).setOnClickListener { dialog.dismiss() }
         dialogView.findViewById<View>(R.id.btnCancelMetric).setOnClickListener { dialog.dismiss() }
         dialogView.findViewById<View>(R.id.btnSaveMetric).setOnClickListener {
+            etValue1.error = null
+            etValue2.error = null
+
             val v1 = parseDecimal(etValue1.text.toString())
-            if (v1 == null || v1 <= 0.0) {
-                Toast.makeText(ctx, "Vui lòng nhập giá trị hợp lệ.", Toast.LENGTH_SHORT).show()
+            if (v1 == null) {
+                val msg = "Vui lòng nhập giá trị hợp lệ."
+                etValue1.error = msg
+                etValue1.requestFocus()
+                Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             val v2 = if (isBp) parseDecimal(etValue2.text.toString()) else null
+            if (isBp && v2 == null) {
+                val msg = "Vui lòng nhập huyết áp tâm trương."
+                etValue2.error = msg
+                etValue2.requestFocus()
+                Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val unit = if (isBp) "mmHg" else "mmol/L"
+            val validationError = HealthMetricRepository.validateMetricValues(metricType, v1, v2, unit)
+            if (validationError != null) {
+                if (isBp && validationError.contains("tâm trương", ignoreCase = true)) {
+                    etValue2.error = validationError
+                    etValue2.requestFocus()
+                } else {
+                    etValue1.error = validationError
+                    etValue1.requestFocus()
+                }
+                Toast.makeText(ctx, validationError, Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
             if (isSaving) return@setOnClickListener
             isSaving = true
             Log.d(

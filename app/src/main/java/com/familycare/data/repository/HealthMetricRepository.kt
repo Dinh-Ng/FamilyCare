@@ -39,8 +39,8 @@ class HealthMetricRepository(
         val trimmedFamilyId = familyId.trim()
         require(trimmedFamilyId.isNotEmpty()) { "Không tìm thấy thông tin gia đình." }
         val normalizedType = metric.type.trim().uppercase(Locale.US)
-        require(normalizedType in VALID_METRIC_TYPES) { "Loại chỉ số sức khỏe không hợp lệ." }
-        require(metric.value1 > 0.0) { "Giá trị chỉ số phải lớn hơn 0." }
+        val validationError = validateMetricValues(normalizedType, metric.value1, metric.value2, metric.unit)
+        require(validationError == null) { validationError ?: "Chỉ số sức khỏe không hợp lệ." }
 
         val targetMemberId = metric.memberId.trim().ifBlank { currentUid }
         Log.d(
@@ -68,8 +68,8 @@ class HealthMetricRepository(
         require(trimmedFamilyId.isNotEmpty()) { "Không tìm thấy thông tin gia đình." }
         require(metric.id.isNotBlank()) { "Thiếu mã chỉ số sức khỏe." }
         val normalizedType = metric.type.trim().uppercase(Locale.US)
-        require(normalizedType in VALID_METRIC_TYPES) { "Loại chỉ số sức khỏe không hợp lệ." }
-        require(metric.value1 > 0.0) { "Giá trị chỉ số phải lớn hơn 0." }
+        val validationError = validateMetricValues(normalizedType, metric.value1, metric.value2, metric.unit)
+        require(validationError == null) { validationError ?: "Chỉ số sức khỏe không hợp lệ." }
 
         healthMetricsCollection(trimmedFamilyId)
             .document(metric.id)
@@ -200,5 +200,78 @@ class HealthMetricRepository(
             HealthMetric.TYPE_WEIGHT,
             HealthMetric.TYPE_BLOOD_SUGAR
         )
+
+        const val MIN_WEIGHT_KG = 2.0
+        const val MAX_WEIGHT_KG = 250.0
+        const val MIN_HEIGHT_CM = 40.0
+        const val MAX_HEIGHT_CM = 250.0
+        const val MIN_SYSTOLIC_MMHG = 50.0
+        const val MAX_SYSTOLIC_MMHG = 260.0
+        const val MIN_DIASTOLIC_MMHG = 30.0
+        const val MAX_DIASTOLIC_MMHG = 160.0
+        const val MIN_BLOOD_SUGAR_MMOL = 1.0
+        const val MAX_BLOOD_SUGAR_MMOL = 35.0
+        const val MIN_BLOOD_SUGAR_MGDL = 20.0
+        const val MAX_BLOOD_SUGAR_MGDL = 600.0
+        const val MIN_HEART_RATE_BPM = 30.0
+        const val MAX_HEART_RATE_BPM = 220.0
+
+        fun validateMetricValues(
+            type: String,
+            value1: Double,
+            value2: Double? = null,
+            unit: String = ""
+        ): String? {
+            val normalizedType = type.trim().uppercase(Locale.US)
+            if (normalizedType !in VALID_METRIC_TYPES) {
+                return "Loại chỉ số sức khỏe không hợp lệ."
+            }
+            if (value1.isNaN() || value1.isInfinite() || value1 <= 0.0) {
+                return "Giá trị chỉ số phải lớn hơn 0."
+            }
+            return when (normalizedType) {
+                HealthMetric.TYPE_WEIGHT -> {
+                    if (value1 < MIN_WEIGHT_KG || value1 > MAX_WEIGHT_KG) {
+                        "Cân nặng phải nằm trong khoảng 2.0 - 250.0 kg."
+                    } else null
+                }
+                HealthMetric.TYPE_BLOOD_PRESSURE -> {
+                    if (value1 < MIN_SYSTOLIC_MMHG || value1 > MAX_SYSTOLIC_MMHG) {
+                        "Huyết áp tâm thu phải từ 50 - 260 mmHg."
+                    } else if (value2 == null || value2.isNaN() || value2.isInfinite()) {
+                        "Vui lòng nhập đầy đủ huyết áp tâm trương."
+                    } else if (value2 < MIN_DIASTOLIC_MMHG || value2 > MAX_DIASTOLIC_MMHG) {
+                        "Huyết áp tâm trương phải từ 30 - 160 mmHg."
+                    } else if (value1 <= value2) {
+                        "Huyết áp tâm thu phải lớn hơn tâm trương."
+                    } else null
+                }
+                HealthMetric.TYPE_BLOOD_SUGAR -> {
+                    val normalizedUnit = unit.trim().lowercase(Locale.US)
+                    if (normalizedUnit == "mg/dl") {
+                        if (value1 < MIN_BLOOD_SUGAR_MGDL || value1 > MAX_BLOOD_SUGAR_MGDL) {
+                            "Đường huyết phải từ 20 - 600 mg/dL."
+                        } else null
+                    } else {
+                        if (value1 < MIN_BLOOD_SUGAR_MMOL || value1 > MAX_BLOOD_SUGAR_MMOL) {
+                            "Đường huyết phải từ 1.0 - 35.0 mmol/L."
+                        } else null
+                    }
+                }
+                HealthMetric.TYPE_HEART_RATE -> {
+                    if (value1 < MIN_HEART_RATE_BPM || value1 > MAX_HEART_RATE_BPM) {
+                        "Nhịp tim phải từ 30 - 220 bpm."
+                    } else null
+                }
+                else -> "Loại chỉ số sức khỏe không hợp lệ."
+            }
+        }
+
+        fun validateHeightCm(heightCm: Double): String? {
+            if (heightCm.isNaN() || heightCm.isInfinite() || heightCm < MIN_HEIGHT_CM || heightCm > MAX_HEIGHT_CM) {
+                return "Chiều cao phải nằm trong khoảng 40 - 250 cm (hoặc 0.4 - 2.5 m)."
+            }
+            return null
+        }
     }
 }

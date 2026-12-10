@@ -70,9 +70,13 @@ class HomeFragment : Fragment() {
     private lateinit var tvFamilyCodeBadge: TextView
     private lateinit var tvHealthCardTitle: TextView
     private lateinit var tvWeightValue: TextView
+    private lateinit var tvWeightStatus: TextView
     private lateinit var tvHeightValue: TextView
+    private lateinit var tvHeightStatus: TextView
     private lateinit var tvBmiValue: TextView
+    private lateinit var tvBmiStatus: TextView
     private lateinit var tvBloodPressureValue: TextView
+    private lateinit var tvBloodPressureStatus: TextView
 
     private lateinit var badgeMealType: TextView
     private lateinit var tvMealTitle: TextView
@@ -116,9 +120,13 @@ class HomeFragment : Fragment() {
         tvFamilyCodeBadge = view.findViewById(R.id.tvFamilyCodeBadge)
         tvHealthCardTitle = view.findViewById(R.id.tvHealthCardTitle)
         tvWeightValue = view.findViewById(R.id.tvWeightValue)
+        tvWeightStatus = view.findViewById(R.id.tvWeightStatus)
         tvHeightValue = view.findViewById(R.id.tvHeightValue)
+        tvHeightStatus = view.findViewById(R.id.tvHeightStatus)
         tvBmiValue = view.findViewById(R.id.tvBmiValue)
+        tvBmiStatus = view.findViewById(R.id.tvBmiStatus)
         tvBloodPressureValue = view.findViewById(R.id.tvBloodPressureValue)
+        tvBloodPressureStatus = view.findViewById(R.id.tvBloodPressureStatus)
 
         badgeMealType = view.findViewById(R.id.badgeMealType)
         tvMealTitle = view.findViewById(R.id.tvMealTitle)
@@ -455,6 +463,12 @@ class HomeFragment : Fragment() {
         val familyName = sessionManager.getFamilyName()?.takeIf { it.isNotBlank() } ?: "Gia đình"
         tvGreetingSub.text = "$familyName (${members.size} thành viên)"
 
+        val ctx = requireContext()
+        val colorPrimary = ContextCompat.getColor(ctx, R.color.primary)
+        val colorWarning = ContextCompat.getColor(ctx, R.color.chart_orange)
+        val colorError = ContextCompat.getColor(ctx, R.color.error)
+        val colorNeutral = ContextCompat.getColor(ctx, R.color.on_surface_variant)
+
         val currentUid = sessionManager.getUid()
         val focusMember = selectedMemberId?.let { id -> members.firstOrNull { it.uid == id } }
             ?: members.firstOrNull { it.uid == currentUid }
@@ -462,24 +476,67 @@ class HomeFragment : Fragment() {
         if (focusMember == null) {
             tvHealthCardTitle.text = "Chỉ số sức khỏe"
             tvWeightValue.text = "--"
+            tvWeightStatus.text = "Chưa có dữ liệu"
+            tvWeightStatus.setTextColor(colorNeutral)
             tvHeightValue.text = "--"
+            tvHeightStatus.text = "Chưa cập nhật"
+            tvHeightStatus.setTextColor(colorNeutral)
             tvBmiValue.text = "--"
+            tvBmiValue.setTextColor(colorNeutral)
+            tvBmiStatus.text = "Chưa đủ dữ liệu"
+            tvBmiStatus.setTextColor(colorNeutral)
             tvBloodPressureValue.text = "--/--"
+            tvBloodPressureStatus.text = "Chưa có dữ liệu"
+            tvBloodPressureStatus.setTextColor(colorNeutral)
             return
         }
 
         tvHealthCardTitle.text = "Chỉ số sức khỏe: ${focusMember.displayName}"
         val memberMetrics = metrics.filter { it.memberId == focusMember.uid }
-        val latestWeight = memberMetrics.firstOrNull { it.type == HealthMetric.TYPE_WEIGHT }
+        val weightMetrics = memberMetrics.filter { it.type == HealthMetric.TYPE_WEIGHT }
+        val latestWeight = weightMetrics.firstOrNull()
+        val prevWeight = weightMetrics.getOrNull(1)
         val latestBp = memberMetrics.firstOrNull { it.type == HealthMetric.TYPE_BLOOD_PRESSURE }
         val rawHeight = focusMember.healthProfile.heightCm
         val heightCm = if (rawHeight > 0.0 && rawHeight < 3.0) rawHeight * 100.0 else rawHeight
 
-        tvHeightValue.text = if (heightCm > 0.0) heightCm.roundToInt().toString() else "--"
-        tvWeightValue.text = if (latestWeight != null) {
-            String.format(Locale.US, "%.1f", latestWeight.value1)
+        if (heightCm > 0.0) {
+            tvHeightValue.text = heightCm.roundToInt().toString()
+            val bloodType = focusMember.healthProfile.bloodType.trim()
+            tvHeightStatus.text = if (bloodType.isNotEmpty()) "Nhóm máu: $bloodType" else "Đã cập nhật"
+            tvHeightStatus.setTextColor(colorNeutral)
         } else {
-            "--"
+            tvHeightValue.text = "--"
+            tvHeightStatus.text = "Chưa cập nhật"
+            tvHeightStatus.setTextColor(colorNeutral)
+        }
+
+        if (latestWeight != null) {
+            tvWeightValue.text = String.format(Locale.US, "%.1f", latestWeight.value1)
+            if (prevWeight != null) {
+                val diff = latestWeight.value1 - prevWeight.value1
+                when {
+                    kotlin.math.abs(diff) < 0.1 -> {
+                        tvWeightStatus.text = "Ổn định"
+                        tvWeightStatus.setTextColor(colorPrimary)
+                    }
+                    diff > 0 -> {
+                        tvWeightStatus.text = String.format(Locale.US, "+%.1f kg", diff)
+                        tvWeightStatus.setTextColor(colorWarning)
+                    }
+                    else -> {
+                        tvWeightStatus.text = String.format(Locale.US, "%.1f kg", diff)
+                        tvWeightStatus.setTextColor(colorPrimary)
+                    }
+                }
+            } else {
+                tvWeightStatus.text = "Mới ghi nhận"
+                tvWeightStatus.setTextColor(colorPrimary)
+            }
+        } else {
+            tvWeightValue.text = "--"
+            tvWeightStatus.text = "Chưa có dữ liệu"
+            tvWeightStatus.setTextColor(colorNeutral)
         }
 
         if (heightCm > 0.0 && latestWeight != null && latestWeight.value1 > 0.0) {
@@ -491,18 +548,41 @@ class HomeFragment : Fragment() {
                 "HomeFragment BMI -> memberId=${focusMember.uid}, heightCm=$heightCm, weightKg=${latestWeight.value1}, bmiResult=$bmi"
             )
             tvBmiValue.text = String.format(Locale.US, "%.1f", bmi)
+            val (bmiLabel, bmiColor) = when {
+                bmi < 18.5 -> "Thiếu cân" to colorWarning
+                bmi < 25.0 -> "Bình thường" to colorPrimary
+                bmi < 30.0 -> "Thừa cân" to colorWarning
+                else -> "Béo phì" to colorError
+            }
+            tvBmiStatus.text = bmiLabel
+            tvBmiStatus.setTextColor(bmiColor)
+            tvBmiValue.setTextColor(bmiColor)
         } else {
             Log.d(
                 "HealthDebug",
                 "HomeFragment BMI skipped -> memberId=${focusMember.uid}, heightCm=$heightCm, weightKg=${latestWeight?.value1}, bmiResult=null"
             )
             tvBmiValue.text = "--"
+            tvBmiValue.setTextColor(colorNeutral)
+            tvBmiStatus.text = "Chưa đủ dữ liệu"
+            tvBmiStatus.setTextColor(colorNeutral)
         }
 
-        tvBloodPressureValue.text = if (latestBp != null) {
-            "${latestBp.value1.roundToInt()}/${(latestBp.value2 ?: 80.0).roundToInt()}"
+        if (latestBp != null) {
+            val sys = latestBp.value1.roundToInt()
+            val dia = (latestBp.value2 ?: 80.0).roundToInt()
+            tvBloodPressureValue.text = "$sys/$dia"
+            val (bpLabel, bpColor) = when {
+                sys >= 140 || dia >= 90 -> "Huyết áp cao" to colorError
+                sys < 90 || dia < 60 -> "Huyết áp thấp" to colorWarning
+                else -> "Bình thường" to colorPrimary
+            }
+            tvBloodPressureStatus.text = bpLabel
+            tvBloodPressureStatus.setTextColor(bpColor)
         } else {
-            "--/--"
+            tvBloodPressureValue.text = "--/--"
+            tvBloodPressureStatus.text = "Chưa có dữ liệu"
+            tvBloodPressureStatus.setTextColor(colorNeutral)
         }
     }
 

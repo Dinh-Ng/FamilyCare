@@ -778,6 +778,9 @@ class HealthFragment : Fragment() {
         spinnerType.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                 val selectedType = typeValues[position]
+                etValue1.error = null
+                etValue2.error = null
+                etHeightCm.error = null
                 layoutValue2Field.visibility =
                     if (selectedType == HealthMetric.TYPE_BLOOD_PRESSURE) View.VISIBLE else View.GONE
                 layoutHeightField.visibility =
@@ -808,27 +811,71 @@ class HealthFragment : Fragment() {
         btnClose.setOnClickListener { dialog.dismiss() }
         btnCancel.setOnClickListener { dialog.dismiss() }
         btnSave.setOnClickListener {
-            val val1 = parseDecimal(etValue1.text.toString())
-            if (val1 == null || val1 <= 0.0) {
-                Toast.makeText(ctx, "Vui lòng nhập giá trị hợp lệ.", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
+            etValue1.error = null
+            etValue2.error = null
+            etHeightCm.error = null
+
             val typeIdx = spinnerType.selectedItemPosition
             val metricType = typeValues[typeIdx]
+            val unit = typeUnits[typeIdx]
+
+            val val1 = parseDecimal(etValue1.text.toString())
+            if (val1 == null) {
+                val msg = "Vui lòng nhập giá trị hợp lệ."
+                etValue1.error = msg
+                etValue1.requestFocus()
+                Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
             val val2 = if (metricType == HealthMetric.TYPE_BLOOD_PRESSURE) {
                 parseDecimal(etValue2.text.toString())
             } else {
                 null
             }
+            if (metricType == HealthMetric.TYPE_BLOOD_PRESSURE && val2 == null) {
+                val msg = "Vui lòng nhập huyết áp tâm trương."
+                etValue2.error = msg
+                etValue2.requestFocus()
+                Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            val validationError = HealthMetricRepository.validateMetricValues(metricType, val1, val2, unit)
+            if (validationError != null) {
+                if (metricType == HealthMetric.TYPE_BLOOD_PRESSURE &&
+                    validationError.contains("tâm trương", ignoreCase = true)
+                ) {
+                    etValue2.error = validationError
+                    etValue2.requestFocus()
+                } else {
+                    etValue1.error = validationError
+                    etValue1.requestFocus()
+                }
+                Toast.makeText(ctx, validationError, Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
             val normalizedHeightCm = if (metricType == HealthMetric.TYPE_WEIGHT) {
                 val rawHeightText = etHeightCm.text.toString().trim()
                 if (rawHeightText.isNotEmpty()) {
                     val parsedHeight = parseDecimal(rawHeightText)
                     if (parsedHeight == null || parsedHeight <= 0.0) {
-                        Toast.makeText(ctx, "Vui lòng nhập chiều cao hợp lệ (> 0).", Toast.LENGTH_SHORT).show()
+                        val msg = "Vui lòng nhập chiều cao hợp lệ (> 0)."
+                        etHeightCm.error = msg
+                        etHeightCm.requestFocus()
+                        Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
                         return@setOnClickListener
                     }
-                    normalizeHeightCm(parsedHeight)
+                    val normalized = normalizeHeightCm(parsedHeight)
+                    val heightError = HealthMetricRepository.validateHeightCm(normalized)
+                    if (heightError != null) {
+                        etHeightCm.error = heightError
+                        etHeightCm.requestFocus()
+                        Toast.makeText(ctx, heightError, Toast.LENGTH_SHORT).show()
+                        return@setOnClickListener
+                    }
+                    normalized
                 } else {
                     null
                 }
@@ -973,15 +1020,27 @@ class HealthFragment : Fragment() {
         btnCancel.setOnClickListener { dialog.dismiss() }
         btnSave.setOnClickListener {
             if (isSaving) return@setOnClickListener
+            etHeightCm.error = null
 
             val rawHeight = etHeightCm.text.toString().trim()
             val normalizedHeightCm = if (rawHeight.isNotEmpty()) {
                 val parsedHeight = parseDecimal(rawHeight)
                 if (parsedHeight == null || parsedHeight <= 0.0) {
-                    Toast.makeText(ctx, "Vui lòng nhập chiều cao hợp lệ (> 0).", Toast.LENGTH_SHORT).show()
+                    val msg = "Vui lòng nhập chiều cao hợp lệ (> 0)."
+                    etHeightCm.error = msg
+                    etHeightCm.requestFocus()
+                    Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
-                normalizeHeightCm(parsedHeight)
+                val normalized = normalizeHeightCm(parsedHeight)
+                val heightError = HealthMetricRepository.validateHeightCm(normalized)
+                if (heightError != null) {
+                    etHeightCm.error = heightError
+                    etHeightCm.requestFocus()
+                    Toast.makeText(ctx, heightError, Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                normalized
             } else {
                 0.0
             }

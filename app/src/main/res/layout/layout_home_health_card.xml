@@ -32,7 +32,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/space_sm"
-                    android:text="Chỉ số sức khỏe: Bố Nam"
+                    android:text="Chỉ số sức khỏe"
                     android:textAppearance="@style/TextAppearance.FamilyCare.TitleLarge" />
             </LinearLayout>
             <!-- 3 Stat Boxes -->
@@ -68,7 +68,7 @@
                                 android:id="@+id/tvWeightValue"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="68.5"
+                                android:text="--"
                                 android:textAppearance="@style/TextAppearance.FamilyCare.NumericVital" />
                             <TextView
                                 android:layout_width="wrap_content"
@@ -78,12 +78,13 @@
                                 android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium" />
                         </LinearLayout>
                         <TextView
+                            android:id="@+id/tvWeightStatus"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/space_xs"
-                            android:text="→ Ổn định"
+                            android:text="Chưa có dữ liệu"
                             android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
-                            android:textColor="@color/primary" />
+                            android:textColor="@color/on_surface_variant" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
                 <!-- Chiều cao -->
@@ -114,7 +115,7 @@
                                 android:id="@+id/tvHeightValue"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="173"
+                                android:text="--"
                                 android:textAppearance="@style/TextAppearance.FamilyCare.NumericVital" />
                             <TextView
                                 android:layout_width="wrap_content"
@@ -124,11 +125,13 @@
                                 android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium" />
                         </LinearLayout>
                         <TextView
+                            android:id="@+id/tvHeightStatus"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/space_xs"
-                            android:text="Chuẩn nam"
-                            android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium" />
+                            android:text="Chưa cập nhật"
+                            android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                            android:textColor="@color/on_surface_variant" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
                 <!-- BMI -->
@@ -153,16 +156,17 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/space_xs"
-                            android:text="22.9"
+                            android:text="--"
                             android:textAppearance="@style/TextAppearance.FamilyCare.NumericVital"
-                            android:textColor="@color/primary" />
+                            android:textColor="@color/on_surface_variant" />
                         <TextView
+                            android:id="@+id/tvBmiStatus"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/space_xs"
-                            android:text="Bình thường"
+                            android:text="Chưa đủ dữ liệu"
                             android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
-                            android:textColor="@color/primary" />
+                            android:textColor="@color/on_surface_variant" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
@@ -196,17 +200,20 @@
                         android:layout_weight="1"
                         android:orientation="vertical">
                         <TextView
+                            android:id="@+id/tvBloodPressureTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Huyết áp đo hôm qua"
+                            android:text="Huyết áp gần nhất"
                             android:textAppearance="@style/TextAppearance.FamilyCare.TitleSmall" />
                         <TextView
+                            android:id="@+id/tvBloodPressureStatus"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/space_xs"
                             android:fontFeatureSettings="tnum"
-                            android:text="Lúc 19:30"
-                            android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium" />
+                            android:text="Chưa có dữ liệu"
+                            android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                            android:textColor="@color/on_surface_variant" />
                     </LinearLayout>
                     <LinearLayout
                         android:layout_width="wrap_content"
@@ -217,7 +224,7 @@
                             android:id="@+id/tvBloodPressureValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="118/78"
+                            android:text="--/--"
                             android:textAppearance="@style/TextAppearance.FamilyCare.NumericVital" />
                         <TextView
                             android:layout_width="wrap_content"
