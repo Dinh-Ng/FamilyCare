@@ -378,3 +378,11 @@
       - `HomeFragment.kt`: bổ sung `loadCurrentUserAvatar()` gọi trong `onViewCreated()`, `onResume()` và khi stream `members` cập nhật; đọc từ `SessionManager` / `latestMembers` / `AuthRepository.fetchUser()`, xóa `imageTintList = null` và gán đúng drawable cho `ivHomeProfile`.
       - `MemberHomeFragment.kt`: bổ sung `loadCurrentUserAvatar()` gọi trong `onViewCreated()` và `onResume()`; đồng bộ `AuthRepository.fetchUser()` & `FamilyRepository.fetchFamilyMember()` khi local trống; cập nhật đồng thời `btnUserAccount` (góc trên phải, xóa `imageTintList = null`) và `ivMemberAvatar` (thẻ lời chào `"Chào [Tên]..."`) dùng `avatarKey` của chính user.
     - **Kiểm tra biên dịch:** `./gradlew assembleDebug --no-daemon` chạy thành công (`BUILD SUCCESSFUL in 19s`, 37 actionable tasks: 11 executed, 26 up-to-date); giữ nguyên `findViewById` (không bật ViewBinding) và chỉ dùng drawable nội bộ.
+  - **Dọn gọn UI & xóa dữ liệu mẫu tĩnh trên `HealthFragment.kt` và `MemberHomeFragment.kt`:**
+    - **Xóa nút Back trên màn hình Hồ Sơ Sức Khỏe (`layout_health_header.xml`, `HealthFragment.kt`):**
+      - `layout_health_header.xml` (chỉ được `<include>` trong `fragment_health_profile.xml`, `HealthDashboardFragment.kt` dùng `layout_health_dashboard_header.xml` không có nút Back): xóa `ImageView` `btnBack`, giữ nguyên khối tiêu đề `"Hồ Sơ Sức Khỏe"` và phụ đề `"Theo dõi thể chất & y tế gia đình"` căn giữa (`layout_centerInParent="true"`).
+      - `HealthFragment.kt`: xóa bỏ `view.findViewById<View>(R.id.btnBack)?.setOnClickListener { ... }` trong `setupActions()`.
+    - **Xóa khối lời dặn tĩnh trên Trang chủ Thành viên (`fragment_member_homes.xml`, `MemberHomeFragment.kt`):**
+      - `fragment_member_homes.xml`: xóa hoàn toàn khối màu hồng `"Lời dặn từ Con gái Mai:"` và nội dung tĩnh bên trong thẻ lời chào; thu gọn padding trong thẻ lời chào (`paddingTop`/`paddingBottom="@dimen/space_xs"`) cho cân đối với thẻ tiến độ bên dưới.
+      - `MemberHomeFragment.kt`: kiểm tra xác nhận không có tham chiếu `findViewById` hay gán text tới khối lời dặn đã xóa; giữ nguyên logic avatar, thẻ tiến độ, lịch thuốc và `findViewById` (không bật ViewBinding).
+    - **Kiểm tra biên dịch:** `./gradlew assembleDebug --no-daemon` chạy thành công (`BUILD SUCCESSFUL in 12s`, 37 actionable tasks: 12 executed, 25 up-to-date).

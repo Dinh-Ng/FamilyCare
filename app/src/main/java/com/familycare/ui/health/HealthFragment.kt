@@ -150,9 +150,6 @@ class HealthFragment : Fragment() {
     }
 
     private fun setupActions(view: View) {
-        view.findViewById<View>(R.id.btnBack)?.setOnClickListener {
-            activity?.onBackPressedDispatcher?.onBackPressed()
-        }
         btnEditPhysical.setOnClickListener {
             val target = currentSelectedMember()
             if (target != null && !canEditMember(target)) {

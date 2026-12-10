@@ -74,7 +74,7 @@
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 
-            <!-- 2. Thẻ Lời chào & Lời dặn từ Con gái Mai -->
+            <!-- 2. Thẻ Lời chào -->
             <com.google.android.material.card.MaterialCardView
                 style="@style/Widget.FamilyCare.Card.Level1"
                 android:layout_width="match_parent"
@@ -84,110 +84,60 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="@dimen/space_xs"
+                    android:paddingBottom="@dimen/space_xs">
 
-                    <!-- Hàng trên: Avatar & Lời chào -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                    <FrameLayout
+                        android:layout_width="@dimen/avatar_size_64dp"
+                        android:layout_height="@dimen/avatar_size_64dp"
+                        android:layout_marginEnd="@dimen/space_md">
 
-                        <FrameLayout
-                            android:layout_width="@dimen/avatar_size_64dp"
-                            android:layout_height="@dimen/avatar_size_64dp"
-                            android:layout_marginEnd="@dimen/space_md">
-
-                            <com.google.android.material.imageview.ShapeableImageView
-                                android:id="@+id/ivMemberAvatar"
-                                android:layout_width="match_parent"
-                                android:layout_height="match_parent"
-                                android:scaleType="centerCrop"
-                                android:src="@drawable/onghung"
-                                app:shapeAppearanceOverlay="@style/ShapeAppearance.FamilyCare.Circular" />
-
-                            <ImageView
-                                android:layout_width="@dimen/icon_size_md"
-                                android:layout_height="@dimen/icon_size_md"
-                                android:layout_gravity="bottom|end"
-                                android:background="@drawable/bg_member_speech_circle"
-                                android:contentDescription="Trạng thái"
-                                android:padding="@dimen/space_2dp"
-                                android:src="@drawable/ic_member_check_circle"
-                                app:tint="@color/white" />
-                        </FrameLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:id="@+id/tvDateHeader"
-                                style="@style/TextAppearance.FamilyCare.LabelSmall"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFeatureSettings="tnum"
-                                android:text="HÔM NAY, THỨ TƯ 24 THÁNG 10"
-                                android:textColor="@color/on_surface_variant"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/tvGreetingTitle"
-                                style="@style/TextAppearance.FamilyCare.HeadlineSmall"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/space_xs"
-                                android:text="Chào Bác Hùng, chúc ngày an lành!"
-                                android:textColor="@color/on_surface"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                    </LinearLayout>
-
-                    <!-- Hàng dưới: Lời dặn từ Con gái Mai -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_md"
-                        android:background="@drawable/bg_member_note_card"
-                        android:orientation="horizontal"
-                        android:padding="@dimen/space_md">
+                        <com.google.android.material.imageview.ShapeableImageView
+                            android:id="@+id/ivMemberAvatar"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:scaleType="centerCrop"
+                            android:src="@drawable/onghung"
+                            app:shapeAppearanceOverlay="@style/ShapeAppearance.FamilyCare.Circular" />
 
                         <ImageView
-                            android:layout_width="@dimen/container_size_40dp"
-                            android:layout_height="@dimen/container_size_40dp"
-                            android:layout_marginEnd="@dimen/space_md"
+                            android:layout_width="@dimen/icon_size_md"
+                            android:layout_height="@dimen/icon_size_md"
+                            android:layout_gravity="bottom|end"
                             android:background="@drawable/bg_member_speech_circle"
-                            android:contentDescription="Lời dặn"
-                            android:padding="@dimen/space_sm"
-                            android:src="@drawable/ic_member_speech_bubble" />
+                            android:contentDescription="Trạng thái"
+                            android:padding="@dimen/space_2dp"
+                            android:src="@drawable/ic_member_check_circle"
+                            app:tint="@color/white" />
+                    </FrameLayout>
 
-                        <LinearLayout
-                            android:layout_width="0dp"
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvDateHeader"
+                            style="@style/TextAppearance.FamilyCare.LabelSmall"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:fontFeatureSettings="tnum"
+                            android:text="HÔM NAY, THỨ TƯ 24 THÁNG 10"
+                            android:textColor="@color/on_surface_variant"
+                            android:textStyle="bold" />
 
-                            <TextView
-                                style="@style/TextAppearance.FamilyCare.TitleSmall"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Lời dặn từ Con gái Mai:"
-                                android:textColor="@color/tertiary"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                style="@style/TextAppearance.FamilyCare.BodyMedium"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/space_xs"
-                                android:text="&quot;Bố nhớ uống cốc nước ấm trước khi ăn sáng và uống thuốc nhé!&quot;"
-                                android:textColor="@color/on_surface"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
+                        <TextView
+                            android:id="@+id/tvGreetingTitle"
+                            style="@style/TextAppearance.FamilyCare.HeadlineSmall"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/space_xs"
+                            android:text="Chào Bác Hùng, chúc ngày an lành!"
+                            android:textColor="@color/on_surface"
+                            android:textStyle="bold" />
                     </LinearLayout>
 
                 </LinearLayout>
