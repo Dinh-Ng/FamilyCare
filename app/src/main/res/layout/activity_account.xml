@@ -71,13 +71,15 @@
                         android:layout_height="60dp"
                         android:background="@drawable/bg_circle_button_mint">
 
-                        <ImageView
+                        <com.google.android.material.imageview.ShapeableImageView
                             android:id="@+id/ivAccountAvatar"
                             android:layout_width="32dp"
                             android:layout_height="32dp"
                             android:layout_gravity="center"
                             android:contentDescription="Ảnh đại diện"
+                            android:scaleType="centerCrop"
                             android:src="@drawable/ic_person"
+                            app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full"
                             app:tint="@color/primary" />
                     </FrameLayout>
 
@@ -85,6 +87,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/space_md"
+                        android:layout_marginEnd="@dimen/space_sm"
                         android:layout_weight="1"
                         android:orientation="vertical">
 
@@ -114,6 +117,34 @@
                             android:paddingHorizontal="12dp"
                             android:paddingVertical="5dp"
                             android:text="Quản trị viên • Bố/Mẹ"
+                            android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
+                            android:textColor="@color/primary" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/btnEditAccountProfile"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:layout_gravity="top"
+                        android:background="@drawable/bg_badge_mint_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="12dp">
+
+                        <ImageView
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_edit_note"
+                            app:tint="@color/primary" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:text="Sửa"
                             android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
                             android:textColor="@color/primary" />
                     </LinearLayout>

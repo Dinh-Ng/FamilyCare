@@ -178,6 +178,26 @@ class FamilyRepository(
     }
 
     /**
+     * Fetches a single family member document once from `families/{familyId}/members/{uid}`.
+     */
+    suspend fun fetchFamilyMember(familyId: String, uid: String): Result<FamilyMember?> = runCatching {
+        val trimmedFamilyId = familyId.trim()
+        val trimmedUid = uid.trim()
+        require(trimmedFamilyId.isNotEmpty()) { "Không tìm thấy mã gia đình." }
+        require(trimmedUid.isNotEmpty()) { "Không tìm thấy mã thành viên." }
+
+        val snapshot = familiesCollection.document(trimmedFamilyId)
+            .collection(COLLECTION_MEMBERS)
+            .document(trimmedUid)
+            .get()
+            .await()
+
+        snapshot.toObject(FamilyMember::class.java)?.let { member ->
+            if (member.uid.isBlank()) member.copy(uid = snapshot.id) else member
+        }
+    }
+
+    /**
      * Fetches all members of a family once from `families/{familyId}/members`.
      */
     suspend fun fetchFamilyMembers(familyId: String): Result<List<FamilyMember>> = runCatching {

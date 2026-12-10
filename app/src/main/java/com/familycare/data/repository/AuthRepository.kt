@@ -103,6 +103,70 @@ class AuthRepository(
         batch.commit().await()
     }
 
+    /**
+     * Atomically updates the current user's profile in `users/{uid}` (fullName, avatarKey)
+     * and, if the user belongs to a family, in `families/{familyId}/members/{uid}`
+     * (displayName, and relation when provided), without modifying `role` or `familyId`.
+     */
+    suspend fun updateOwnProfile(
+        fullName: String,
+        avatarKey: String,
+        relation: String?
+    ): Result<User> = runCatching {
+        val firebaseUser = auth.currentUser
+            ?: throw IllegalStateException("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.")
+        val uid = firebaseUser.uid
+
+        val trimmedName = fullName.trim()
+        require(trimmedName.isNotEmpty()) { "Họ và tên không được để trống." }
+
+        val normalizedAvatarKey = avatarKey.trim()
+        val userRef = usersCollection.document(uid)
+        val existingUser = getDocumentFromServer(userRef).toObject(User::class.java)
+            ?: throw IllegalStateException("Không tìm thấy hồ sơ người dùng trên hệ thống.")
+
+        val batch = db.batch()
+        batch.update(
+            userRef,
+            mapOf(
+                FIELD_FULL_NAME to trimmedName,
+                FIELD_AVATAR_KEY to normalizedAvatarKey
+            )
+        )
+
+        val currentFamilyId = existingUser.familyId?.trim().orEmpty()
+        if (currentFamilyId.isNotEmpty()) {
+            val memberRef = db.collection(COLLECTION_FAMILIES)
+                .document(currentFamilyId)
+                .collection(COLLECTION_MEMBERS)
+                .document(uid)
+            val memberUpdates = mutableMapOf<String, Any>(
+                FIELD_DISPLAY_NAME to trimmedName
+            )
+            val trimmedRelation = relation?.trim().orEmpty()
+            if (trimmedRelation.isNotEmpty()) {
+                memberUpdates[FIELD_RELATION] = trimmedRelation
+            }
+            batch.update(memberRef, memberUpdates)
+        }
+
+        batch.commit().await()
+
+        try {
+            val profileUpdates = UserProfileChangeRequest.Builder()
+                .setDisplayName(trimmedName)
+                .build()
+            firebaseUser.updateProfile(profileUpdates).await()
+        } catch (_: Exception) {
+            // Keep Firestore profile update intact if FirebaseAuth profile sync is slow/fails.
+        }
+
+        existingUser.copy(
+            fullName = trimmedName,
+            avatarKey = normalizedAvatarKey
+        )
+    }
+
     fun signOut() {
         auth.signOut()
     }
@@ -146,6 +210,13 @@ class AuthRepository(
 
     companion object {
         private const val COLLECTION_USERS = "users"
+        private const val COLLECTION_FAMILIES = "families"
+        private const val COLLECTION_MEMBERS = "members"
+
         private const val FIELD_ROLE = "role"
+        private const val FIELD_FULL_NAME = "fullName"
+        private const val FIELD_AVATAR_KEY = "avatarKey"
+        private const val FIELD_DISPLAY_NAME = "displayName"
+        private const val FIELD_RELATION = "relation"
     }
 }

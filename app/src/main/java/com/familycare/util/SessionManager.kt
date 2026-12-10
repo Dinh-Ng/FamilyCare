@@ -28,6 +28,7 @@ class SessionManager(context: Context) {
             putString(KEY_UID, user.uid)
             putString(KEY_FULL_NAME, user.fullName)
             putString(KEY_EMAIL, user.email)
+            putString(KEY_AVATAR_KEY, user.avatarKey)
             putString(HomeActivity.KEY_USER_ROLE, toUiRole(user.role))
             if (user.familyId.isNullOrBlank()) {
                 remove(KEY_FAMILY_ID)
@@ -58,11 +59,21 @@ class SessionManager(context: Context) {
         }
     }
 
+    fun saveProfileInfo(fullName: String, avatarKey: String) {
+        prefs.edit().apply {
+            putString(KEY_FULL_NAME, fullName)
+            putString(KEY_AVATAR_KEY, avatarKey)
+            apply()
+        }
+    }
+
     fun getUid(): String? = prefs.getString(KEY_UID, null)
 
     fun getFullName(): String? = prefs.getString(KEY_FULL_NAME, null)
 
     fun getEmail(): String? = prefs.getString(KEY_EMAIL, null)
+
+    fun getAvatarKey(): String? = prefs.getString(KEY_AVATAR_KEY, null)
 
     fun getFamilyId(): String? = prefs.getString(KEY_FAMILY_ID, null)
 
@@ -83,6 +94,7 @@ class SessionManager(context: Context) {
         private const val KEY_UID = "user_uid"
         private const val KEY_FULL_NAME = "user_full_name"
         private const val KEY_EMAIL = "user_email"
+        private const val KEY_AVATAR_KEY = "user_avatar_key"
         private const val KEY_FAMILY_ID = "user_family_id"
         private const val KEY_FAMILY_NAME = "user_family_name"
 

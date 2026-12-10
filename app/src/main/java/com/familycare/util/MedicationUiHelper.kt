@@ -38,6 +38,12 @@ object MedicationUiHelper {
     const val ACTIVITY_VITALS = "Sinh hoạt"
     const val ACTIVITY_FOLLOW_UP = "Tái khám"
 
+    const val AVATAR_KEY_BO = "bonam"
+    const val AVATAR_KEY_ME = "melan"
+    const val AVATAR_KEY_ONG = "onghung"
+    const val AVATAR_KEY_BE = "bebo"
+    const val AVATAR_KEY_DEFAULT = "avataemail"
+
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     private val timeFormat = SimpleDateFormat("HH:mm", Locale.US)
     private val monthYearFormat = SimpleDateFormat("'THÁNG' M, yyyy", Locale("vi", "VN"))
@@ -193,13 +199,33 @@ object MedicationUiHelper {
     }
 
     @DrawableRes
-    fun resolveMemberAvatar(member: FamilyMember): Int {
+    fun resolveAvatarByKey(avatarKey: String?): Int? {
+        return when (avatarKey?.trim()?.lowercase(Locale.US)) {
+            AVATAR_KEY_BO -> R.drawable.bonam
+            AVATAR_KEY_ME -> R.drawable.melan
+            AVATAR_KEY_ONG -> R.drawable.onghung
+            AVATAR_KEY_BE -> R.drawable.bebo
+            AVATAR_KEY_DEFAULT -> R.drawable.avataemail
+            else -> null
+        }
+    }
+
+    @DrawableRes
+    fun resolveMemberAvatar(
+        member: FamilyMember,
+        currentUid: String? = null,
+        currentAvatarKey: String? = null
+    ): Int {
+        if (!currentUid.isNullOrBlank() && member.uid == currentUid) {
+            resolveAvatarByKey(currentAvatarKey)?.let { return it }
+        }
         val text = "${member.relation} ${member.displayName}".lowercase(Locale("vi", "VN"))
         return when {
             text.contains("ông") -> R.drawable.onghung
             text.contains("bà") || text.contains("mẹ") -> R.drawable.melan
             text.contains("bé") || text.contains("con") -> R.drawable.bebo
-            member.role == User.ROLE_ADMIN || text.contains("bố") -> R.drawable.bonam
+            text.contains("bố") -> R.drawable.bonam
+            member.role == User.ROLE_ADMIN -> R.drawable.bonam
             else -> R.drawable.avataemail
         }
     }

@@ -56,13 +56,7 @@ class MemberHomeFragment : Fragment() {
         scheduleContainer = view.findViewById(R.id.memberScheduleContainer)
         tvScheduleEmpty = view.findViewById(R.id.tvMemberScheduleEmpty)
 
-        sessionManager.getFamilyName()?.takeIf { it.isNotBlank() }?.let { familyName ->
-            view.findViewById<TextView>(R.id.tvFamilyTitle)?.text = familyName
-        }
-        sessionManager.getFullName()?.takeIf { it.isNotBlank() }?.let { fullName ->
-            view.findViewById<TextView>(R.id.tvGreetingTitle)?.text =
-                "Chào $fullName, chúc ngày an lành!"
-        }
+        refreshHeaderInfo()
         view.findViewById<TextView>(R.id.tvDateHeader)?.text =
             MedicationUiHelper.formatDayHeader(Date(), isToday = true).uppercase(Locale("vi", "VN"))
 
@@ -75,6 +69,22 @@ class MemberHomeFragment : Fragment() {
         }
 
         observeMyTodayMedications()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshHeaderInfo()
+    }
+
+    private fun refreshHeaderInfo() {
+        val root = view ?: return
+        sessionManager.getFamilyName()?.takeIf { it.isNotBlank() }?.let { familyName ->
+            root.findViewById<TextView>(R.id.tvFamilyTitle)?.text = familyName
+        }
+        sessionManager.getFullName()?.takeIf { it.isNotBlank() }?.let { fullName ->
+            root.findViewById<TextView>(R.id.tvGreetingTitle)?.text =
+                "Chào $fullName, chúc ngày an lành!"
+        }
     }
 
     private fun observeMyTodayMedications() {

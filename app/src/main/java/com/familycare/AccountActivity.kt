@@ -13,10 +13,13 @@ import android.os.Bundle
 import android.provider.Settings
 import android.util.Patterns
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -26,12 +29,15 @@ import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.lifecycleScope
 import com.familycare.auth.LoginActivity
+import com.familycare.data.model.FamilyMember
 import com.familycare.data.model.User
 import com.familycare.data.repository.AuthRepository
 import com.familycare.data.repository.FamilyRepository
 import com.familycare.notification.MedicationAlarmScheduler
+import com.familycare.util.MedicationUiHelper
 import com.familycare.util.SessionManager
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.imageview.ShapeableImageView
 import kotlinx.coroutines.launch
 
 class AccountActivity : AppCompatActivity() {
@@ -40,6 +46,8 @@ class AccountActivity : AppCompatActivity() {
     private val authRepository by lazy { AuthRepository() }
     private val familyRepository by lazy { FamilyRepository() }
 
+    private lateinit var ivAvatar: ShapeableImageView
+    private lateinit var btnEditProfile: View
     private lateinit var tvFullName: TextView
     private lateinit var tvEmail: TextView
     private lateinit var tvRoleBadge: TextView
@@ -55,7 +63,21 @@ class AccountActivity : AppCompatActivity() {
 
     private var currentEmail: String = ""
     private var currentInviteCode: String = ""
+    private var currentMemberRelation: String = ""
     private var isSendingResetEmail: Boolean = false
+
+    private val editProfileLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            val updatedRelation = result.data?.getStringExtra(EditProfileActivity.EXTRA_UPDATED_RELATION)
+            if (!updatedRelation.isNullOrBlank()) {
+                currentMemberRelation = updatedRelation
+            }
+            renderSessionInfo()
+            syncAccountAndFamily()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -88,6 +110,8 @@ class AccountActivity : AppCompatActivity() {
     }
 
     private fun bindViews() {
+        ivAvatar = findViewById(R.id.ivAccountAvatar)
+        btnEditProfile = findViewById(R.id.btnEditAccountProfile)
         tvFullName = findViewById(R.id.tvAccountFullName)
         tvEmail = findViewById(R.id.tvAccountEmail)
         tvRoleBadge = findViewById(R.id.tvAccountRoleBadge)
@@ -105,6 +129,10 @@ class AccountActivity : AppCompatActivity() {
     private fun setupActions() {
         findViewById<ImageButton>(R.id.btnAccountBack).setOnClickListener {
             finish()
+        }
+
+        btnEditProfile.setOnClickListener {
+            editProfileLauncher.launch(Intent(this, EditProfileActivity::class.java))
         }
 
         btnCopyInviteCode.setOnClickListener {
@@ -136,16 +164,55 @@ class AccountActivity : AppCompatActivity() {
         tvEmail.text = currentEmail.ifEmpty { "Chưa cập nhật email" }
 
         val isAdmin = SessionManager.toFirestoreRole(sessionManager.getRole()) == User.ROLE_ADMIN
+        val relationLabel = currentMemberRelation.takeIf { it.isNotBlank() }
+            ?: if (isAdmin) "Bố/Mẹ" else "Ông/Bà"
         tvRoleBadge.text = if (isAdmin) {
-            "Quản trị viên • Bố/Mẹ"
+            "Quản trị viên • $relationLabel"
         } else {
-            "Thành viên • Ông/Bà"
+            "Thành viên • $relationLabel"
         }
+
+        renderAvatar(fullName, isAdmin)
 
         val familyName = sessionManager.getFamilyName()?.takeIf { it.isNotBlank() }
         tvFamilyName.text = familyName ?: "Đang cập nhật..."
         if (!isAdmin) {
             layoutInviteCodeSection.visibility = View.GONE
+        }
+    }
+
+    private fun renderAvatar(fullName: String, isAdmin: Boolean) {
+        val avatarKey = sessionManager.getAvatarKey()
+        val resolvedByKey = MedicationUiHelper.resolveAvatarByKey(avatarKey)
+        val resolvedDrawable = resolvedByKey ?: if (currentMemberRelation.isNotBlank()) {
+            MedicationUiHelper.resolveMemberAvatar(
+                FamilyMember(
+                    uid = sessionManager.getUid().orEmpty(),
+                    displayName = fullName,
+                    relation = currentMemberRelation,
+                    role = if (isAdmin) User.ROLE_ADMIN else User.ROLE_MEMBER
+                )
+            )
+        } else {
+            null
+        }
+
+        val lp = ivAvatar.layoutParams
+        if (resolvedDrawable != null) {
+            lp.width = ViewGroup.LayoutParams.MATCH_PARENT
+            lp.height = ViewGroup.LayoutParams.MATCH_PARENT
+            ivAvatar.layoutParams = lp
+            ivAvatar.imageTintList = null
+            ivAvatar.scaleType = ImageView.ScaleType.CENTER_CROP
+            ivAvatar.setImageResource(resolvedDrawable)
+        } else {
+            val iconSize = (32 * resources.displayMetrics.density).toInt()
+            lp.width = iconSize
+            lp.height = iconSize
+            ivAvatar.layoutParams = lp
+            ivAvatar.imageTintList = ContextCompat.getColorStateList(this, R.color.primary)
+            ivAvatar.scaleType = ImageView.ScaleType.CENTER_INSIDE
+            ivAvatar.setImageResource(R.drawable.ic_person)
         }
     }
 
@@ -168,6 +235,15 @@ class AccountActivity : AppCompatActivity() {
                 tvFamilyName.text = "Chưa tham gia gia đình"
                 layoutInviteCodeSection.visibility = View.GONE
                 return@launch
+            }
+
+            if (uid.isNotBlank()) {
+                familyRepository.fetchFamilyMember(familyId, uid).onSuccess { member ->
+                    if (member != null && member.relation.isNotBlank()) {
+                        currentMemberRelation = member.relation
+                        renderSessionInfo()
+                    }
+                }
             }
 
             familyRepository.fetchFamily(familyId).onSuccess { family ->

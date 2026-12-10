@@ -124,9 +124,7 @@ class HomeFragment : Fragment() {
 
         currentFamilyId = sessionManager.getFamilyId().orEmpty()
 
-        sessionManager.getFullName()?.takeIf { it.isNotBlank() }?.let { name ->
-            tvGreetingTitle.text = "Chào $name"
-        }
+        refreshGreetingHeader()
 
         layoutHomeMemberAll.setOnClickListener {
             selectMember(null)
@@ -154,6 +152,19 @@ class HomeFragment : Fragment() {
         loadFamilyInviteCode()
         observeTodayMedications()
         observeHealthAndNutrition()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshGreetingHeader()
+        if (latestMembers.isNotEmpty()) {
+            renderMembersStrip(latestMembers)
+        }
+    }
+
+    private fun refreshGreetingHeader() {
+        val name = sessionManager.getFullName()?.takeIf { it.isNotBlank() } ?: return
+        tvGreetingTitle.text = "Chào $name"
     }
 
     private fun loadFamilyInviteCode() {
@@ -300,7 +311,13 @@ class HomeFragment : Fragment() {
             val tvName = itemView.findViewById<TextView>(R.id.tvHomeMemberName)
             val displayName = member.displayName.ifBlank { "Thành viên" }
 
-            ivAvatar.setImageResource(MedicationUiHelper.resolveMemberAvatar(member))
+            ivAvatar.setImageResource(
+                MedicationUiHelper.resolveMemberAvatar(
+                    member = member,
+                    currentUid = sessionManager.getUid(),
+                    currentAvatarKey = sessionManager.getAvatarKey()
+                )
+            )
             ivAvatar.contentDescription = displayName
             applyMemberSelectionStyle(
                 avatar = ivAvatar,
@@ -350,6 +367,10 @@ class HomeFragment : Fragment() {
                         val previousSelected = selectedMemberId
                         latestMembers = members
                         latestMetrics = metrics
+                        val currentUid = sessionManager.getUid()
+                        members.firstOrNull { it.uid == currentUid }?.displayName
+                            ?.takeIf { it.isNotBlank() }
+                            ?.let { tvGreetingTitle.text = "Chào $it" }
                         renderMembersStrip(members)
                         renderHealthSummary(members, metrics)
                         renderNutritionSummary(members, meals)
