@@ -153,7 +153,8 @@ class ScheduleFragment : Fragment() {
         }
         rvScheduleDays.layoutManager = dayLayoutManager
         rvScheduleDays.adapter = dayAdapter
-        dayItems = buildDayItemsAround(selectedDateObj)
+        val cal = Calendar.getInstance().apply { time = selectedDateObj }
+        dayItems = buildMonthDays(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH))
         dayAdapter.submitList(dayItems, selectedDate)
         scrollToDate(selectedDate)
     }
@@ -166,7 +167,8 @@ class ScheduleFragment : Fragment() {
         selectedDateFlow.value = dateStr
 
         if (dayItems.none { it.dateStr == dateStr }) {
-            dayItems = buildDayItemsAround(normalized)
+            val cal = Calendar.getInstance().apply { time = normalized }
+            dayItems = buildMonthDays(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH))
             dayAdapter.submitList(dayItems, dateStr)
         } else {
             dayAdapter.updateSelectedDate(dateStr)
@@ -339,14 +341,21 @@ class ScheduleFragment : Fragment() {
         selectDate(targetDate, MedicationUiHelper.formatDate(targetDate), scrollToCenter = true)
     }
 
-    private fun buildDayItemsAround(anchorDate: Date): List<ScheduleDayItem> {
+    private fun buildMonthDays(year: Int, month: Int): List<ScheduleDayItem> {
         val todayStr = MedicationUiHelper.todayDateString()
         val cal = Calendar.getInstance().apply {
-            time = normalizeDate(anchorDate)
-            add(Calendar.DAY_OF_YEAR, -365)
+            set(Calendar.YEAR, year)
+            set(Calendar.MONTH, month)
+            set(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
         }
-        val items = ArrayList<ScheduleDayItem>(731)
-        for (i in 0..730) {
+        val totalDays = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
+        val items = ArrayList<ScheduleDayItem>(totalDays)
+        for (day in 1..totalDays) {
+            cal.set(Calendar.DAY_OF_MONTH, day)
             val dateObj = cal.time
             val dateStr = MedicationUiHelper.formatDate(dateObj)
             val dayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
@@ -355,12 +364,11 @@ class ScheduleFragment : Fragment() {
                     dateStr = dateStr,
                     dateObj = dateObj,
                     dayOfWeekLabel = dayLabelForCalendarDay(dayOfWeek),
-                    dayNumberText = cal.get(Calendar.DAY_OF_MONTH).toString(),
+                    dayNumberText = day.toString(),
                     isToday = dateStr == todayStr,
                     isSunday = dayOfWeek == Calendar.SUNDAY
                 )
             )
-            cal.add(Calendar.DAY_OF_YEAR, 1)
         }
         return items
     }
