@@ -25,7 +25,8 @@ firestore-root/
     ├── medications/{medId}
     ├── medicationLogs/{logId}
     ├── meals/{mealId}
-    └── healthMetrics/{metricId}
+    ├── healthMetrics/{metricId}
+    └── journals/{journalId}
 ```
 
 ### Chi tiết các Document:
@@ -38,6 +39,7 @@ firestore-root/
 * **`families/{familyId}/medicationLogs/{logId}`**: `id` (quy ước: `{medId}_{yyyy-MM-dd}_{HHmm}`), `medId`, `medName`, `dosage`, `memberId`, `date` (`"yyyy-MM-dd"`), `scheduledTime`, `status` (`"PENDING"` | `"TAKEN"` | `"SKIPPED"`), `takenAt`
 * **`families/{familyId}/meals/{mealId}`**: `id`, `date` (`"yyyy-MM-dd"`), `mealType` (`"BREAKFAST"` | `"LUNCH"` | `"DINNER"`), `title`, `calories`, `dishes` (`List<String>`), `note`, `createdBy`
 * **`families/{familyId}/healthMetrics/{metricId}`**: `id`, `memberId`, `type` (`"BLOOD_PRESSURE"` | `"HEART_RATE"` | `"WEIGHT"` | `"BLOOD_SUGAR"`), `value1` (`Double`), `value2` (`Double?`), `unit`, `recordedAt`, `note`
+* **`families/{familyId}/journals/{journalId}`**: `id`, `familyId`, `date` (`"yyyy-MM-dd"`), `targetMemberId` (`"ALL"` hoặc `uid`), `targetMemberName`, `authorUid`, `authorName`, `authorAvatarKey`, `content`, `createdAtMillis`
 
 ## 3. Quy tắc Phân quyền & Security Rules
 

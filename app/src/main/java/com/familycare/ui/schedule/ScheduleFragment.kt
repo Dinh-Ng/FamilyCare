@@ -5,12 +5,15 @@ import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.app.AlertDialog
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.util.Log
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.GridLayout
 import android.widget.HorizontalScrollView
@@ -27,11 +30,13 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.familycare.HomeActivity
 import com.familycare.R
+import com.familycare.data.model.FamilyJournal
 import com.familycare.data.model.FamilyMember
 import com.familycare.data.model.Medication
 import com.familycare.data.model.MedicationLog
 import com.familycare.data.model.User
 import com.familycare.data.repository.FamilyRepository
+import com.familycare.data.repository.JournalRepository
 import com.familycare.data.repository.MedicationRepository
 import com.familycare.reminder.ReminderDialogFragment
 import com.familycare.ui.home.MedicationDetailBottomSheet
@@ -58,6 +63,7 @@ class ScheduleFragment : Fragment() {
 
     private val familyRepository by lazy { FamilyRepository() }
     private val medicationRepository by lazy { MedicationRepository() }
+    private val journalRepository by lazy { JournalRepository() }
     private lateinit var sessionManager: SessionManager
 
     private var selectedDateObj: Date = Date()
@@ -90,6 +96,10 @@ class ScheduleFragment : Fragment() {
     private lateinit var tvEventCount: TextView
     private lateinit var detailsContainer: LinearLayout
     private lateinit var tvScheduleEmpty: TextView
+    private lateinit var btnAddJournal: View
+    private lateinit var tvJournalEmpty: TextView
+    private lateinit var rvFamilyJournals: RecyclerView
+    private lateinit var journalAdapter: FamilyJournalAdapter
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -122,6 +132,9 @@ class ScheduleFragment : Fragment() {
         tvEventCount = view.findViewById(R.id.tvScheduleEventCount)
         detailsContainer = view.findViewById(R.id.scheduleDetailsContainer)
         tvScheduleEmpty = view.findViewById(R.id.tvScheduleEmpty)
+        btnAddJournal = view.findViewById(R.id.btnAddJournal)
+        tvJournalEmpty = view.findViewById(R.id.tvJournalEmpty)
+        rvFamilyJournals = view.findViewById(R.id.rvFamilyJournals)
 
         view.findViewById<View>(R.id.btnAddReminder).setOnClickListener {
             ReminderDialogFragment().show(parentFragmentManager, ReminderDialogFragment.TAG)
@@ -129,15 +142,20 @@ class ScheduleFragment : Fragment() {
         btnSelectMonth.setOnClickListener {
             showMonthPickerBottomSheet()
         }
+        btnAddJournal.setOnClickListener {
+            showAddJournalBottomSheet()
+        }
 
         if (!isAdmin) {
             memberFilterScroll.visibility = View.GONE
         }
 
         setupScheduleDayStrip()
+        setupJournalList()
         updateDateHeaderAndLabels()
         observeMembersIfAdmin()
         observeScheduleStream()
+        observeJournalStream()
     }
 
     override fun onDestroyView() {
@@ -801,12 +819,265 @@ class ScheduleFragment : Fragment() {
                 viewLifecycleOwner.lifecycleScope.launch {
                     medicationRepository.deleteMedication(familyId, med.id)
                         .onSuccess {
+                            if (!isAdded || view == null) return@onSuccess
                             Toast.makeText(requireContext(), "Đã xóa lịch thuốc.", Toast.LENGTH_SHORT).show()
                         }
                         .onFailure { error ->
+                            if (!isAdded || view == null) return@onFailure
                             Toast.makeText(
                                 requireContext(),
                                 error.localizedMessage ?: "Không thể xóa lịch thuốc.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                }
+            }
+            .show()
+    }
+
+    private fun setupJournalList() {
+        journalAdapter = FamilyJournalAdapter(
+            currentUid = currentUid,
+            isAdmin = isAdmin,
+            onDeleteClick = { journal -> confirmDeleteJournal(journal) }
+        )
+        rvFamilyJournals.layoutManager = LinearLayoutManager(requireContext())
+        rvFamilyJournals.isNestedScrollingEnabled = false
+        rvFamilyJournals.adapter = journalAdapter
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observeJournalStream() {
+        if (familyId.isBlank()) {
+            renderJournals(emptyList())
+            return
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                combine(
+                    selectedDateFlow.flatMapLatest { date ->
+                        journalRepository.observeJournalsByDate(familyId, date)
+                    },
+                    selectedMemberFilterFlow
+                ) { journals, memberFilter ->
+                    val effectiveFilter = if (isAdmin) memberFilter else currentUid
+                    if (effectiveFilter.isNullOrBlank()) {
+                        journals
+                    } else {
+                        journals.filter {
+                            it.targetMemberId == effectiveFilter ||
+                                it.targetMemberId == FamilyJournal.TARGET_ALL
+                        }
+                    }
+                }
+                    .catch { error ->
+                        if (isPermissionDenied(error)) {
+                            Log.w("ScheduleFragment", "Journal stream PERMISSION_DENIED", error)
+                            (activity as? HomeActivity)?.handleMemberRemovedFromFamily()
+                            return@catch
+                        }
+                        if (!isAdded || view == null) return@catch
+                        Toast.makeText(
+                            requireContext(),
+                            error.localizedMessage ?: "Không thể tải nhật ký gia đình.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    .collect { filteredJournals ->
+                        if (!isAdded || view == null) return@collect
+                        renderJournals(filteredJournals)
+                    }
+            }
+        }
+    }
+
+    private fun renderJournals(items: List<FamilyJournal>) {
+        if (!isAdded || view == null) return
+        journalAdapter.submitList(items)
+        if (items.isEmpty()) {
+            tvJournalEmpty.visibility = View.VISIBLE
+            rvFamilyJournals.visibility = View.GONE
+        } else {
+            tvJournalEmpty.visibility = View.GONE
+            rvFamilyJournals.visibility = View.VISIBLE
+        }
+    }
+
+    private fun showAddJournalBottomSheet() {
+        if (!isAdded || view == null) return
+        if (familyId.isBlank()) {
+            Toast.makeText(requireContext(), "Không tìm thấy thông tin gia đình.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val ctx = requireContext()
+        val dialog = BottomSheetDialog(ctx)
+        val sheetView = layoutInflater.inflate(R.layout.dialog_add_journal, null)
+        dialog.setContentView(sheetView)
+
+        val tvDate = sheetView.findViewById<TextView>(R.id.tvJournalDialogDate)
+        val btnClose = sheetView.findViewById<View>(R.id.btnCloseJournalDialog)
+        val targetContainer = sheetView.findViewById<LinearLayout>(R.id.journalTargetContainer)
+        val etContent = sheetView.findViewById<EditText>(R.id.etJournalContent)
+        val tvCharCount = sheetView.findViewById<TextView>(R.id.tvJournalCharCount)
+        val btnCancel = sheetView.findViewById<TextView>(R.id.btnCancelJournal)
+        val btnSave = sheetView.findViewById<TextView>(R.id.btnSaveJournal)
+
+        val dateForJournal = selectedDate
+        tvDate.text = MedicationUiHelper.formatDayHeader(
+            selectedDateObj,
+            isToday = dateForJournal == MedicationUiHelper.todayDateString()
+        )
+
+        val targetOptions = mutableListOf<Pair<String, String>>(
+            FamilyJournal.TARGET_ALL to FamilyJournal.TARGET_ALL_NAME
+        )
+        if (members.isNotEmpty()) {
+            members.forEach { member ->
+                if (member.uid.isNotBlank()) {
+                    targetOptions.add(member.uid to member.displayName.ifBlank { "Thành viên" })
+                }
+            }
+        } else if (currentUid.isNotBlank()) {
+            val selfName = sessionManager.getFullName()?.trim().orEmpty().ifBlank { "Tôi" }
+            targetOptions.add(currentUid to selfName)
+        }
+
+        val activeFilter = if (isAdmin) selectedMemberFilterId else currentUid
+        val initialOption = targetOptions.firstOrNull { it.first == activeFilter } ?: targetOptions.first()
+        var selectedTargetId = initialOption.first
+        var selectedTargetName = initialOption.second
+
+        fun renderTargetChips() {
+            targetContainer.removeAllViews()
+            val chipMarginEnd = dpToPx(8)
+            val padH = dpToPx(14)
+            val padV = dpToPx(8)
+
+            targetOptions.forEach { (id, name) ->
+                val isSelected = id == selectedTargetId
+                val chip = TextView(ctx).apply {
+                    setTextAppearance(R.style.TextAppearance_FamilyCare_LabelMedium)
+                    text = name
+                    isClickable = true
+                    isFocusable = true
+                    setPadding(padH, padV, padH, padV)
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        marginEnd = chipMarginEnd
+                    }
+                    if (isSelected) {
+                        setBackgroundResource(R.drawable.bg_teal_pill)
+                        setTextColor(ContextCompat.getColor(ctx, R.color.white))
+                    } else {
+                        setBackgroundResource(R.drawable.bg_btn_cancel_pill)
+                        setTextColor(ContextCompat.getColor(ctx, R.color.on_surface))
+                    }
+                    setOnClickListener {
+                        if (selectedTargetId != id) {
+                            selectedTargetId = id
+                            selectedTargetName = name
+                            renderTargetChips()
+                        }
+                    }
+                }
+                targetContainer.addView(chip)
+            }
+        }
+        renderTargetChips()
+
+        tvCharCount.text = "0/${FamilyJournal.MAX_CONTENT_LENGTH}"
+        etContent.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                val len = s?.length ?: 0
+                tvCharCount.text = "$len/${FamilyJournal.MAX_CONTENT_LENGTH}"
+            }
+        })
+
+        btnClose.setOnClickListener { dialog.dismiss() }
+        btnCancel.setOnClickListener { dialog.dismiss() }
+
+        var isSaving = false
+        btnSave.setOnClickListener {
+            if (isSaving) return@setOnClickListener
+            val content = etContent.text?.toString()?.trim().orEmpty()
+            if (content.isBlank()) {
+                etContent.error = "Vui lòng nhập nội dung nhật ký"
+                etContent.requestFocus()
+                return@setOnClickListener
+            }
+
+            isSaving = true
+            btnSave.isEnabled = false
+            btnCancel.isEnabled = false
+            btnSave.text = "Đang lưu..."
+
+            val journal = FamilyJournal(
+                familyId = familyId,
+                date = dateForJournal,
+                targetMemberId = selectedTargetId,
+                targetMemberName = selectedTargetName,
+                authorUid = currentUid,
+                authorName = sessionManager.getFullName()?.trim().orEmpty().ifBlank { "Thành viên" },
+                authorAvatarKey = sessionManager.getAvatarKey()?.trim().orEmpty(),
+                content = content,
+                createdAtMillis = System.currentTimeMillis()
+            )
+
+            viewLifecycleOwner.lifecycleScope.launch {
+                journalRepository.addJournal(familyId, journal)
+                    .onSuccess {
+                        if (dialog.isShowing) {
+                            dialog.dismiss()
+                        }
+                        if (isAdded && view != null) {
+                            Toast.makeText(requireContext(), "Đã lưu nhật ký.", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                    .onFailure { error ->
+                        isSaving = false
+                        if (dialog.isShowing) {
+                            btnSave.isEnabled = true
+                            btnCancel.isEnabled = true
+                            btnSave.text = "Lưu nhật ký"
+                        }
+                        if (isAdded && view != null) {
+                            Toast.makeText(
+                                requireContext(),
+                                error.localizedMessage ?: "Không thể lưu nhật ký.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }
+            }
+        }
+
+        dialog.show()
+    }
+
+    private fun confirmDeleteJournal(journal: FamilyJournal) {
+        if (!isAdded || view == null) return
+        AlertDialog.Builder(requireContext())
+            .setTitle("Xóa nhật ký")
+            .setMessage("Bạn có chắc muốn xóa nhật ký này không?")
+            .setNegativeButton("Hủy", null)
+            .setPositiveButton("Xóa") { _, _ ->
+                viewLifecycleOwner.lifecycleScope.launch {
+                    journalRepository.deleteJournal(familyId, journal.id)
+                        .onSuccess {
+                            if (!isAdded || view == null) return@onSuccess
+                            Toast.makeText(requireContext(), "Đã xóa nhật ký.", Toast.LENGTH_SHORT).show()
+                        }
+                        .onFailure { error ->
+                            if (!isAdded || view == null) return@onFailure
+                            Toast.makeText(
+                                requireContext(),
+                                error.localizedMessage ?: "Không thể xóa nhật ký.",
                                 Toast.LENGTH_LONG
                             ).show()
                         }

@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.FamilyCare.Card.Level1"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/space_md">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <!-- Author, Time, Target Badge & Delete Action -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/ivJournalAuthorAvatar"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:scaleType="centerCrop"
+                android:src="@drawable/avataemail"
+                app:shapeAppearanceOverlay="@style/CircularImageView" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_sm"
+                android:layout_marginEnd="@dimen/space_sm"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvJournalAuthorName"
+                    style="@style/TextAppearance.FamilyCare.TitleSmall"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/on_surface" />
+
+                <TextView
+                    android:id="@+id/tvJournalTime"
+                    style="@style/TextAppearance.FamilyCare.LabelSmall"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
+                    android:textColor="@color/on_surface_variant" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvJournalTargetBadge"
+                style="@style/TextAppearance.FamilyCare.LabelSmall"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_badge_mint"
+                android:maxWidth="120dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingStart="@dimen/space_sm"
+                android:paddingTop="3dp"
+                android:paddingEnd="@dimen/space_sm"
+                android:paddingBottom="3dp"
+                android:textColor="@color/primary"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:id="@+id/btnDeleteJournal"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_marginStart="@dimen/space_xs"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="Xóa nhật ký"
+                android:focusable="true"
+                android:padding="6dp"
+                android:src="@drawable/ic_delete_trash"
+                android:visibility="gone"
+                app:tint="@color/on_surface_variant" />
+        </LinearLayout>
+
+        <!-- Journal Content -->
+        <TextView
+            android:id="@+id/tvJournalContent"
+            style="@style/TextAppearance.FamilyCare.BodyMedium"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_md"
+            android:lineSpacingExtra="2dp"
+            android:textColor="@color/on_surface" />
+
+    </LinearLayout>
+</androidx.cardview.widget.CardView>

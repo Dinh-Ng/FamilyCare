@@ -19,7 +19,7 @@
   - `User` (`User.kt`):
     - Constructor: `User(val uid: String = "", val fullName: String = "", val email: String = "", val avatarKey: String = "", val familyId: String? = null, val role: String = ROLE_MEMBER, @ServerTimestamp val createdAt: Date? = null)`
     - Constants: `User.ROLE_ADMIN = "ADMIN"`, `User.ROLE_MEMBER = "MEMBER"`.
-  - Các model khác: `InviteCode`, `Family`, `FamilyMember` (+ `HealthProfile`), `Medication`, `MedicationLog`, `Meal`, `HealthMetric` (đều có giá trị mặc định cho mọi field và `@ServerTimestamp`).
+  - Các model khác: `InviteCode`, `Family`, `FamilyMember` (+ `HealthProfile`), `Medication`, `MedicationLog`, `Meal`, `HealthMetric`, `FamilyJournal` (đều có giá trị mặc định cho mọi field và `@ServerTimestamp` hoặc `createdAtMillis`).
 - **Repositories & Utils:**
   - `AuthRepository` (`app/src/main/java/com/familycare/data/repository/AuthRepository.kt`):
     - Constructor: `AuthRepository(private val auth: FirebaseAuth = FirebaseAuth.getInstance(), private val db: FirebaseFirestore = FirebaseFirestore.getInstance())`
@@ -58,6 +58,12 @@
       - `suspend fun updateHealthMetric(familyId: String, metric: HealthMetric): Result<Unit>`
       - `suspend fun deleteHealthMetric(familyId: String, metricId: String): Result<Unit>`
       - `fun observeHealthMetrics(familyId: String, memberId: String? = null, type: String? = null, limitCount: Long = DEFAULT_LIMIT): Flow<List<HealthMetric>>`
+  - `JournalRepository` (`app/src/main/java/com/familycare/data/repository/JournalRepository.kt`):
+    - Constructor: `JournalRepository(private val auth: FirebaseAuth = FirebaseAuth.getInstance(), private val db: FirebaseFirestore = FirebaseFirestore.getInstance())`
+    - Public methods:
+      - `fun observeJournalsByDate(familyId: String, date: String): Flow<List<FamilyJournal>>` (chỉ query `whereEqualTo("date", date)` và sắp xếp giảm dần theo `createdAtMillis` ở client để không cần Composite Index trên gói Spark)
+      - `suspend fun addJournal(familyId: String, journal: FamilyJournal): Result<Unit>`
+      - `suspend fun deleteJournal(familyId: String, journalId: String): Result<Unit>`
   - `MedicationRepository` (`app/src/main/java/com/familycare/data/repository/MedicationRepository.kt`):
     - Constructor: `MedicationRepository(private val auth: FirebaseAuth = FirebaseAuth.getInstance(), private val db: FirebaseFirestore = FirebaseFirestore.getInstance())`
     - Public exception: `MedicationRepository.DuplicateMedicationException(message: String, val duplicateMedication: Medication, val overlappingTimes: List<String>)`
@@ -119,7 +125,7 @@
   - Quản lý `BottomNavigationView` theo role (`bottom_nav_menu` 4 tab cho Bố/Mẹ; `bottom_nav_menu_member` 3 tab cho Ông/Bà) bằng cơ chế `show`/`hide` Fragment.
   - Các màn hình đã nối backend Phase 4 (lịch thuốc & nhật ký cữ thuốc):
     - `ReminderDialogFragment` (`ui/schedule/ReminderDialogFragment.kt`, package `com.familycare.reminder`): Nạp danh sách thành viên thật từ `FamilyRepository.fetchFamilyMembers()`, chọn giờ/liều/bữa ăn và lưu qua `MedicationRepository.addMedication()`.
-    - `ScheduleFragment` (`ui/schedule/ScheduleFragment.kt`): Hiển thị thanh tuần 7 ngày, bộ lọc thành viên thật (cho `ADMIN`), thẻ tiến độ, danh sách cữ thuốc theo ngày (`item_schedule_dose_card.xml`), hỗ trợ cập nhật trạng thái và xóa lịch thuốc theo quyền `ADMIN` hoặc `createdBy`.
+    - `ScheduleFragment` (`ui/schedule/ScheduleFragment.kt`): Hiển thị thanh tuần 7 ngày, bộ lọc thành viên thật (cho `ADMIN`), thẻ tiến độ, danh sách cữ thuốc theo ngày (`item_schedule_dose_card.xml`), hỗ trợ cập nhật trạng thái và xóa lịch thuốc theo quyền `ADMIN` hoặc `createdBy`; đồng thời tích hợp **Nhật ký gia đình** real-time (`JournalRepository` + `FamilyJournalAdapter` + `item_family_journal.xml` + `dialog_add_journal.xml`), lọc theo ngày & thành viên ("Cả nhà" hoặc từng thành viên), thêm mới và xóa theo quyền tác giả hoặc `ADMIN`.
     - `MedicationDetailBottomSheet` (`ui/home/MedicationDetailBottomSheet.kt`): Nhận dữ liệu cữ thuốc qua `newInstance(familyId, item)`, nối `btnDoneDose` (`TAKEN`) và `btnSkipDose` (`SKIPPED`) qua `MedicationRepository.updateMedicationLogStatus()`.
     - `HomeFragment` (`ui/home/HomeFragment.kt`): Đã nối đủ 3 phần: `Lịch hôm nay` (Phase 4), `Chỉ số sức khỏe` (`FamilyRepository` + `HealthMetricRepository`) và `Dinh dưỡng hôm nay` (`MealRepository` + cảnh báo dị ứng từ `HealthProfile`) (Phase 5).
     - `MemberHomeFragment` (`ui/home/MemberHomeFragment.kt`): Nối thẻ tiến độ và danh sách cữ thuốc hôm nay của thành viên (`item_member_dose_card.xml`), mở `MedicationDetailBottomSheet` hoặc `ReminderDialogFragment` (không có thẻ bữa ăn/chỉ số trên layout).
