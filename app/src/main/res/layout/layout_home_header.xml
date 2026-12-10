@@ -76,25 +76,10 @@
             android:layout_centerVertical="true"
             android:gravity="center_vertical"
             android:orientation="horizontal">
-            <FrameLayout
-                android:layout_width="@dimen/avatar_size_md"
-                android:layout_height="@dimen/avatar_size_md"
-                android:background="@drawable/bg_white_circle_border"
-                android:clickable="true"
-                android:contentDescription="Thông báo"
-                android:focusable="true">
-                <ImageView
-                    android:layout_width="@dimen/icon_size_notification"
-                    android:layout_height="@dimen/icon_size_notification"
-                    android:layout_gravity="center"
-                    android:contentDescription="Thông báo"
-                    android:src="@drawable/thongbao" />
-            </FrameLayout>
             <com.google.android.material.imageview.ShapeableImageView
                 android:id="@+id/ivHomeProfile"
                 android:layout_width="@dimen/avatar_size_md"
                 android:layout_height="@dimen/avatar_size_md"
-                android:layout_marginStart="@dimen/space_sm"
                 android:clickable="true"
                 android:contentDescription="Trang cá nhân"
                 android:focusable="true"
