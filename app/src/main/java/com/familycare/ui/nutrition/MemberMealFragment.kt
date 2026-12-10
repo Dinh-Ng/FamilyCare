@@ -6,11 +6,11 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
+import android.view.WindowManager
 import android.widget.EditText
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
@@ -26,6 +26,7 @@ import com.familycare.data.repository.FamilyRepository
 import com.familycare.data.repository.MealRepository
 import com.familycare.util.MedicationUiHelper
 import com.familycare.util.SessionManager
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.imageview.ShapeableImageView
@@ -507,82 +508,134 @@ class MemberMealFragment : Fragment() {
             return
         }
 
-        val container = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            val pad = resources.getDimensionPixelSize(R.dimen.space_lg)
-            setPadding(pad, pad / 2, pad, 0)
-        }
+        val dialog = BottomSheetDialog(ctx)
+        val sheetView = LayoutInflater.from(ctx).inflate(R.layout.dialog_add_edit_meal, null)
+        dialog.setContentView(sheetView)
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        dialog.behavior.skipCollapsed = true
+        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
 
-        val mealTypeLabels = arrayOf("Bữa Sáng", "Bữa Trưa", "Bữa Tối")
-        val mealTypeValues = arrayOf(Meal.TYPE_BREAKFAST, Meal.TYPE_LUNCH, Meal.TYPE_DINNER)
-        val spinnerType = Spinner(ctx).apply {
-            adapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, mealTypeLabels)
-            val initialType = existingMeal?.mealType ?: Meal.TYPE_LUNCH
-            setSelection(mealTypeValues.indexOf(initialType).coerceAtLeast(0))
-        }
-        val etTitle = EditText(ctx).apply {
-            hint = "Tên món ăn (VD: Cháo sườn mềm)"
-            setText(existingMeal?.title.orEmpty())
-        }
-        val etCalories = EditText(ctx).apply {
-            hint = "Tổng calo món cho cả bữa (kcal)"
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER
-            if (existingMeal != null && existingMeal.calories > 0) {
-                setText(existingMeal.calories.toString())
+        val tvTitle = sheetView.findViewById<TextView>(R.id.tvMealDialogTitle)
+        val tvSubtitle = sheetView.findViewById<TextView>(R.id.tvMealDialogSubtitle)
+        val btnClose = sheetView.findViewById<ImageView>(R.id.btnMealDialogClose)
+        val btnBreakfast = sheetView.findViewById<TextView>(R.id.btnMealTypeBreakfast)
+        val btnLunch = sheetView.findViewById<TextView>(R.id.btnMealTypeLunch)
+        val btnDinner = sheetView.findViewById<TextView>(R.id.btnMealTypeDinner)
+        val etTitle = sheetView.findViewById<EditText>(R.id.etMealTitle)
+        val etCalories = sheetView.findViewById<EditText>(R.id.etMealCalories)
+        val etDishes = sheetView.findViewById<EditText>(R.id.etMealDishes)
+        val etNote = sheetView.findViewById<EditText>(R.id.etMealNote)
+        val btnCancel = sheetView.findViewById<TextView>(R.id.btnMealCancel)
+        val btnSave = sheetView.findViewById<TextView>(R.id.btnMealSave)
+
+        val isEditing = existingMeal != null
+        tvTitle.text = if (isEditing) "Chỉnh sửa món ăn" else "Thêm món ăn mới"
+        btnSave.text = if (isEditing) "Lưu thay đổi" else "Thêm món"
+        tvSubtitle.text = "Cho thực đơn ngày ${formatSubtitleDate(existingMeal?.date)}"
+
+        var mealType = existingMeal?.mealType ?: Meal.TYPE_LUNCH
+        val selectedTextColor = ContextCompat.getColor(ctx, R.color.on_primary)
+        val unselectedTextColor = ContextCompat.getColor(ctx, R.color.on_surface_variant)
+
+        fun updateMealTypePills() {
+            listOf(
+                btnBreakfast to Meal.TYPE_BREAKFAST,
+                btnLunch to Meal.TYPE_LUNCH,
+                btnDinner to Meal.TYPE_DINNER
+            ).forEach { (pill, type) ->
+                val isSelected = mealType == type
+                pill.setBackgroundResource(
+                    if (isSelected) R.drawable.bg_btn_primary_teal else R.drawable.bg_btn_cancel_pill
+                )
+                pill.setTextColor(if (isSelected) selectedTextColor else unselectedTextColor)
             }
         }
-        val etDishes = EditText(ctx).apply {
-            hint = "Thành phần (cách nhau dấu phẩy)"
-            setText(existingMeal?.dishes?.joinToString(", ").orEmpty())
+
+        updateMealTypePills()
+        btnBreakfast.setOnClickListener {
+            mealType = Meal.TYPE_BREAKFAST
+            updateMealTypePills()
         }
-        val etNote = EditText(ctx).apply {
-            hint = "Ghi chú thêm"
-            setText(existingMeal?.note.orEmpty())
+        btnLunch.setOnClickListener {
+            mealType = Meal.TYPE_LUNCH
+            updateMealTypePills()
+        }
+        btnDinner.setOnClickListener {
+            mealType = Meal.TYPE_DINNER
+            updateMealTypePills()
         }
 
-        container.addView(spinnerType)
-        container.addView(etTitle)
-        container.addView(etCalories)
-        container.addView(etDishes)
-        container.addView(etNote)
+        etTitle.setText(existingMeal?.title.orEmpty())
+        if (existingMeal != null && existingMeal.calories > 0) {
+            etCalories.setText(existingMeal.calories.toString())
+        }
+        etDishes.setText(existingMeal?.dishes?.joinToString(", ").orEmpty())
+        etNote.setText(existingMeal?.note.orEmpty())
 
-        AlertDialog.Builder(ctx)
-            .setTitle(if (existingMeal == null) "Thêm món ăn" else "Cập nhật món ăn")
-            .setView(container)
-            .setPositiveButton("Lưu") { _, _ ->
-                val title = etTitle.text.toString().trim()
-                if (title.isEmpty()) {
-                    Toast.makeText(ctx, "Vui lòng nhập tên món ăn.", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                val calories = etCalories.text.toString().trim().toIntOrNull() ?: 0
-                val dishes = etDishes.text.toString()
-                    .split(",")
-                    .map { it.trim() }
-                    .filter { it.isNotEmpty() }
-                val note = etNote.text.toString().trim()
-                val mealType = mealTypeValues[spinnerType.selectedItemPosition]
-
-                val allergyWarnings = findAllergyConflicts(title, dishes)
-                if (allergyWarnings.isNotEmpty()) {
-                    AlertDialog.Builder(ctx)
-                        .setTitle("Cảnh báo dị ứng gia đình")
-                        .setMessage(
-                            "Món \"$title\" có thể chứa thành phần gây dị ứng:\n" +
-                                allergyWarnings.joinToString("\n") { "• $it" } +
-                                "\n\nBạn vẫn muốn lưu món này?"
-                        )
-                        .setPositiveButton("Vẫn lưu") { _, _ ->
-                            saveMeal(familyId, existingMeal, mealType, title, calories, dishes, note)
-                        }
-                        .setNegativeButton("Kiểm tra lại", null)
-                        .show()
-                } else {
-                    saveMeal(familyId, existingMeal, mealType, title, calories, dishes, note)
-                }
+        btnClose.setOnClickListener { dialog.dismiss() }
+        btnCancel.setOnClickListener { dialog.dismiss() }
+        btnSave.setOnClickListener {
+            val title = etTitle.text.toString().trim()
+            if (title.isEmpty()) {
+                etTitle.error = "Vui lòng nhập tên món ăn"
+                etTitle.requestFocus()
+                Toast.makeText(ctx, "Vui lòng nhập tên món ăn.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
             }
-            .setNegativeButton("Hủy", null)
-            .show()
+
+            val rawCalories = etCalories.text.toString().trim()
+            val calories = if (rawCalories.isEmpty()) {
+                0
+            } else {
+                val parsed = rawCalories.toIntOrNull()
+                if (parsed == null || parsed < 0) {
+                    etCalories.error = "Calo phải là số >= 0"
+                    etCalories.requestFocus()
+                    Toast.makeText(ctx, "Vui lòng nhập số calo hợp lệ (>= 0).", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                parsed
+            }
+
+            val dishes = etDishes.text.toString()
+                .split(",")
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+            val note = etNote.text.toString().trim()
+
+            val allergyWarnings = findAllergyConflicts(title, dishes)
+            if (allergyWarnings.isNotEmpty()) {
+                AlertDialog.Builder(ctx)
+                    .setTitle("Cảnh báo dị ứng gia đình")
+                    .setMessage(
+                        "Món \"$title\" có thể chứa thành phần gây dị ứng:\n" +
+                            allergyWarnings.joinToString("\n") { "• $it" } +
+                            "\n\nBạn vẫn muốn lưu món này?"
+                    )
+                    .setPositiveButton("Vẫn lưu") { _, _ ->
+                        dialog.dismiss()
+                        saveMeal(familyId, existingMeal, mealType, title, calories, dishes, note)
+                    }
+                    .setNegativeButton("Kiểm tra lại", null)
+                    .show()
+            } else {
+                dialog.dismiss()
+                saveMeal(familyId, existingMeal, mealType, title, calories, dishes, note)
+            }
+        }
+
+        dialog.show()
+    }
+
+    private fun formatSubtitleDate(dateKey: String?): String {
+        val targetDate = if (!dateKey.isNullOrBlank()) {
+            runCatching {
+                SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(dateKey)
+            }.getOrNull()
+        } else {
+            null
+        }
+        return SimpleDateFormat("dd/MM", Locale.US).format(targetDate ?: selectedCalendar.time)
     }
 
     private fun saveMeal(
