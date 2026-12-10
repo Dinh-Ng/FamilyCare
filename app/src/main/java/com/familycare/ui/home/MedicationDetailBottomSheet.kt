@@ -22,6 +22,7 @@ class MedicationDetailBottomSheet : BottomSheetDialogFragment() {
 
     private val medicationRepository by lazy { MedicationRepository() }
 
+    private var activityType: String = MedicationUiHelper.ACTIVITY_MEDICINE
     private lateinit var btnSkipDose: View
     private lateinit var btnDoneDose: View
     private lateinit var tvSkipDoseLabel: TextView
@@ -50,19 +51,25 @@ class MedicationDetailBottomSheet : BottomSheetDialogFragment() {
 
         val periodLabel = MedicationUiHelper.timePeriodLabel(scheduledTime)
         val timeDisplay = "$periodLabel ($scheduledTime)"
+        activityType = MedicationUiHelper.resolveActivityType(mealTiming, note)
+        val cleanNote = MedicationUiHelper.cleanNoteForDisplay(note, mealTiming)
 
         view.findViewById<TextView>(R.id.tvSheetMedTitle)?.text = medName
         view.findViewById<TextView>(R.id.tvSheetMedSubtitle)?.text = timeDisplay
         view.findViewById<TextView>(R.id.tvSheetWhatToDo)?.text =
-            listOf(medName, dosage).filter { it.isNotBlank() }.joinToString(" - ")
+            listOf(medName, dosage).map { it.trim() }.filter { it.isNotBlank() }.joinToString(" - ")
         view.findViewById<TextView>(R.id.tvSheetWhenToDo)?.text =
-            listOf(timeDisplay, mealTiming).filter { it.isNotBlank() }.joinToString(" • ")
+            listOf(timeDisplay, mealTiming).map { it.trim() }.filter { it.isNotBlank() }.joinToString(" • ")
 
         val tvNote = view.findViewById<TextView>(R.id.tvSheetNote)
-        tvNote?.text = if (note.isNotBlank()) {
-            "\"$note\""
+        tvNote?.text = if (cleanNote.isNotBlank()) {
+            "\"$cleanNote\""
         } else {
-            "\"Uống đúng giờ và đủ liều theo hướng dẫn.\""
+            when (activityType) {
+                MedicationUiHelper.ACTIVITY_VITALS -> "\"Thực hiện đều đặn theo lịch sinh hoạt.\""
+                MedicationUiHelper.ACTIVITY_FOLLOW_UP -> "\"Chuẩn bị đầy đủ giấy tờ và đến đúng giờ hẹn.\""
+                else -> "\"Uống đúng giờ và đủ liều theo hướng dẫn.\""
+            }
         }
 
         val statusContainer = view.findViewById<LinearLayout>(R.id.sheetStatusContainer)
@@ -73,6 +80,7 @@ class MedicationDetailBottomSheet : BottomSheetDialogFragment() {
         btnDoneDose = view.findViewById(R.id.btnDoneDose)
         tvSkipDoseLabel = view.findViewById(R.id.tvSkipDoseLabel)
         tvDoneDoseLabel = view.findViewById(R.id.tvDoneDoseLabel)
+        applyActionButtonLabels()
 
         view.findViewById<View>(R.id.btnCloseBottomSheet)?.setOnClickListener {
             dismiss()
@@ -116,7 +124,7 @@ class MedicationDetailBottomSheet : BottomSheetDialogFragment() {
         when (status) {
             MedicationLog.STATUS_TAKEN -> {
                 container.setBackgroundResource(R.drawable.bg_member_badge_mint)
-                label.text = "Đã uống"
+                label.text = if (activityType == MedicationUiHelper.ACTIVITY_MEDICINE) "Đã uống" else "Đã hoàn thành"
                 label.setTextColor(ContextCompat.getColor(ctx, R.color.primary))
             }
             MedicationLog.STATUS_SKIPPED -> {
@@ -126,7 +134,11 @@ class MedicationDetailBottomSheet : BottomSheetDialogFragment() {
             }
             else -> {
                 container.setBackgroundResource(R.drawable.bg_member_badge_coral)
-                label.text = "Chờ uống ($scheduledTime)"
+                label.text = if (activityType == MedicationUiHelper.ACTIVITY_MEDICINE) {
+                    "Chờ uống ($scheduledTime)"
+                } else {
+                    "Chờ thực hiện ($scheduledTime)"
+                }
                 label.setTextColor(ContextCompat.getColor(ctx, R.color.tertiary))
             }
         }
@@ -160,9 +172,13 @@ class MedicationDetailBottomSheet : BottomSheetDialogFragment() {
                 status = newStatus
             ).onSuccess {
                 val msg = if (newStatus == MedicationLog.STATUS_TAKEN) {
-                    "Đã ghi nhận uống $medName."
+                    if (activityType == MedicationUiHelper.ACTIVITY_MEDICINE) {
+                        "Đã ghi nhận uống $medName."
+                    } else {
+                        "Đã ghi nhận hoàn thành $medName."
+                    }
                 } else {
-                    "Đã bỏ qua cữ $medName."
+                    "Đã bỏ qua $medName."
                 }
                 Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                 dismiss()
@@ -177,6 +193,16 @@ class MedicationDetailBottomSheet : BottomSheetDialogFragment() {
         }
     }
 
+    private fun applyActionButtonLabels() {
+        if (activityType == MedicationUiHelper.ACTIVITY_MEDICINE) {
+            tvDoneDoseLabel.text = "Đã uống đủ"
+            tvSkipDoseLabel.text = "Bỏ qua bữa này"
+        } else {
+            tvDoneDoseLabel.text = "Đã hoàn thành"
+            tvSkipDoseLabel.text = "Bỏ qua lần này"
+        }
+    }
+
     private fun setLoading(isLoading: Boolean, targetStatus: String) {
         btnSkipDose.isEnabled = !isLoading
         btnDoneDose.isEnabled = !isLoading
@@ -187,8 +213,7 @@ class MedicationDetailBottomSheet : BottomSheetDialogFragment() {
                 tvSkipDoseLabel.text = "Đang lưu..."
             }
         } else {
-            tvDoneDoseLabel.text = "Đã uống đủ"
-            tvSkipDoseLabel.text = "Bỏ qua bữa này"
+            applyActionButtonLabels()
         }
     }
 

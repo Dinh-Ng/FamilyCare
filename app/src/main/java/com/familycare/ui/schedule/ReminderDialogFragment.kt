@@ -4,6 +4,8 @@ import android.app.AlertDialog
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -56,13 +58,24 @@ class ReminderDialogFragment : DialogFragment() {
     private var isSingleDateMode: Boolean = false
     private var selectedSingleDate: String = MedicationUiHelper.todayDateString()
     private var isSaving: Boolean = false
+    private var isCustomNameEntered: Boolean = false
+    private var isProgrammaticNameUpdate: Boolean = false
 
     private lateinit var memberContainer: LinearLayout
+    private lateinit var tvActivityNameLabel: TextView
     private lateinit var medicineNameInput: EditText
+    private lateinit var medicineDoseRow: View
+    private lateinit var medicineMealRow: View
+    private lateinit var secondaryInputContainer: View
+    private lateinit var tvSecondaryInputLabel: TextView
+    private lateinit var secondaryInput: EditText
+    private lateinit var tvSingleDateLabel: TextView
     private lateinit var reminderNoteInput: EditText
     private lateinit var tvDose: TextView
     private lateinit var reminderTimeText: TextView
     private lateinit var btnSaveReminder: MaterialButton
+    private lateinit var suggestionChips: List<TextView>
+    private var currentSuggestions: List<Pair<String, String>> = MEDICINE_SUGGESTIONS
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -104,27 +117,53 @@ class ReminderDialogFragment : DialogFragment() {
         ViewCompat.requestApplyInsets(view)
 
         memberContainer = view.findViewById(R.id.reminderMemberContainer)
+        tvActivityNameLabel = view.findViewById(R.id.tvActivityNameLabel)
         medicineNameInput = view.findViewById(R.id.medicineNameInput)
+        medicineDoseRow = view.findViewById(R.id.medicineDoseRow)
+        medicineMealRow = view.findViewById(R.id.medicineMealRow)
+        secondaryInputContainer = view.findViewById(R.id.secondaryInputContainer)
+        tvSecondaryInputLabel = view.findViewById(R.id.tvSecondaryInputLabel)
+        secondaryInput = view.findViewById(R.id.secondaryInput)
+        tvSingleDateLabel = view.findViewById(R.id.tvSingleDateLabel)
         reminderNoteInput = view.findViewById(R.id.reminderNoteInput)
         tvDose = view.findViewById(R.id.tvDose)
         reminderTimeText = view.findViewById(R.id.reminderTimeText)
         btnSaveReminder = view.findViewById(R.id.btnSaveReminder)
+        suggestionChips = listOf(
+            view.findViewById(R.id.suggestionMetformin),
+            view.findViewById(R.id.suggestionOmega),
+            view.findViewById(R.id.suggestionPanadol)
+        )
+
+        medicineNameInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                if (!isProgrammaticNameUpdate) {
+                    val text = s?.toString()?.trim().orEmpty()
+                    isCustomNameEntered = text.isNotEmpty() && text !in ALL_SUGGESTION_AND_SAMPLE_TEXTS
+                }
+            }
+        })
 
         view.findViewById<View>(R.id.btnReminderBack).setOnClickListener {
             dismiss()
         }
         view.findViewById<View>(R.id.btnClearMedicine).setOnClickListener {
-            medicineNameInput.text?.clear()
+            setMedicineNameProgrammatically("")
+            medicineNameInput.error = null
+            isCustomNameEntered = false
         }
 
         setupActivityTypeChips(view)
-        setupSuggestionChips(view)
+        setupSuggestionChips()
         setupDoseControls(view)
         setupUnitChips(view)
         setupMealTimingChips(view)
         setupTimePicker(view)
         setupDayChips(view)
         setupSaveButton()
+        applyActivityTypeForm(ACTIVITY_MEDICINE)
 
         loadFamilyMembers()
     }
@@ -278,6 +317,7 @@ class ReminderDialogFragment : DialogFragment() {
         )
 
         fun updateSelection(selected: String) {
+            val previousType = selectedActivityType
             selectedActivityType = selected
             val ctx = requireContext()
             for ((key, container, iconAndLabel) in entries) {
@@ -292,6 +332,16 @@ class ReminderDialogFragment : DialogFragment() {
                     ContextCompat.getColor(ctx, if (active) R.color.on_primary else R.color.on_surface_variant)
                 )
             }
+            if (previousType != selected) {
+                val currentText = medicineNameInput.text?.toString()?.trim().orEmpty()
+                if (!isCustomNameEntered || currentText in ALL_SUGGESTION_AND_SAMPLE_TEXTS) {
+                    setMedicineNameProgrammatically("")
+                    isCustomNameEntered = false
+                }
+                medicineNameInput.error = null
+                secondaryInput.text?.clear()
+            }
+            applyActivityTypeForm(selected)
         }
 
         entries.forEach { (key, container, _) ->
@@ -299,16 +349,74 @@ class ReminderDialogFragment : DialogFragment() {
         }
     }
 
-    private fun setupSuggestionChips(view: View) {
-        val suggestions = listOf(
-            R.id.suggestionMetformin to "Metformin 500mg",
-            R.id.suggestionOmega to "Omega-3 1000mg",
-            R.id.suggestionPanadol to "Panadol 500mg"
-        )
-        suggestions.forEach { (id, text) ->
-            view.findViewById<TextView>(id).setOnClickListener {
-                medicineNameInput.setText(text)
-                medicineNameInput.setSelection(text.length)
+    private fun setMedicineNameProgrammatically(value: String) {
+        isProgrammaticNameUpdate = true
+        medicineNameInput.setText(value)
+        if (value.isNotEmpty()) {
+            medicineNameInput.setSelection(value.length)
+        }
+        isProgrammaticNameUpdate = false
+    }
+
+    private fun applyActivityTypeForm(activityType: String) {
+        when (activityType) {
+            ACTIVITY_VITALS -> {
+                tvActivityNameLabel.text = "Tên hoạt động sinh hoạt"
+                medicineNameInput.hint = "VD: Đi bộ buổi sáng, Đo huyết áp..."
+                currentSuggestions = VITALS_SUGGESTIONS
+                medicineDoseRow.visibility = View.GONE
+                medicineMealRow.visibility = View.GONE
+                secondaryInputContainer.visibility = View.VISIBLE
+                tvSecondaryInputLabel.text = "Thời lượng / Mục tiêu (tùy chọn)"
+                secondaryInput.hint = "VD: 30 phút, Nhẹ nhàng..."
+                tvSingleDateLabel.text = "Ngày thực hiện:"
+                reminderNoteInput.hint = "Nhập ghi chú (vd: Đo khi nghỉ ngơi, mang giày thể thao)..."
+            }
+            ACTIVITY_FOLLOW_UP -> {
+                tvActivityNameLabel.text = "Nội dung / Chuyên khoa tái khám"
+                medicineNameInput.hint = "VD: Khám tim mạch, Xét nghiệm máu..."
+                currentSuggestions = FOLLOW_UP_SUGGESTIONS
+                medicineDoseRow.visibility = View.GONE
+                medicineMealRow.visibility = View.GONE
+                secondaryInputContainer.visibility = View.VISIBLE
+                tvSecondaryInputLabel.text = "Bệnh viện / Bác sĩ (tùy chọn)"
+                secondaryInput.hint = "VD: BV Đại học Y Dược - P.204"
+                tvSingleDateLabel.text = "Ngày tái khám:"
+                reminderNoteInput.hint = "Nhập ghi chú (vd: Nhịn ăn sáng trước khi xét nghiệm, mang sổ khám)..."
+            }
+            else -> {
+                tvActivityNameLabel.text = "Tên thuốc & hàm lượng"
+                medicineNameInput.hint = "VD: Amlodipine 5mg (Huyết áp)"
+                currentSuggestions = MEDICINE_SUGGESTIONS
+                medicineDoseRow.visibility = View.VISIBLE
+                medicineMealRow.visibility = View.VISIBLE
+                secondaryInputContainer.visibility = View.GONE
+                tvSingleDateLabel.text = "Ngày uống:"
+                reminderNoteInput.hint = "Nhập ghi chú (vd: Uống với nước ấm, sau bữa ăn 15 phút)..."
+            }
+        }
+        renderSuggestionChips()
+    }
+
+    private fun renderSuggestionChips() {
+        suggestionChips.forEachIndexed { index, chip ->
+            val suggestion = currentSuggestions.getOrNull(index)
+            if (suggestion == null) {
+                chip.visibility = View.GONE
+            } else {
+                chip.visibility = View.VISIBLE
+                chip.text = suggestion.first
+            }
+        }
+    }
+
+    private fun setupSuggestionChips() {
+        suggestionChips.forEachIndexed { index, chip ->
+            chip.setOnClickListener {
+                val insertText = currentSuggestions.getOrNull(index)?.second ?: return@setOnClickListener
+                setMedicineNameProgrammatically(insertText)
+                medicineNameInput.error = null
+                isCustomNameEntered = false
             }
         }
     }
@@ -510,7 +618,11 @@ class ReminderDialogFragment : DialogFragment() {
             }
             if (medName.isEmpty()) {
                 setSavingState(false)
-                medicineNameInput.error = "Vui lòng nhập tên thuốc hoặc hoạt động"
+                medicineNameInput.error = when (selectedActivityType) {
+                    ACTIVITY_VITALS -> "Vui lòng nhập tên hoạt động sinh hoạt"
+                    ACTIVITY_FOLLOW_UP -> "Vui lòng nhập nội dung tái khám"
+                    else -> "Vui lòng nhập tên thuốc"
+                }
                 medicineNameInput.requestFocus()
                 return@setOnClickListener
             }
@@ -525,10 +637,22 @@ class ReminderDialogFragment : DialogFragment() {
             }
 
             val rawNote = reminderNoteInput.text?.toString()?.trim().orEmpty()
-            val noteWithType = if (selectedActivityType == ACTIVITY_MEDICINE) {
-                rawNote
-            } else {
-                listOf(selectedActivityType, rawNote).filter { it.isNotBlank() }.joinToString(" • ")
+            val secondaryText = secondaryInput.text?.toString()?.trim().orEmpty()
+            val dosageValue: String
+            val mealTimingValue: String
+            when (selectedActivityType) {
+                ACTIVITY_VITALS -> {
+                    dosageValue = secondaryText.ifBlank { "Sinh hoạt hằng ngày" }
+                    mealTimingValue = ACTIVITY_VITALS
+                }
+                ACTIVITY_FOLLOW_UP -> {
+                    dosageValue = secondaryText.ifBlank { "Lịch hẹn khám" }
+                    mealTimingValue = ACTIVITY_FOLLOW_UP
+                }
+                else -> {
+                    dosageValue = "$doseCount $selectedUnit"
+                    mealTimingValue = selectedMealTiming
+                }
             }
 
             val startDateValue: String
@@ -553,14 +677,14 @@ class ReminderDialogFragment : DialogFragment() {
                 memberId = member.uid,
                 memberName = member.displayName,
                 name = medName,
-                dosage = "$doseCount $selectedUnit",
-                mealTiming = selectedMealTiming,
+                dosage = dosageValue,
+                mealTiming = mealTimingValue,
                 times = listOf(timeStr),
                 daysOfWeek = daysOfWeekValue,
                 startDate = startDateValue,
                 endDate = endDateValue,
                 isActive = true,
-                note = noteWithType,
+                note = rawNote,
                 createdBy = sessionManager.getUid().orEmpty()
             )
 
@@ -580,10 +704,10 @@ class ReminderDialogFragment : DialogFragment() {
                         setSavingState(false)
                         if (error is MedicationRepository.DuplicateMedicationException) {
                             AlertDialog.Builder(requireContext())
-                                .setTitle("Trùng lịch uống thuốc")
+                                .setTitle("Trùng lịch nhắc nhở")
                                 .setMessage(
                                     error.message
-                                        ?: "Thành viên đã có lịch uống thuốc này vào khung giờ đã chọn."
+                                        ?: "Thành viên đã có lịch nhắc này vào khung giờ đã chọn."
                                 )
                                 .setPositiveButton("Đã hiểu", null)
                                 .show()
@@ -609,9 +733,30 @@ class ReminderDialogFragment : DialogFragment() {
 
     companion object {
         const val TAG = "ReminderDialogFragment"
-        private const val ACTIVITY_MEDICINE = "Uống thuốc"
-        private const val ACTIVITY_VITALS = "Sinh hoạt"
-        private const val ACTIVITY_FOLLOW_UP = "Tái khám"
+        private const val ACTIVITY_MEDICINE = MedicationUiHelper.ACTIVITY_MEDICINE
+        private const val ACTIVITY_VITALS = MedicationUiHelper.ACTIVITY_VITALS
+        private const val ACTIVITY_FOLLOW_UP = MedicationUiHelper.ACTIVITY_FOLLOW_UP
+        private val MEDICINE_SUGGESTIONS = listOf(
+            "Metformin" to "Metformin 500mg",
+            "Omega-3" to "Omega-3 1000mg",
+            "Panadol" to "Panadol 500mg"
+        )
+        private val VITALS_SUGGESTIONS = listOf(
+            "Đi bộ 30 phút" to "Đi bộ 30 phút",
+            "Đo huyết áp" to "Đo huyết áp",
+            "Uống 1 ly nước" to "Uống 1 ly nước"
+        )
+        private val FOLLOW_UP_SUGGESTIONS = listOf(
+            "Khám tổng quát" to "Khám tổng quát",
+            "Khám tim mạch" to "Khám tim mạch",
+            "Xét nghiệm máu" to "Xét nghiệm máu"
+        )
+        private val ALL_SUGGESTION_AND_SAMPLE_TEXTS = (
+            MEDICINE_SUGGESTIONS.flatMap { listOf(it.first, it.second) } +
+                VITALS_SUGGESTIONS.flatMap { listOf(it.first, it.second) } +
+                FOLLOW_UP_SUGGESTIONS.flatMap { listOf(it.first, it.second) } +
+                listOf("Amlodipine 5mg (Huyết áp)")
+            ).toSet()
         private val DAY_INDEX_TO_CALENDAR = intArrayOf(
             Calendar.MONDAY,
             Calendar.TUESDAY,

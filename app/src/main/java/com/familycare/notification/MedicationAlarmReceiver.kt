@@ -12,6 +12,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.familycare.HomeActivity
 import com.familycare.R
+import com.familycare.util.MedicationUiHelper
 
 /**
  * Displays a local medication reminder notification when an [AlarmManager] trigger fires
@@ -43,13 +44,28 @@ class MedicationAlarmReceiver : BroadcastReceiver() {
 
         MedicationAlarmScheduler.ensureNotificationChannel(appContext)
 
-        val details = listOf(dosage, mealTiming, note)
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .joinToString(" • ")
+        val activityType = MedicationUiHelper.resolveActivityType(mealTiming, note)
+        val details = MedicationUiHelper.formatMedicationSubtitle(
+            dosage = dosage,
+            mealTiming = mealTiming,
+            note = note
+        )
 
         val contentText = details.ifBlank {
-            if (time.isNotBlank()) "Đã đến giờ uống thuốc lúc $time" else "Đã đến giờ uống thuốc"
+            when (activityType) {
+                MedicationUiHelper.ACTIVITY_VITALS ->
+                    if (time.isNotBlank()) "Đã đến giờ sinh hoạt lúc $time" else "Đã đến giờ sinh hoạt"
+                MedicationUiHelper.ACTIVITY_FOLLOW_UP ->
+                    if (time.isNotBlank()) "Đã đến lịch tái khám lúc $time" else "Đã đến lịch tái khám"
+                else ->
+                    if (time.isNotBlank()) "Đã đến giờ uống thuốc lúc $time" else "Đã đến giờ uống thuốc"
+            }
+        }
+
+        val notificationTitle = when (activityType) {
+            MedicationUiHelper.ACTIVITY_VITALS -> "Đến giờ sinh hoạt: $medName"
+            MedicationUiHelper.ACTIVITY_FOLLOW_UP -> "Lịch tái khám: $medName"
+            else -> "Đến giờ uống thuốc: $medName"
         }
 
         val openAppIntent = Intent(appContext, HomeActivity::class.java).apply {
@@ -65,7 +81,7 @@ class MedicationAlarmReceiver : BroadcastReceiver() {
 
         val notification = NotificationCompat.Builder(appContext, MedicationAlarmScheduler.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_pill)
-            .setContentTitle("Đến giờ uống thuốc: $medName")
+            .setContentTitle(notificationTitle)
             .setContentText(contentText)
             .setStyle(NotificationCompat.BigTextStyle().bigText(contentText))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
