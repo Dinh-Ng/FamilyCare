@@ -327,3 +327,15 @@
       - Thêm nút `"Sửa"` (`btnEditAccountProfile`) trên Thẻ 1 của `activity_account.xml` và mở `EditProfileActivity` qua `ActivityResultLauncher` trong `AccountActivity.kt`, cập nhật ngay Họ tên, Avatar và Vai vế khi quay lại.
       - Cập nhật `HomeFragment.kt` và `MemberHomeFragment.kt` làm mới lời chào đầu trang từ `SessionManager` trong `onResume()` (và từ listener `members` trên `HomeFragment`).
     - **Kiểm tra biên dịch:** `./gradlew assembleDebug --no-daemon` chạy thành công (`BUILD SUCCESSFUL in 19s`, 37 actionable tasks: 15 executed, 22 up-to-date).
+  - **Thay thế fake data và nối dữ liệu Firestore cho Biểu đồ Theo dõi Thể chất (`HealthFragment.kt`, `layout_health_who_growth_card.xml`, `HealthPhysicalChartView.kt`):**
+    - **Dọn fake data & cập nhật giao diện (`layout_health_who_growth_card.xml`):**
+      - Đổi tiêu đề tĩnh `"Biểu đồ Tăng trưởng WHO"` thành `"Biểu đồ Theo dõi Thể chất"`, bỏ dòng cứng `"Trẻ em 0 - 5 tuổi (Bé trai)..."` và cập nhật động `tvWhoSubtitle` theo `"${member.displayName} • Cập nhật tự động"`.
+      - Đổi nhãn 3 tab thành `"Chiều cao"`, `"Cân nặng"`, `"Chỉ số BMI"`; cập nhật legend thành `"${member.displayName} (Thực tế)"`, `"Mức tham chiếu"`, `"Ngưỡng an toàn"`; gỡ bỏ ảnh vector giả `bg_who_growth_chart_vector`, trục số cứng và tooltip giả `"5t: 109.5 cm"`.
+    - **Custom View & Logic 3 tab dữ liệu thật (`HealthPhysicalChartView.kt`, `HealthFragment.kt`):**
+      - Tạo mới `HealthPhysicalChartView.kt` (tham chiếu `HealthBloodPressureTrendView.kt`) vẽ trục tọa độ động, đường xu hướng mượt, điểm đo nổi bật, dải ngưỡng an toàn, đường tham chiếu và trạng thái rỗng (`showEmptyState`).
+      - Gắn click listener cho 3 tab và lưu trạng thái `selectedChartTab` (`PhysicalChartTab.HEIGHT`, `WEIGHT`, `BMI`) để tự động vẽ lại đúng tab khi chuyển thành viên hoặc cập nhật chỉ số mới, có kiểm tra `isAdded && view != null` trước khi cập nhật UI:
+        - **Chiều cao:** lấy `heightCm` từ `HealthProfile` của `selectedMemberId`, hiển thị badge `"Hiện tại: <height> cm"` và mốc chiều cao trên biểu đồ.
+        - **Cân nặng:** lọc `type == "WEIGHT"` của `selectedMemberId` (tối đa 10 lần gần nhất, sắp từ cũ đến mới), hiển thị badge điểm mới nhất (`"dd/MM: XX.X kg"`), badge xu hướng/trạng thái và dải tham chiếu theo chiều cao.
+        - **Chỉ số BMI:** tính chuỗi BMI từ lịch sử `WEIGHT` và `heightCm` (tự quy đổi nếu `< 3.0`), vẽ dải ngưỡng an toàn `18.5 - 24.9`, badge `"dd/MM: XX.X BMI"` và trạng thái động (`"Thiếu cân"`, `"Bình thường"`, `"Thừa cân"`, `"Béo phì"`).
+      - Xử lý Empty State sạch sẽ khi thiếu dữ liệu theo từng tab, giữ nguyên `findViewById` (không bật ViewBinding) và giữ nguyên schema Firestore.
+    - **Kiểm tra biên dịch:** `./gradlew assembleDebug --no-daemon` chạy thành công (`BUILD SUCCESSFUL in 16s`, 37 actionable tasks: 12 executed, 25 up-to-date).

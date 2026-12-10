@@ -71,12 +71,28 @@ class HealthFragment : Fragment() {
     private lateinit var tvAllergyStatusBadge: TextView
     private lateinit var tvFamilyHistoryDetail: TextView
 
+    private lateinit var tvWhoSubtitle: TextView
+    private lateinit var tvWhoStatus: TextView
+    private lateinit var tabHeightHaz: TextView
+    private lateinit var tabWeightWaz: TextView
+    private lateinit var tabBmiForAge: TextView
+    private lateinit var tvAxisLabel: TextView
+    private lateinit var tvChartLatestBadge: TextView
+    private lateinit var healthPhysicalChartView: HealthPhysicalChartView
+    private lateinit var tvChartLegendMember: TextView
+
+    private enum class PhysicalChartTab {
+        HEIGHT, WEIGHT, BMI
+    }
+
     private var members: List<FamilyMember> = emptyList()
     private var allMetrics: List<HealthMetric> = emptyList()
     private var selectedMemberId: String? = null
+    private var selectedChartTab: PhysicalChartTab = PhysicalChartTab.HEIGHT
     private var isSaving: Boolean = false
 
     private val shortDateFormat = SimpleDateFormat("dd/MM/yyyy", Locale("vi", "VN"))
+    private val chartDateFormat = SimpleDateFormat("dd/MM", Locale("vi", "VN"))
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -119,6 +135,16 @@ class HealthFragment : Fragment() {
         tvAllergyDetail = view.findViewById(R.id.tvAllergyDetail)
         tvAllergyStatusBadge = view.findViewById(R.id.tvAllergyStatusBadge)
         tvFamilyHistoryDetail = view.findViewById(R.id.tvFamilyHistoryDetail)
+
+        tvWhoSubtitle = view.findViewById(R.id.tvWhoSubtitle)
+        tvWhoStatus = view.findViewById(R.id.tvWhoStatus)
+        tabHeightHaz = view.findViewById(R.id.tabHeightHaz)
+        tabWeightWaz = view.findViewById(R.id.tabWeightWaz)
+        tabBmiForAge = view.findViewById(R.id.tabBmiForAge)
+        tvAxisLabel = view.findViewById(R.id.tvAxisLabel)
+        tvChartLatestBadge = view.findViewById(R.id.tvChartLatestBadge)
+        healthPhysicalChartView = view.findViewById(R.id.healthPhysicalChartView)
+        tvChartLegendMember = view.findViewById(R.id.tvChartLegendMember)
     }
 
     private fun setupActions(view: View) {
@@ -151,6 +177,10 @@ class HealthFragment : Fragment() {
                 showEditHealthProfileDialog(target)
             }
         }
+        tabHeightHaz.setOnClickListener { switchChartTab(PhysicalChartTab.HEIGHT) }
+        tabWeightWaz.setOnClickListener { switchChartTab(PhysicalChartTab.WEIGHT) }
+        tabBmiForAge.setOnClickListener { switchChartTab(PhysicalChartTab.BMI) }
+        updateChartTabStyles()
     }
 
     private fun observeFamilyHealth() {
@@ -169,6 +199,7 @@ class HealthFragment : Fragment() {
                     familyMembers to metrics
                 }
                     .catch { error ->
+                        if (!isAdded || view == null) return@catch
                         Toast.makeText(
                             requireContext(),
                             error.localizedMessage ?: "Không thể tải hồ sơ sức khỏe.",
@@ -176,6 +207,7 @@ class HealthFragment : Fragment() {
                         ).show()
                     }
                     .collect { (familyMembers, metrics) ->
+                        if (!isAdded || view == null) return@collect
                         members = familyMembers
                         allMetrics = metrics
                         if (selectedMemberId == null || members.none { it.uid == selectedMemberId }) {
@@ -414,6 +446,200 @@ class HealthFragment : Fragment() {
         } else {
             "Gia đình: ${familyNotes.joinToString(" | ")}"
         }
+
+        renderPhysicalChart(member, memberMetrics)
+    }
+
+    private fun switchChartTab(tab: PhysicalChartTab) {
+        if (selectedChartTab == tab) return
+        selectedChartTab = tab
+        updateChartTabStyles()
+        val member = currentSelectedMember()
+        val memberMetrics = if (member != null) {
+            allMetrics.filter { it.memberId == member.uid }
+        } else {
+            emptyList()
+        }
+        renderPhysicalChart(member, memberMetrics)
+    }
+
+    private fun updateChartTabStyles() {
+        val ctx = context ?: return
+        val selectedTextColor = ContextCompat.getColor(ctx, R.color.on_primary)
+        val unselectedTextColor = ContextCompat.getColor(ctx, R.color.on_surface_variant)
+
+        val tabs = listOf(
+            tabHeightHaz to PhysicalChartTab.HEIGHT,
+            tabWeightWaz to PhysicalChartTab.WEIGHT,
+            tabBmiForAge to PhysicalChartTab.BMI
+        )
+        tabs.forEach { (tabView, tabType) ->
+            if (tabType == selectedChartTab) {
+                tabView.setBackgroundResource(R.drawable.bg_tab_selected)
+                tabView.setTextColor(selectedTextColor)
+            } else {
+                tabView.background = null
+                tabView.setTextColor(unselectedTextColor)
+            }
+        }
+    }
+
+    private fun renderPhysicalChart(member: FamilyMember?, memberMetrics: List<HealthMetric>) {
+        if (member == null) {
+            tvWhoSubtitle.text = "Chưa có dữ liệu thành viên"
+            tvWhoStatus.text = "Chưa có dữ liệu"
+            tvChartLatestBadge.text = ""
+            tvChartLegendMember.text = "Thực tế"
+            healthPhysicalChartView.showEmptyState("Chưa có dữ liệu gia đình")
+            return
+        }
+
+        tvWhoSubtitle.text = "${member.displayName} • Cập nhật tự động"
+        tvChartLegendMember.text = "${member.displayName} (Thực tế)"
+
+        val heightCm = normalizeHeightCm(member.healthProfile.heightCm)
+        val heightM = heightCm / 100.0
+        val weightMetrics = memberMetrics
+            .filter { it.type == HealthMetric.TYPE_WEIGHT }
+            .take(10)
+            .reversed()
+
+        when (selectedChartTab) {
+            PhysicalChartTab.HEIGHT -> {
+                tvAxisLabel.text = "Chiều cao (cm)"
+                if (heightCm <= 0.0) {
+                    tvChartLatestBadge.text = "Chưa có dữ liệu"
+                    tvWhoStatus.text = "Chưa cập nhật"
+                    healthPhysicalChartView.showEmptyState(
+                        "Chưa có dữ liệu chiều cao cho ${member.displayName}"
+                    )
+                } else {
+                    val formattedHeight = if (heightCm % 1.0 == 0.0) {
+                        heightCm.toInt().toString()
+                    } else {
+                        String.format(Locale.US, "%.1f", heightCm)
+                    }
+                    tvChartLatestBadge.text = "Hiện tại: $formattedHeight cm"
+                    tvWhoStatus.text = "Đã cập nhật"
+                    healthPhysicalChartView.setChartData(
+                        newPoints = listOf(
+                            HealthPhysicalChartView.ChartPoint(
+                                value = heightCm.toFloat(),
+                                label = "Hiện tại"
+                            )
+                        ),
+                        safeRange = null,
+                        reference = heightCm.toFloat(),
+                        useDecimals = false
+                    )
+                }
+            }
+
+            PhysicalChartTab.WEIGHT -> {
+                tvAxisLabel.text = "Cân nặng (kg)"
+                if (weightMetrics.isEmpty()) {
+                    tvChartLatestBadge.text = "Chưa có dữ liệu"
+                    tvWhoStatus.text = "Chưa đo"
+                    healthPhysicalChartView.showEmptyState(
+                        "Chưa có dữ liệu cân nặng cho ${member.displayName}"
+                    )
+                } else {
+                    val latest = weightMetrics.last()
+                    val latestDate = latest.recordedAt?.let { chartDateFormat.format(it) } ?: "Mới"
+                    tvChartLatestBadge.text = String.format(
+                        Locale.US,
+                        "%s: %.1f kg",
+                        latestDate,
+                        latest.value1
+                    )
+                    tvWhoStatus.text = when {
+                        weightMetrics.size >= 2 -> {
+                            val prev = weightMetrics[weightMetrics.size - 2]
+                            val diff = latest.value1 - prev.value1
+                            when {
+                                kotlin.math.abs(diff) < 0.1 -> "Ổn định"
+                                diff > 0 -> String.format(Locale.US, "Tăng %.1f kg", diff)
+                                else -> String.format(Locale.US, "Giảm %.1f kg", -diff)
+                            }
+                        }
+                        heightCm > 0.0 -> {
+                            val bmi = latest.value1 / (heightM * heightM)
+                            when {
+                                bmi < 18.5 -> "Thiếu cân"
+                                bmi < 25.0 -> "Cân đối"
+                                bmi < 30.0 -> "Thừa cân"
+                                else -> "Béo phì"
+                            }
+                        }
+                        else -> "Đã ghi nhận"
+                    }
+                    val safeWeightRange = if (heightCm > 0.0) {
+                        val minSafe = (18.5 * heightM * heightM).toFloat()
+                        val maxSafe = (24.9 * heightM * heightM).toFloat()
+                        minSafe..maxSafe
+                    } else {
+                        null
+                    }
+                    val refWeight = if (heightCm > 0.0) {
+                        (21.7 * heightM * heightM).toFloat()
+                    } else {
+                        null
+                    }
+                    val chartPoints = weightMetrics.map { metric ->
+                        val label = metric.recordedAt?.let { chartDateFormat.format(it) } ?: "Mới"
+                        HealthPhysicalChartView.ChartPoint(metric.value1.toFloat(), label)
+                    }
+                    healthPhysicalChartView.setChartData(
+                        newPoints = chartPoints,
+                        safeRange = safeWeightRange,
+                        reference = refWeight,
+                        useDecimals = true
+                    )
+                }
+            }
+
+            PhysicalChartTab.BMI -> {
+                tvAxisLabel.text = "Chỉ số BMI"
+                if (heightCm <= 0.0 || weightMetrics.isEmpty()) {
+                    tvChartLatestBadge.text = "Chưa có dữ liệu"
+                    val missingLabel = when {
+                        heightCm <= 0.0 && weightMetrics.isEmpty() -> "Chưa có chiều cao & cân nặng"
+                        heightCm <= 0.0 -> "Chưa có chiều cao"
+                        else -> "Chưa có cân nặng"
+                    }
+                    tvWhoStatus.text = missingLabel
+                    healthPhysicalChartView.showEmptyState(
+                        "Chưa đủ dữ liệu ($missingLabel) cho ${member.displayName}"
+                    )
+                } else {
+                    val bmiPoints = weightMetrics.map { metric ->
+                        val rawBmi = metric.value1 / (heightM * heightM)
+                        val roundedBmi = ((rawBmi * 10.0).roundToInt() / 10.0).toFloat()
+                        val label = metric.recordedAt?.let { chartDateFormat.format(it) } ?: "Mới"
+                        HealthPhysicalChartView.ChartPoint(roundedBmi, label)
+                    }
+                    val latestBmiPoint = bmiPoints.last()
+                    tvChartLatestBadge.text = String.format(
+                        Locale.US,
+                        "%s: %.1f BMI",
+                        latestBmiPoint.label,
+                        latestBmiPoint.value
+                    )
+                    tvWhoStatus.text = when {
+                        latestBmiPoint.value < 18.5f -> "Thiếu cân"
+                        latestBmiPoint.value < 25.0f -> "Bình thường"
+                        latestBmiPoint.value < 30.0f -> "Thừa cân"
+                        else -> "Béo phì"
+                    }
+                    healthPhysicalChartView.setChartData(
+                        newPoints = bmiPoints,
+                        safeRange = 18.5f..24.9f,
+                        reference = 21.7f,
+                        useDecimals = true
+                    )
+                }
+            }
+        }
     }
 
     private fun renderEmptyState() {
@@ -428,6 +654,7 @@ class HealthFragment : Fragment() {
         tvBmiPointerValue.text = "--"
         tvBmiSubtitle.text = "Chưa có dữ liệu"
         tvBmiStatus.text = "Chưa có chiều cao & cân nặng"
+        renderPhysicalChart(null, emptyList())
     }
 
     private fun showAddMetricDialog() {
@@ -660,6 +887,7 @@ class HealthFragment : Fragment() {
                 )
             }
             isSaving = false
+            if (!isAdded || view == null) return@launch
             metricResult.onSuccess {
                 if (metric.memberId.isNotBlank()) {
                     selectedMemberId = metric.memberId

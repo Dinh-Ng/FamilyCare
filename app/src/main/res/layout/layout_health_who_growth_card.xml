@@ -25,7 +25,7 @@
             android:textColor="@color/on_surface"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Biểu đồ Tăng trưởng WHO" />
+            android:text="Biểu đồ Theo dõi Thể chất" />
 
         <TextView
             android:id="@+id/tvWhoSubtitle"
@@ -36,7 +36,7 @@
             android:textColor="@color/on_surface_variant"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Trẻ em 0 - 5 tuổi (Bé trai) • Cập nhật tự động" />
+            android:text="Cập nhật tự động" />
 
         <LinearLayout
             android:id="@+id/layoutWhoStatus"
@@ -50,13 +50,15 @@
             android:paddingVertical="@dimen/space_xs">
 
             <ImageView
+                android:id="@+id/ivWhoStatusIcon"
                 android:layout_width="14dp"
                 android:layout_height="14dp"
-                android:contentDescription="Check"
+                android:contentDescription="Trạng thái"
                 android:src="@drawable/ic_check_circle"
                 app:tint="@color/primary" />
 
             <TextView
+                android:id="@+id/tvWhoStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/space_xs"
@@ -64,7 +66,7 @@
                 android:textColor="@color/primary"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Bình thường" />
+                android:text="Chưa có dữ liệu" />
         </LinearLayout>
 
         <LinearLayout
@@ -89,7 +91,7 @@
                 android:gravity="center"
                 android:maxLines="2"
                 android:paddingVertical="@dimen/space_sm"
-                android:text="Chiều cao (HAZ)" />
+                android:text="Chiều cao" />
 
             <TextView
                 android:id="@+id/tabWeightWaz"
@@ -102,7 +104,7 @@
                 android:gravity="center"
                 android:maxLines="2"
                 android:paddingVertical="@dimen/space_sm"
-                android:text="Cân nặng (WAZ)" />
+                android:text="Cân nặng" />
 
             <TextView
                 android:id="@+id/tabBmiForAge"
@@ -115,7 +117,7 @@
                 android:gravity="center"
                 android:maxLines="2"
                 android:paddingVertical="@dimen/space_sm"
-                android:text="BMI-for-Age" />
+                android:text="Chỉ số BMI" />
         </LinearLayout>
 
         <RelativeLayout
@@ -138,6 +140,7 @@
                 android:text="Chiều cao (cm)" />
 
             <TextView
+                android:id="@+id/tvChartLatestBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_alignParentEnd="true"
@@ -148,85 +151,14 @@
                 android:textStyle="bold"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="+0.2 SD (Lý tưởng)" />
+                android:text="" />
 
-            <RelativeLayout
+            <com.familycare.ui.health.HealthPhysicalChartView
+                android:id="@+id/healthPhysicalChartView"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:layout_below="@+id/tvAxisLabel"
-                android:layout_marginTop="@dimen/space_xs">
-
-                <ImageView
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:contentDescription="WHO Chart"
-                    android:scaleType="fitXY"
-                    android:src="@drawable/bg_who_growth_chart_vector" />
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="match_parent"
-                    android:layout_alignParentStart="true"
-                    android:orientation="vertical"
-                    android:weightSum="3">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="0dp"
-                        android:layout_weight="1"
-                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
-                        android:fontFeatureSettings="tnum"
-                        android:textColor="@color/on_surface_variant"
-                        android:gravity="top"
-                        android:text="115" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="0dp"
-                        android:layout_weight="1"
-                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
-                        android:fontFeatureSettings="tnum"
-                        android:textColor="@color/on_surface_variant"
-                        android:gravity="top"
-                        android:text="105" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="0dp"
-                        android:layout_weight="1"
-                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
-                        android:fontFeatureSettings="tnum"
-                        android:textColor="@color/on_surface_variant"
-                        android:gravity="top"
-                        android:text="95" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
-                        android:fontFeatureSettings="tnum"
-                        android:textColor="@color/on_surface_variant"
-                        android:gravity="bottom"
-                        android:text="85" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/tvChartTooltip"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:layout_alignParentTop="true"
-                    android:layout_marginTop="@dimen/space_sm"
-                    android:layout_marginEnd="14dp"
-                    android:background="@drawable/bg_tooltip_dark_teal"
-                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
-                    android:fontFeatureSettings="tnum"
-                    android:textColor="@color/on_primary"
-                    android:textStyle="bold"
-                    android:paddingHorizontal="@dimen/space_sm"
-                    android:paddingVertical="3dp"
-                    android:text="5t: 109.5 cm" />
-            </RelativeLayout>
+                android:layout_marginTop="@dimen/space_xs" />
         </RelativeLayout>
 
         <LinearLayout
@@ -243,6 +175,7 @@
                 android:background="@drawable/bg_dot_teal" />
 
             <TextView
+                android:id="@+id/tvChartLegendMember"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="@dimen/card_gap"
@@ -250,7 +183,7 @@
                 android:textColor="@color/on_surface"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Bé Bo (Thực tế)" />
+                android:text="Thực tế" />
 
             <View
                 android:layout_width="@dimen/card_gap"
@@ -259,6 +192,7 @@
                 android:background="@color/primary" />
 
             <TextView
+                android:id="@+id/tvChartLegendReference"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="@dimen/card_gap"
@@ -266,7 +200,7 @@
                 android:textColor="@color/on_surface"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Chuẩn WHO" />
+                android:text="Mức tham chiếu" />
 
             <View
                 android:layout_width="@dimen/card_gap"
@@ -275,13 +209,14 @@
                 android:background="#F97316" />
 
             <TextView
+                android:id="@+id/tvChartLegendSafeRange"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
                 android:textColor="@color/on_surface"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Ngưỡng ±2SD" />
+                android:text="Ngưỡng an toàn" />
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
