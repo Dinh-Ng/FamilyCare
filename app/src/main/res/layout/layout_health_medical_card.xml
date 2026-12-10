@@ -110,31 +110,34 @@
 
             <!-- Allergy Subtext Row -->
             <LinearLayout
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_xs"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:paddingVertical="4dp">
 
                 <TextView
                     android:id="@+id/tvAllergyMemberLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:includeFontPadding="true"
+                    android:maxLines="1"
+                    android:text="Thành viên: "
                     android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
                     android:textColor="@color/on_surface"
-                    android:textStyle="bold"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="Thành viên: " />
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvAllergyDetail"
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:includeFontPadding="true"
+                    android:lineSpacingExtra="2dp"
+                    android:text="Chưa ghi nhận dị ứng thuốc hoặc thức ăn."
                     android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
-                    android:textColor="@color/on_surface_variant"
-                    android:ellipsize="end"
-                    android:maxLines="2"
-                    android:text="Chưa ghi nhận dị ứng thuốc hoặc thức ăn." />
+                    android:textColor="@color/on_surface_variant" />
             </LinearLayout>
 
             <!-- Divider -->
@@ -147,12 +150,14 @@
             <!-- Family History Row with ConstraintLayout -->
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+                android:layout_height="wrap_content"
+                android:paddingVertical="4dp">
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardInfoIcon"
                     android:layout_width="@dimen/chip_height"
                     android:layout_height="@dimen/chip_height"
+                    android:layout_marginTop="2dp"
                     app:cardBackgroundColor="@color/tertiary_fixed"
                     app:cardCornerRadius="@dimen/radius_md"
                     app:cardElevation="0dp"
@@ -174,15 +179,16 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/card_gap"
+                    android:includeFontPadding="true"
+                    android:lineSpacingExtra="2dp"
+                    android:text="Gia đình: Mẹ Lan dị ứng tôm, cua biển; Ông Hùng tăng huyết áp."
                     android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall"
                     android:textColor="@color/on_surface_variant"
-                    android:ellipsize="end"
-                    android:maxLines="3"
-                    android:text="Gia đình: Mẹ Lan dị ứng tôm, cua biển; Ông Hùng tăng huyết áp."
-                    app:layout_constraintBottom_toBottomOf="@+id/cardInfoIcon"
+                    app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toEndOf="@+id/cardInfoIcon"
-                    app:layout_constraintTop_toTopOf="@+id/cardInfoIcon" />
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintVertical_bias="0.0" />
 
             </androidx.constraintlayout.widget.ConstraintLayout>
         </LinearLayout>
