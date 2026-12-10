@@ -96,6 +96,18 @@
                 android:maxLines="3"
                 android:text="Bổ sung món ăn nhẹ nhàng cho bữa tối."
                 android:textColor="@color/on_surface_variant" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnConfirmDinner"
+                style="@style/Widget.FamilyCare.Button.Primary"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/touch_target_min"
+                android:layout_marginTop="@dimen/space_md"
+                android:text="Xác nhận đã ăn tối"
+                android:visibility="gone"
+                app:icon="@drawable/ic_double_check_line"
+                app:iconGravity="textStart"
+                app:iconTint="@color/on_primary" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 </LinearLayout>

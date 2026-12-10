@@ -60,6 +60,7 @@ class MemberMealFragment : Fragment() {
     private lateinit var tvBreakfastStatus: TextView
     private lateinit var tvBreakfastTitle: TextView
     private lateinit var tvBreakfastBadge: TextView
+    private lateinit var btnConfirmBreakfast: MaterialButton
 
     private lateinit var tvLunchStatus: TextView
     private lateinit var lunchDishesContainer: LinearLayout
@@ -69,14 +70,17 @@ class MemberMealFragment : Fragment() {
     private lateinit var tvDinnerStatus: TextView
     private lateinit var tvDinnerTitle: TextView
     private lateinit var tvDinnerDesc: TextView
+    private lateinit var btnConfirmDinner: MaterialButton
 
     private val selectedCalendar: Calendar = Calendar.getInstance()
     private val selectedDateFlow = MutableStateFlow(formatDateKey(selectedCalendar))
+    private val mealConfirmPrefs by lazy {
+        requireContext().getSharedPreferences(PREFS_MEAL_CONFIRM, android.content.Context.MODE_PRIVATE)
+    }
 
     private var currentMeals: List<Meal> = emptyList()
     private var familyMembers: List<FamilyMember> = emptyList()
     private var isMutating: Boolean = false
-    private var lunchConfirmed: Boolean = false
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -94,7 +98,14 @@ class MemberMealFragment : Fragment() {
         setupDateControls()
         setupActions()
         updateDateHeaderUi()
+        updateConfirmButtonsVisibility()
         observeFamilyAndMeals()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateDateHeaderUi()
+        updateConfirmButtonsVisibility()
     }
 
     private fun bindViews(view: View) {
@@ -111,20 +122,22 @@ class MemberMealFragment : Fragment() {
         tvBreakfastStatus = view.findViewById(R.id.tvMemberBreakfastStatus)
         tvBreakfastTitle = view.findViewById(R.id.tvMemberBreakfastTitle)
         tvBreakfastBadge = view.findViewById(R.id.tvMemberBreakfastBadge)
+        btnConfirmBreakfast = view.findViewById(R.id.btnConfirmBreakfast)
 
         tvLunchStatus = view.findViewById(R.id.tvMemberLunchStatus)
         lunchDishesContainer = view.findViewById(R.id.memberLunchDishes)
-        btnConfirmLunch = view.findViewById(R.id.btnMemberConfirmLunch)
-        btnAddMeal = view.findViewById(R.id.btnMemberMealSuggestions)
+        btnConfirmLunch = view.findViewById(R.id.btnConfirmLunch)
+        btnAddMeal = view.findViewById(R.id.btnMemberMealAddFloating)
 
         tvDinnerStatus = view.findViewById(R.id.tvMemberDinnerStatus)
         tvDinnerTitle = view.findViewById(R.id.tvMemberDinnerTitle)
         tvDinnerDesc = view.findViewById(R.id.tvMemberDinnerDesc)
+        btnConfirmDinner = view.findViewById(R.id.btnConfirmDinner)
 
         sessionManager.getFamilyName()?.takeIf { it.isNotBlank() }?.let {
             tvFamilyName.text = it
         }
-        btnAddMeal.text = "Thêm món ăn của tôi"
+        btnAddMeal.visibility = View.VISIBLE
     }
 
     private fun setupDateControls() {
@@ -132,11 +145,13 @@ class MemberMealFragment : Fragment() {
             selectedCalendar.add(Calendar.DAY_OF_YEAR, -1)
             updateDateHeaderUi()
             selectedDateFlow.value = formatDateKey(selectedCalendar)
+            updateConfirmButtonsVisibility()
         }
         btnNextDate.setOnClickListener {
             selectedCalendar.add(Calendar.DAY_OF_YEAR, 1)
             updateDateHeaderUi()
             selectedDateFlow.value = formatDateKey(selectedCalendar)
+            updateConfirmButtonsVisibility()
         }
     }
 
@@ -159,16 +174,14 @@ class MemberMealFragment : Fragment() {
     }
 
     private fun setupActions() {
+        btnConfirmBreakfast.setOnClickListener {
+            toggleMealConfirmation(Meal.TYPE_BREAKFAST)
+        }
         btnConfirmLunch.setOnClickListener {
-            lunchConfirmed = !lunchConfirmed
-            if (lunchConfirmed) {
-                tvLunchStatus.text = "ĐÃ ĂN TRƯA"
-                btnConfirmLunch.text = "Đã xác nhận ăn trưa"
-                Toast.makeText(requireContext(), "Đã ghi nhận hoàn thành bữa trưa!", Toast.LENGTH_SHORT).show()
-            } else {
-                tvLunchStatus.text = "SẮP ĐẾN GIỜ"
-                btnConfirmLunch.text = "Xác nhận đã ăn trưa"
-            }
+            toggleMealConfirmation(Meal.TYPE_LUNCH)
+        }
+        btnConfirmDinner.setOnClickListener {
+            toggleMealConfirmation(Meal.TYPE_DINNER)
         }
 
         btnAddMeal.setOnClickListener {
@@ -290,6 +303,7 @@ class MemberMealFragment : Fragment() {
             tvNoteBody.text = "Chưa có ghi chú bữa ăn mới."
         }
 
+        val dateKey = selectedDateFlow.value
         val breakfasts = meals.filter { it.mealType == Meal.TYPE_BREAKFAST }
         if (breakfasts.isEmpty()) {
             tvBreakfastStatus.text = "Chưa có món"
@@ -297,7 +311,11 @@ class MemberMealFragment : Fragment() {
             tvBreakfastBadge.text = "0 kcal"
         } else {
             val totalCal = breakfasts.sumOf { it.calories }
-            tvBreakfastStatus.text = "${breakfasts.size} món"
+            tvBreakfastStatus.text = if (isMealConfirmed(dateKey, Meal.TYPE_BREAKFAST)) {
+                "Đã ăn sáng"
+            } else {
+                "${breakfasts.size} món"
+            }
             tvBreakfastTitle.text = breakfasts.joinToString(" + ") { it.title }
             tvBreakfastBadge.text = "$totalCal kcal"
         }
@@ -305,13 +323,13 @@ class MemberMealFragment : Fragment() {
         val lunches = meals.filter { it.mealType == Meal.TYPE_LUNCH }
         lunchDishesContainer.removeAllViews()
         if (lunches.isEmpty()) {
-            if (!lunchConfirmed) {
-                tvLunchStatus.text = "CHƯA CÓ MÓN"
-            }
+            tvLunchStatus.text = "CHƯA CÓ MÓN"
             lunchDishesContainer.addView(buildEmptyLunchTile())
         } else {
-            if (!lunchConfirmed) {
-                tvLunchStatus.text = "${lunches.size} MÓN"
+            tvLunchStatus.text = if (isMealConfirmed(dateKey, Meal.TYPE_LUNCH)) {
+                "ĐÃ ĂN TRƯA"
+            } else {
+                "${lunches.size} MÓN"
             }
             lunches.forEach { meal ->
                 lunchDishesContainer.addView(buildLunchDishTile(meal))
@@ -325,13 +343,86 @@ class MemberMealFragment : Fragment() {
             tvDinnerDesc.text = "Gia đình chưa cập nhật thực đơn bữa tối."
         } else {
             val totalCal = dinners.sumOf { it.calories }
-            tvDinnerStatus.text = "${dinners.size} món • $totalCal kcal"
+            tvDinnerStatus.text = if (isMealConfirmed(dateKey, Meal.TYPE_DINNER)) {
+                "Đã ăn tối"
+            } else {
+                "${dinners.size} món • $totalCal kcal"
+            }
             tvDinnerTitle.text = dinners.joinToString(" + ") { it.title }
             val notes = dinners.mapNotNull { it.note.takeIf { n -> n.isNotBlank() } }
             tvDinnerDesc.text = notes.joinToString(" • ").ifBlank {
                 dinners.flatMap { it.dishes }.distinct().joinToString(", ").ifBlank { "Thực đơn gia đình" }
             }
         }
+
+        updateConfirmButtonsVisibility()
+    }
+
+    private fun toggleMealConfirmation(mealType: String) {
+        if (!isAdded || view == null) return
+        val dateKey = selectedDateFlow.value
+        val nextConfirmed = !isMealConfirmed(dateKey, mealType)
+        setMealConfirmed(dateKey, mealType, nextConfirmed)
+        if (nextConfirmed) {
+            val message = when (mealType) {
+                Meal.TYPE_BREAKFAST -> "Đã ghi nhận hoàn thành bữa sáng!"
+                Meal.TYPE_DINNER -> "Đã ghi nhận hoàn thành bữa tối!"
+                else -> "Đã ghi nhận hoàn thành bữa trưa!"
+            }
+            Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
+        }
+        renderMeals(currentMeals)
+    }
+
+    private fun updateConfirmButtonsVisibility() {
+        if (!isAdded || view == null) return
+
+        val now = Calendar.getInstance()
+        val todayKey = formatDateKey(now)
+        val selectedKey = selectedDateFlow.value
+        val isToday = selectedKey == todayKey
+        val activeMealType = if (isToday) resolveActiveMealTypeByCurrentTime(now) else null
+        val mealsForSelectedDate = currentMeals.filter { it.date == selectedKey }
+
+        val configs = listOf(
+            Triple(btnConfirmBreakfast, Meal.TYPE_BREAKFAST, "Xác nhận đã ăn sáng" to "Đã xác nhận ăn sáng"),
+            Triple(btnConfirmLunch, Meal.TYPE_LUNCH, "Xác nhận đã ăn trưa" to "Đã xác nhận ăn trưa"),
+            Triple(btnConfirmDinner, Meal.TYPE_DINNER, "Xác nhận đã ăn tối" to "Đã xác nhận ăn tối")
+        )
+
+        configs.forEach { (button, mealType, labels) ->
+            val hasDishes = mealsForSelectedDate.any { it.mealType == mealType }
+            val shouldShow = isToday && activeMealType == mealType && hasDishes
+            button.visibility = if (shouldShow) View.VISIBLE else View.GONE
+            if (shouldShow) {
+                val confirmed = isMealConfirmed(selectedKey, mealType)
+                button.text = if (confirmed) labels.second else labels.first
+            }
+        }
+    }
+
+    private fun resolveActiveMealTypeByCurrentTime(now: Calendar = Calendar.getInstance()): String? {
+        val minutesOfDay = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+        return when (minutesOfDay) {
+            in 300..629 -> Meal.TYPE_BREAKFAST // 05:00 - 10:29
+            in 630..959 -> Meal.TYPE_LUNCH     // 10:30 - 15:59
+            in 960..1439 -> Meal.TYPE_DINNER   // 16:00 - 23:59
+            else -> null                       // 00:00 - 04:59
+        }
+    }
+
+    private fun mealConfirmKey(dateKey: String, mealType: String): String {
+        val familyId = sessionManager.getFamilyId().orEmpty()
+        val uid = sessionManager.getUid().orEmpty()
+        return "confirmed_${familyId}_${uid}_${dateKey}_${mealType}"
+    }
+
+    private fun isMealConfirmed(dateKey: String, mealType: String): Boolean {
+        return mealConfirmPrefs.getBoolean(mealConfirmKey(dateKey, mealType), false)
+    }
+
+    private fun setMealConfirmed(dateKey: String, mealType: String, confirmed: Boolean) {
+        mealConfirmPrefs.edit().putBoolean(mealConfirmKey(dateKey, mealType), confirmed).apply()
     }
 
     private fun buildEmptyLunchTile(): View {
@@ -533,7 +624,7 @@ class MemberMealFragment : Fragment() {
         btnSave.text = if (isEditing) "Lưu thay đổi" else "Thêm món"
         tvSubtitle.text = "Cho thực đơn ngày ${formatSubtitleDate(existingMeal?.date)}"
 
-        var mealType = existingMeal?.mealType ?: Meal.TYPE_LUNCH
+        var mealType = existingMeal?.mealType ?: (resolveActiveMealTypeByCurrentTime() ?: Meal.TYPE_LUNCH)
         val selectedTextColor = ContextCompat.getColor(ctx, R.color.on_primary)
         val unselectedTextColor = ContextCompat.getColor(ctx, R.color.on_surface_variant)
 
@@ -772,5 +863,9 @@ class MemberMealFragment : Fragment() {
         }
         val diffMillis = target.timeInMillis - today.timeInMillis
         return (diffMillis / (24L * 60L * 60L * 1000L)).toInt()
+    }
+
+    companion object {
+        private const val PREFS_MEAL_CONFIRM = "member_meal_confirmations"
     }
 }
