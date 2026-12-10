@@ -1,9 +1,7 @@
 package com.familycare.ui.health
 
-import android.app.AlertDialog
 import android.graphics.Color
 import android.os.Bundle
-import android.text.InputType
 import android.util.Log
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -696,72 +694,95 @@ class HealthFragment : Fragment() {
 
         val ctx = requireContext()
         val profile = member.healthProfile
-        val container = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            val pad = resources.getDimensionPixelSize(R.dimen.space_lg)
-            setPadding(pad, pad / 2, pad, 0)
-        }
-
-        val etBloodType = EditText(ctx).apply {
-            hint = "Nhóm máu (VD: O+, A, AB)"
-            setText(profile.bloodType)
-        }
-        val etHeight = EditText(ctx).apply {
-            hint = "Chiều cao (cm, VD: 170)"
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-            if (profile.heightCm > 0.0) setText(profile.heightCm.roundToInt().toString())
-        }
-        val etAllergies = EditText(ctx).apply {
-            hint = "Dị ứng (cách nhau dấu phẩy)"
-            setText(profile.allergies.joinToString(", "))
-        }
-        val etDiseases = EditText(ctx).apply {
-            hint = "Bệnh nền (cách nhau dấu phẩy)"
-            setText(profile.chronicDiseases.joinToString(", "))
-        }
-        val etEmergency = EditText(ctx).apply {
-            hint = "Số điện thoại khẩn cấp"
-            inputType = InputType.TYPE_CLASS_PHONE
-            setText(profile.emergencyPhone)
-        }
-
-        container.addView(etBloodType)
-        container.addView(etHeight)
-        container.addView(etAllergies)
-        container.addView(etDiseases)
-        container.addView(etEmergency)
-
-        AlertDialog.Builder(ctx)
-            .setTitle("Hồ sơ y tế: ${member.displayName}")
-            .setView(container)
-            .setPositiveButton("Cập nhật") { _, _ ->
-                if (isSaving) return@setPositiveButton
-                val parsedHeight = parseDecimal(etHeight.text.toString()) ?: 0.0
-                val normalizedHeightCm = normalizeHeightCm(parsedHeight)
-                val updatedProfile = HealthProfile(
-                    bloodType = etBloodType.text.toString().trim().uppercase(),
-                    heightCm = normalizedHeightCm,
-                    allergies = etAllergies.text.toString().split(",").map { it.trim() }.filter { it.isNotEmpty() },
-                    chronicDiseases = etDiseases.text.toString().split(",").map { it.trim() }.filter { it.isNotEmpty() },
-                    emergencyPhone = etEmergency.text.toString().trim()
-                )
-                isSaving = true
-                viewLifecycleOwner.lifecycleScope.launch {
-                    val result = familyRepository.updateHealthProfile(familyId, member.uid, updatedProfile)
-                    isSaving = false
-                    result.onSuccess {
-                        Toast.makeText(ctx, "Đã cập nhật hồ sơ y tế.", Toast.LENGTH_SHORT).show()
-                    }.onFailure { error ->
-                        Toast.makeText(
-                            ctx,
-                            error.localizedMessage ?: "Không thể cập nhật hồ sơ.",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
+        val dialogView = LayoutInflater.from(ctx).inflate(R.layout.dialog_edit_health_profile, null, false)
+        val dialog = BottomSheetDialog(ctx).apply {
+            setContentView(dialogView)
+            window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            setOnShowListener { dialogInterface ->
+                val bottomSheet = (dialogInterface as? BottomSheetDialog)
+                    ?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+                bottomSheet?.let { sheet ->
+                    sheet.setBackgroundColor(Color.TRANSPARENT)
+                    val behavior = BottomSheetBehavior.from(sheet)
+                    behavior.state = BottomSheetBehavior.STATE_EXPANDED
+                    behavior.skipCollapsed = true
                 }
             }
-            .setNegativeButton("Hủy", null)
-            .show()
+        }
+
+        val tvSubtitle = dialogView.findViewById<TextView>(R.id.tvEditProfileSubtitle)
+        val btnClose = dialogView.findViewById<View>(R.id.btnEditProfileClose)
+        val etBloodType = dialogView.findViewById<EditText>(R.id.etProfileBloodType)
+        val etHeightCm = dialogView.findViewById<EditText>(R.id.etProfileHeightCm)
+        val etAllergies = dialogView.findViewById<EditText>(R.id.etProfileAllergies)
+        val etChronicDiseases = dialogView.findViewById<EditText>(R.id.etProfileChronicDiseases)
+        val etEmergencyPhone = dialogView.findViewById<EditText>(R.id.etProfileEmergencyPhone)
+        val btnCancel = dialogView.findViewById<View>(R.id.btnCancelEditProfile)
+        val btnSave = dialogView.findViewById<View>(R.id.btnSaveEditProfile)
+
+        tvSubtitle.text = "Thành viên: ${member.displayName}"
+        etBloodType.setText(profile.bloodType)
+        val normalizedCurrentHeight = normalizeHeightCm(profile.heightCm)
+        if (normalizedCurrentHeight > 0.0) {
+            val formattedHeight = if (normalizedCurrentHeight % 1.0 == 0.0) {
+                normalizedCurrentHeight.toInt().toString()
+            } else {
+                String.format(Locale.US, "%.1f", normalizedCurrentHeight)
+            }
+            etHeightCm.setText(formattedHeight)
+        } else {
+            etHeightCm.setText("")
+        }
+        etAllergies.setText(profile.allergies.joinToString(", "))
+        etChronicDiseases.setText(profile.chronicDiseases.joinToString(", "))
+        etEmergencyPhone.setText(profile.emergencyPhone)
+
+        btnClose.setOnClickListener { dialog.dismiss() }
+        btnCancel.setOnClickListener { dialog.dismiss() }
+        btnSave.setOnClickListener {
+            if (isSaving) return@setOnClickListener
+
+            val rawHeight = etHeightCm.text.toString().trim()
+            val normalizedHeightCm = if (rawHeight.isNotEmpty()) {
+                val parsedHeight = parseDecimal(rawHeight)
+                if (parsedHeight == null || parsedHeight <= 0.0) {
+                    Toast.makeText(ctx, "Vui lòng nhập chiều cao hợp lệ (> 0).", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                normalizeHeightCm(parsedHeight)
+            } else {
+                0.0
+            }
+
+            val updatedProfile = HealthProfile(
+                bloodType = etBloodType.text.toString().trim().uppercase(Locale.US),
+                heightCm = normalizedHeightCm,
+                allergies = etAllergies.text.toString().split(",").map { it.trim() }.filter { it.isNotEmpty() },
+                chronicDiseases = etChronicDiseases.text.toString().split(",").map { it.trim() }.filter { it.isNotEmpty() },
+                emergencyPhone = etEmergencyPhone.text.toString().trim()
+            )
+
+            isSaving = true
+            btnSave.isEnabled = false
+            viewLifecycleOwner.lifecycleScope.launch {
+                val result = familyRepository.updateHealthProfile(familyId, member.uid, updatedProfile)
+                isSaving = false
+                if (!isAdded || view == null) return@launch
+                btnSave.isEnabled = true
+                result.onSuccess {
+                    Toast.makeText(requireContext(), "Đã cập nhật hồ sơ y tế.", Toast.LENGTH_SHORT).show()
+                    dialog.dismiss()
+                }.onFailure { error ->
+                    Toast.makeText(
+                        requireContext(),
+                        error.localizedMessage ?: "Không thể cập nhật hồ sơ.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
+
+        dialog.show()
     }
 
     private fun parseDecimal(raw: String): Double? {
