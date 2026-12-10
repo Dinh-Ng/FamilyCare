@@ -58,15 +58,19 @@
                     app:layout_constraintStart_toEndOf="@id/tvFamilyTitle"
                     app:layout_constraintTop_toTopOf="@id/tvFamilyTitle" />
 
-                <ImageView
+                <com.google.android.material.imageview.ShapeableImageView
                     android:id="@+id/btnUserAccount"
                     android:layout_width="@dimen/container_size_40dp"
                     android:layout_height="@dimen/container_size_40dp"
+                    android:clickable="true"
                     android:contentDescription="Tài khoản"
+                    android:focusable="true"
+                    android:scaleType="centerCrop"
                     android:src="@drawable/ic_member_user_account"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="parent" />
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:shapeAppearanceOverlay="@style/ShapeAppearance.FamilyCare.Circular" />
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 

@@ -159,7 +159,8 @@ class AuthRepository(
                 .collection(COLLECTION_MEMBERS)
                 .document(uid)
             val memberUpdates = mutableMapOf<String, Any>(
-                FIELD_DISPLAY_NAME to trimmedName
+                FIELD_DISPLAY_NAME to trimmedName,
+                FIELD_AVATAR_KEY to normalizedAvatarKey
             )
             val trimmedRelation = relation?.trim().orEmpty()
             if (trimmedRelation.isNotEmpty()) {

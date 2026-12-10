@@ -27,6 +27,7 @@ import com.familycare.data.model.HealthMetric
 import com.familycare.data.model.Meal
 import com.familycare.data.model.MedicationLog
 import com.familycare.data.model.User
+import com.familycare.data.repository.AuthRepository
 import com.familycare.data.repository.FamilyRepository
 import com.familycare.data.repository.HealthMetricRepository
 import com.familycare.data.repository.MealRepository
@@ -45,6 +46,7 @@ import kotlin.math.roundToInt
 
 class HomeFragment : Fragment() {
 
+    private val authRepository by lazy { AuthRepository() }
     private val medicationRepository by lazy { MedicationRepository() }
     private val familyRepository by lazy { FamilyRepository() }
     private val healthMetricRepository by lazy { HealthMetricRepository() }
@@ -56,6 +58,7 @@ class HomeFragment : Fragment() {
     private lateinit var tvScheduleEmpty: TextView
 
     private lateinit var tvGreetingTitle: TextView
+    private lateinit var ivHomeProfile: ShapeableImageView
     private lateinit var tvGreetingSub: TextView
     private lateinit var tvHomeMemberCount: TextView
     private lateinit var homeMembersContainer: LinearLayout
@@ -84,6 +87,7 @@ class HomeFragment : Fragment() {
     private var latestMembers: List<FamilyMember> = emptyList()
     private var latestMetrics: List<HealthMetric> = emptyList()
     private var latestDoseItems: List<MedicationDoseItem> = emptyList()
+    private var isSyncingAvatarFromRemote: Boolean = false
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -100,6 +104,7 @@ class HomeFragment : Fragment() {
         tvScheduleEmpty = view.findViewById(R.id.tvHomeScheduleEmpty)
 
         tvGreetingTitle = view.findViewById(R.id.tvGreetingTitle)
+        ivHomeProfile = view.findViewById(R.id.ivHomeProfile)
         tvGreetingSub = view.findViewById(R.id.tvGreetingSub)
         tvHomeMemberCount = view.findViewById(R.id.tvHomeMemberCount)
         homeMembersContainer = view.findViewById(R.id.homeMembersContainer)
@@ -125,6 +130,7 @@ class HomeFragment : Fragment() {
         currentFamilyId = sessionManager.getFamilyId().orEmpty()
 
         refreshGreetingHeader()
+        loadCurrentUserAvatar()
 
         layoutHomeMemberAll.setOnClickListener {
             selectMember(null)
@@ -133,7 +139,7 @@ class HomeFragment : Fragment() {
             onAddMemberClicked()
         }
 
-        view.findViewById<View>(R.id.ivHomeProfile)?.setOnClickListener {
+        ivHomeProfile.setOnClickListener {
             (activity as? HomeActivity)?.openAccountActivity()
         }
         view.findViewById<View>(R.id.tvViewAllSchedule)?.setOnClickListener {
@@ -157,6 +163,7 @@ class HomeFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         refreshGreetingHeader()
+        loadCurrentUserAvatar()
         if (latestMembers.isNotEmpty()) {
             renderMembersStrip(latestMembers)
         }
@@ -165,6 +172,67 @@ class HomeFragment : Fragment() {
     private fun refreshGreetingHeader() {
         val name = sessionManager.getFullName()?.takeIf { it.isNotBlank() } ?: return
         tvGreetingTitle.text = "Chào $name"
+    }
+
+    private fun loadCurrentUserAvatar() {
+        if (!isAdded || view == null) return
+        val currentUid = sessionManager.getUid()?.takeIf { it.isNotBlank() }
+            ?: authRepository.currentUid.orEmpty()
+        val localAvatarKey = sessionManager.getAvatarKey()?.trim().orEmpty()
+        val currentMember = latestMembers.firstOrNull { it.uid == currentUid }
+        val resolvedKey = localAvatarKey.ifBlank { currentMember?.avatarKey?.trim().orEmpty() }
+
+        if (resolvedKey.isNotBlank() && localAvatarKey.isBlank()) {
+            sessionManager.saveAvatarKey(resolvedKey)
+        }
+
+        applyCurrentUserAvatar(
+            avatarKey = resolvedKey,
+            fallbackRelation = currentMember?.relation,
+            fallbackRole = currentMember?.role ?: SessionManager.toFirestoreRole(sessionManager.getRole())
+        )
+
+        if (resolvedKey.isBlank() && currentUid.isNotBlank() && !isSyncingAvatarFromRemote) {
+            isSyncingAvatarFromRemote = true
+            viewLifecycleOwner.lifecycleScope.launch {
+                try {
+                    authRepository.fetchUser(currentUid).onSuccess { user ->
+                        if (!isAdded || view == null) return@onSuccess
+                        val remoteKey = user?.avatarKey?.trim().orEmpty()
+                        if (remoteKey.isNotBlank()) {
+                            sessionManager.saveAvatarKey(remoteKey)
+                            val member = latestMembers.firstOrNull { it.uid == currentUid }
+                            applyCurrentUserAvatar(
+                                avatarKey = remoteKey,
+                                fallbackRelation = member?.relation,
+                                fallbackRole = user?.role ?: SessionManager.toFirestoreRole(sessionManager.getRole())
+                            )
+                            if (latestMembers.isNotEmpty()) {
+                                renderMembersStrip(latestMembers)
+                            }
+                        }
+                    }
+                } finally {
+                    isSyncingAvatarFromRemote = false
+                }
+            }
+        }
+    }
+
+    private fun applyCurrentUserAvatar(
+        avatarKey: String?,
+        fallbackRelation: String?,
+        fallbackRole: String?
+    ) {
+        if (!isAdded || view == null) return
+        val drawableRes = MedicationUiHelper.resolveAvatarDrawable(
+            avatarKey = avatarKey,
+            fallbackRelation = fallbackRelation,
+            fallbackRole = fallbackRole
+        )
+        ivHomeProfile.imageTintList = null
+        ivHomeProfile.scaleType = ImageView.ScaleType.CENTER_CROP
+        ivHomeProfile.setImageResource(drawableRes)
     }
 
     private fun loadFamilyInviteCode() {
@@ -371,6 +439,7 @@ class HomeFragment : Fragment() {
                         members.firstOrNull { it.uid == currentUid }?.displayName
                             ?.takeIf { it.isNotBlank() }
                             ?.let { tvGreetingTitle.text = "Chào $it" }
+                        loadCurrentUserAvatar()
                         renderMembersStrip(members)
                         renderHealthSummary(members, metrics)
                         renderNutritionSummary(members, meals)

@@ -211,6 +211,24 @@ object MedicationUiHelper {
     }
 
     @DrawableRes
+    fun resolveAvatarDrawable(
+        avatarKey: String?,
+        fallbackRelation: String? = null,
+        fallbackRole: String? = null
+    ): Int {
+        resolveAvatarByKey(avatarKey)?.let { return it }
+        val text = fallbackRelation.orEmpty().lowercase(Locale("vi", "VN"))
+        return when {
+            text.contains("ông") -> R.drawable.onghung
+            text.contains("bà") || text.contains("mẹ") -> R.drawable.melan
+            text.contains("bé") || text.contains("con") -> R.drawable.bebo
+            text.contains("bố") -> R.drawable.bonam
+            fallbackRole.equals(User.ROLE_ADMIN, ignoreCase = true) -> R.drawable.bonam
+            else -> R.drawable.avataemail
+        }
+    }
+
+    @DrawableRes
     fun resolveMemberAvatar(
         member: FamilyMember,
         currentUid: String? = null,
@@ -219,14 +237,11 @@ object MedicationUiHelper {
         if (!currentUid.isNullOrBlank() && member.uid == currentUid) {
             resolveAvatarByKey(currentAvatarKey)?.let { return it }
         }
-        val text = "${member.relation} ${member.displayName}".lowercase(Locale("vi", "VN"))
-        return when {
-            text.contains("ông") -> R.drawable.onghung
-            text.contains("bà") || text.contains("mẹ") -> R.drawable.melan
-            text.contains("bé") || text.contains("con") -> R.drawable.bebo
-            text.contains("bố") -> R.drawable.bonam
-            member.role == User.ROLE_ADMIN -> R.drawable.bonam
-            else -> R.drawable.avataemail
-        }
+        resolveAvatarByKey(member.avatarKey)?.let { return it }
+        return resolveAvatarDrawable(
+            avatarKey = null,
+            fallbackRelation = "${member.relation} ${member.displayName}",
+            fallbackRole = member.role
+        )
     }
 }

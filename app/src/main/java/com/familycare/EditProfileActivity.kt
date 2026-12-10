@@ -251,6 +251,9 @@ class EditProfileActivity : AppCompatActivity() {
 
                     if (user.avatarKey.isNotBlank()) {
                         selectedAvatarKey = resolveInitialAvatarKey(user.avatarKey, user.role)
+                        if (sessionManager.getAvatarKey().isNullOrBlank()) {
+                            sessionManager.saveAvatarKey(selectedAvatarKey)
+                        }
                         updateAvatarSelectionUI()
                     }
                 }
@@ -264,10 +267,14 @@ class EditProfileActivity : AppCompatActivity() {
                             etRelation.setSelection(member.relation.length)
                         }
                         if (sessionManager.getAvatarKey().isNullOrBlank()) {
-                            selectedAvatarKey = resolveAvatarKeyFromMember(
-                                relation = member.relation,
-                                role = member.role
-                            )
+                            selectedAvatarKey = if (member.avatarKey.isNotBlank()) {
+                                resolveInitialAvatarKey(member.avatarKey, member.role)
+                            } else {
+                                resolveAvatarKeyFromMember(
+                                    relation = member.relation,
+                                    role = member.role
+                                )
+                            }
                             updateAvatarSelectionUI()
                         }
                     }

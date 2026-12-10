@@ -19,11 +19,15 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.familycare.HomeActivity
 import com.familycare.R
 import com.familycare.data.model.MedicationLog
+import com.familycare.data.model.User
+import com.familycare.data.repository.AuthRepository
+import com.familycare.data.repository.FamilyRepository
 import com.familycare.data.repository.MedicationRepository
 import com.familycare.reminder.ReminderDialogFragment
 import com.familycare.util.MedicationDoseItem
 import com.familycare.util.MedicationUiHelper
 import com.familycare.util.SessionManager
+import com.google.android.material.imageview.ShapeableImageView
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
@@ -33,14 +37,21 @@ import java.util.Locale
 
 class MemberHomeFragment : Fragment() {
 
+    private val authRepository by lazy { AuthRepository() }
+    private val familyRepository by lazy { FamilyRepository() }
     private val medicationRepository by lazy { MedicationRepository() }
     private lateinit var sessionManager: SessionManager
 
+    private lateinit var btnUserAccount: ShapeableImageView
+    private lateinit var ivMemberAvatar: ShapeableImageView
     private lateinit var tvProgressLabel: TextView
     private lateinit var tvProgressPercent: TextView
     private lateinit var pbProgressRing: ProgressBar
     private lateinit var scheduleContainer: LinearLayout
     private lateinit var tvScheduleEmpty: TextView
+
+    private var cachedMemberRelation: String = ""
+    private var isSyncingAvatarFromRemote: Boolean = false
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -52,6 +63,8 @@ class MemberHomeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         sessionManager = SessionManager(requireContext())
 
+        btnUserAccount = view.findViewById(R.id.btnUserAccount)
+        ivMemberAvatar = view.findViewById(R.id.ivMemberAvatar)
         tvProgressLabel = view.findViewById(R.id.tvProgressLabel)
         tvProgressPercent = view.findViewById(R.id.tvMemberProgressPercent)
         pbProgressRing = view.findViewById(R.id.pbMemberProgressRing)
@@ -59,10 +72,11 @@ class MemberHomeFragment : Fragment() {
         tvScheduleEmpty = view.findViewById(R.id.tvMemberScheduleEmpty)
 
         refreshHeaderInfo()
+        loadCurrentUserAvatar()
         view.findViewById<TextView>(R.id.tvDateHeader)?.text =
             MedicationUiHelper.formatDayHeader(Date(), isToday = true).uppercase(Locale("vi", "VN"))
 
-        view.findViewById<View>(R.id.btnUserAccount)?.setOnClickListener {
+        btnUserAccount.setOnClickListener {
             (activity as? HomeActivity)?.openAccountActivity()
         }
 
@@ -76,6 +90,7 @@ class MemberHomeFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         refreshHeaderInfo()
+        loadCurrentUserAvatar()
     }
 
     private fun refreshHeaderInfo() {
@@ -87,6 +102,91 @@ class MemberHomeFragment : Fragment() {
             root.findViewById<TextView>(R.id.tvGreetingTitle)?.text =
                 "Chào $fullName, chúc ngày an lành!"
         }
+    }
+
+    private fun loadCurrentUserAvatar() {
+        if (!isAdded || view == null) return
+        val currentUid = sessionManager.getUid()?.takeIf { it.isNotBlank() }
+            ?: authRepository.currentUid.orEmpty()
+        val familyId = sessionManager.getFamilyId().orEmpty()
+        val localAvatarKey = sessionManager.getAvatarKey()?.trim().orEmpty()
+        val role = SessionManager.toFirestoreRole(sessionManager.getRole())
+
+        applyMemberAvatars(
+            avatarKey = localAvatarKey,
+            fallbackRelation = cachedMemberRelation,
+            fallbackRole = role
+        )
+
+        if (currentUid.isNotBlank() && (localAvatarKey.isBlank() || cachedMemberRelation.isBlank()) && !isSyncingAvatarFromRemote) {
+            isSyncingAvatarFromRemote = true
+            viewLifecycleOwner.lifecycleScope.launch {
+                try {
+                    var resolvedKey = localAvatarKey
+                    var resolvedRole = role
+
+                    if (resolvedKey.isBlank()) {
+                        authRepository.fetchUser(currentUid).onSuccess { user ->
+                            if (!isAdded || view == null) return@onSuccess
+                            if (user != null) {
+                                resolvedRole = user.role
+                                val userAvatar = user.avatarKey.trim()
+                                if (userAvatar.isNotBlank()) {
+                                    resolvedKey = userAvatar
+                                    sessionManager.saveAvatarKey(userAvatar)
+                                }
+                            }
+                        }
+                    }
+
+                    if (familyId.isNotBlank() && (resolvedKey.isBlank() || cachedMemberRelation.isBlank())) {
+                        familyRepository.fetchFamilyMember(familyId, currentUid).onSuccess { member ->
+                            if (!isAdded || view == null) return@onSuccess
+                            if (member != null) {
+                                if (member.relation.isNotBlank()) {
+                                    cachedMemberRelation = member.relation
+                                }
+                                if (resolvedKey.isBlank() && member.avatarKey.isNotBlank()) {
+                                    resolvedKey = member.avatarKey.trim()
+                                    sessionManager.saveAvatarKey(resolvedKey)
+                                }
+                            }
+                        }
+                    }
+
+                    if (isAdded && view != null) {
+                        applyMemberAvatars(
+                            avatarKey = resolvedKey,
+                            fallbackRelation = cachedMemberRelation,
+                            fallbackRole = resolvedRole
+                        )
+                    }
+                } finally {
+                    isSyncingAvatarFromRemote = false
+                }
+            }
+        }
+    }
+
+    private fun applyMemberAvatars(
+        avatarKey: String?,
+        fallbackRelation: String?,
+        fallbackRole: String?
+    ) {
+        if (!isAdded || view == null) return
+        val explicitDrawable = MedicationUiHelper.resolveAvatarByKey(avatarKey)
+        btnUserAccount.imageTintList = null
+        btnUserAccount.scaleType = ImageView.ScaleType.CENTER_CROP
+        btnUserAccount.setImageResource(explicitDrawable ?: R.drawable.ic_member_user_account)
+
+        val greetingDrawable = MedicationUiHelper.resolveAvatarDrawable(
+            avatarKey = avatarKey,
+            fallbackRelation = fallbackRelation,
+            fallbackRole = fallbackRole
+        )
+        ivMemberAvatar.imageTintList = null
+        ivMemberAvatar.scaleType = ImageView.ScaleType.CENTER_CROP
+        ivMemberAvatar.setImageResource(greetingDrawable)
     }
 
     private fun observeMyTodayMedications() {

@@ -13,6 +13,7 @@ data class FamilyMember(
     val displayName: String = "",
     val relation: String = "",
     val role: String = User.ROLE_MEMBER,
+    val avatarKey: String = "",
     val joinedWithCode: String = "",
     val healthProfile: HealthProfile = HealthProfile()
 )

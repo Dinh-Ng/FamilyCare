@@ -28,7 +28,7 @@ class SessionManager(context: Context) {
             putString(KEY_UID, user.uid)
             putString(KEY_FULL_NAME, user.fullName)
             putString(KEY_EMAIL, user.email)
-            putString(KEY_AVATAR_KEY, user.avatarKey)
+            putString(KEY_AVATAR_KEY, user.avatarKey.trim())
             putString(HomeActivity.KEY_USER_ROLE, toUiRole(user.role))
             if (user.familyId.isNullOrBlank()) {
                 remove(KEY_FAMILY_ID)
@@ -59,10 +59,16 @@ class SessionManager(context: Context) {
         }
     }
 
+    fun saveAvatarKey(avatarKey: String) {
+        prefs.edit()
+            .putString(KEY_AVATAR_KEY, avatarKey.trim())
+            .apply()
+    }
+
     fun saveProfileInfo(fullName: String, avatarKey: String) {
         prefs.edit().apply {
             putString(KEY_FULL_NAME, fullName)
-            putString(KEY_AVATAR_KEY, avatarKey)
+            putString(KEY_AVATAR_KEY, avatarKey.trim())
             apply()
         }
     }
