@@ -525,9 +525,11 @@ class ScheduleFragment : Fragment() {
         val prefix = if (med.memberName.isNotBlank()) "${med.memberName} • " else ""
         tvTitle.text = "$prefix${med.name}"
         tvTime.text = item.scheduledTime
-        tvSubtitle.text = listOf(med.dosage, med.mealTiming, med.note)
-            .filter { it.isNotBlank() }
-            .joinToString(" • ")
+        tvSubtitle.text = MedicationUiHelper.formatMedicationSubtitle(
+            dosage = med.dosage,
+            mealTiming = med.mealTiming,
+            note = med.note
+        )
 
         when (item.status) {
             MedicationLog.STATUS_TAKEN -> {
@@ -599,7 +601,7 @@ class ScheduleFragment : Fragment() {
 
     private fun confirmDeleteMedication(med: Medication) {
         AlertDialog.Builder(requireContext())
-            .setTitle("Xóa lịch nhắc thuốc")
+            .setTitle("Xóa lịch nhắc")
             .setMessage("Bạn có chắc muốn xóa lịch \"${med.name}\" của ${med.memberName}?")
             .setNegativeButton("Hủy", null)
             .setPositiveButton("Xóa") { _, _ ->

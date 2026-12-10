@@ -113,7 +113,7 @@ class MedicationRepository(
             .distinct()
 
         require(trimmedFamilyId.isNotEmpty()) { "Không tìm thấy thông tin gia đình." }
-        require(cleanName.isNotBlank()) { "Vui lòng nhập tên thuốc." }
+        require(cleanName.isNotBlank()) { "Vui lòng nhập tên thuốc hoặc hoạt động." }
         require(cleanMemberId.isNotBlank()) { "Vui lòng chọn thành viên." }
         require(normalizedTimes.isNotEmpty()) { "Vui lòng chọn ít nhất một khung giờ." }
 
@@ -125,6 +125,9 @@ class MedicationRepository(
         val prepared = medication.copy(
             memberId = cleanMemberId,
             name = cleanName,
+            dosage = medication.dosage.trim(),
+            mealTiming = medication.mealTiming.trim(),
+            note = medication.note.trim(),
             times = normalizedTimes,
             daysOfWeek = normalizedDays,
             startDate = medication.startDate.trim(),

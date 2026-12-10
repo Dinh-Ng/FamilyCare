@@ -34,6 +34,10 @@ data class MedicationDoseItem(
 
 object MedicationUiHelper {
 
+    const val ACTIVITY_MEDICINE = "Uống thuốc"
+    const val ACTIVITY_VITALS = "Sinh hoạt"
+    const val ACTIVITY_FOLLOW_UP = "Tái khám"
+
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     private val timeFormat = SimpleDateFormat("HH:mm", Locale.US)
     private val monthYearFormat = SimpleDateFormat("'THÁNG' M, yyyy", Locale("vi", "VN"))
@@ -146,6 +150,46 @@ object MedicationUiHelper {
             hour < 18 -> 1 // Afternoon
             else -> 2      // Evening
         }
+    }
+
+    fun resolveActivityType(mealTiming: String, note: String = ""): String {
+        val cleanMeal = mealTiming.trim()
+        val cleanNote = note.trim()
+        return when {
+            cleanMeal.equals(ACTIVITY_VITALS, ignoreCase = true) ||
+                cleanNote.startsWith(ACTIVITY_VITALS, ignoreCase = true) -> ACTIVITY_VITALS
+            cleanMeal.equals(ACTIVITY_FOLLOW_UP, ignoreCase = true) ||
+                cleanNote.startsWith(ACTIVITY_FOLLOW_UP, ignoreCase = true) -> ACTIVITY_FOLLOW_UP
+            else -> ACTIVITY_MEDICINE
+        }
+    }
+
+    fun cleanNoteForDisplay(note: String, mealTiming: String = ""): String {
+        val trimmedNote = note.trim()
+        val trimmedMeal = mealTiming.trim()
+        if (trimmedNote.isEmpty()) return ""
+        val prefix = "$trimmedMeal • "
+        return if (trimmedMeal.isNotEmpty() && trimmedNote.startsWith(prefix, ignoreCase = true)) {
+            trimmedNote.removePrefix(prefix).trim()
+        } else {
+            trimmedNote
+        }
+    }
+
+    fun formatMedicationSubtitle(dosage: String, mealTiming: String, note: String = ""): String {
+        val cleanDosage = dosage.trim()
+        val cleanMeal = mealTiming.trim()
+        val cleanNote = cleanNoteForDisplay(note, cleanMeal)
+        val activityType = resolveActivityType(cleanMeal, note)
+        val parts = if (activityType == ACTIVITY_MEDICINE) {
+            listOf(cleanDosage, cleanMeal, cleanNote)
+        } else {
+            listOf(cleanMeal.ifBlank { activityType }, cleanDosage, cleanNote)
+        }
+        return parts
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .joinToString(" • ")
     }
 
     @DrawableRes
