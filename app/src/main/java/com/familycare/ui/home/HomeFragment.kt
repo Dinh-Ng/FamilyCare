@@ -41,6 +41,9 @@ import com.google.android.material.imageview.ShapeableImageView
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -75,6 +78,7 @@ class HomeFragment : Fragment() {
     private lateinit var tvHeightStatus: TextView
     private lateinit var tvBmiValue: TextView
     private lateinit var tvBmiStatus: TextView
+    private lateinit var tvBloodPressureTitle: TextView
     private lateinit var tvBloodPressureValue: TextView
     private lateinit var tvBloodPressureStatus: TextView
 
@@ -125,6 +129,7 @@ class HomeFragment : Fragment() {
         tvHeightStatus = view.findViewById(R.id.tvHeightStatus)
         tvBmiValue = view.findViewById(R.id.tvBmiValue)
         tvBmiStatus = view.findViewById(R.id.tvBmiStatus)
+        tvBloodPressureTitle = view.findViewById(R.id.tvBloodPressureTitle)
         tvBloodPressureValue = view.findViewById(R.id.tvBloodPressureValue)
         tvBloodPressureStatus = view.findViewById(R.id.tvBloodPressureStatus)
 
@@ -485,6 +490,7 @@ class HomeFragment : Fragment() {
             tvBmiValue.setTextColor(colorNeutral)
             tvBmiStatus.text = "Chưa đủ dữ liệu"
             tvBmiStatus.setTextColor(colorNeutral)
+            tvBloodPressureTitle.text = "Huyết áp gần nhất"
             tvBloodPressureValue.text = "--/--"
             tvBloodPressureStatus.text = "Chưa có dữ liệu"
             tvBloodPressureStatus.setTextColor(colorNeutral)
@@ -572,18 +578,40 @@ class HomeFragment : Fragment() {
             val sys = latestBp.value1.roundToInt()
             val dia = (latestBp.value2 ?: 80.0).roundToInt()
             tvBloodPressureValue.text = "$sys/$dia"
-            val (bpLabel, bpColor) = when {
-                sys >= 140 || dia >= 90 -> "Huyết áp cao" to colorError
-                sys < 90 || dia < 60 -> "Huyết áp thấp" to colorWarning
-                else -> "Bình thường" to colorPrimary
-            }
-            tvBloodPressureStatus.text = bpLabel
-            tvBloodPressureStatus.setTextColor(bpColor)
+            val (bpDayLabel, bpTimeLabel) = formatBloodPressureDateTime(latestBp.recordedAt)
+            tvBloodPressureTitle.text = bpDayLabel
+            tvBloodPressureStatus.text = bpTimeLabel
+            tvBloodPressureStatus.setTextColor(colorNeutral)
         } else {
+            tvBloodPressureTitle.text = "Huyết áp gần nhất"
             tvBloodPressureValue.text = "--/--"
             tvBloodPressureStatus.text = "Chưa có dữ liệu"
             tvBloodPressureStatus.setTextColor(colorNeutral)
         }
+    }
+
+    private fun formatBloodPressureDateTime(recordedAt: Date?): Pair<String, String> {
+        val targetDate = recordedAt ?: Date()
+        val nowCal = Calendar.getInstance()
+        val targetCal = Calendar.getInstance().apply { time = targetDate }
+
+        val isSameDay = nowCal.get(Calendar.YEAR) == targetCal.get(Calendar.YEAR) &&
+            nowCal.get(Calendar.DAY_OF_YEAR) == targetCal.get(Calendar.DAY_OF_YEAR)
+
+        val yesterdayCal = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
+        val isYesterday = yesterdayCal.get(Calendar.YEAR) == targetCal.get(Calendar.YEAR) &&
+            yesterdayCal.get(Calendar.DAY_OF_YEAR) == targetCal.get(Calendar.DAY_OF_YEAR)
+
+        val dayLabel = when {
+            isSameDay -> "Huyết áp đo hôm nay"
+            isYesterday -> "Huyết áp đo hôm qua"
+            else -> {
+                val dateStr = SimpleDateFormat("dd/MM", Locale.getDefault()).format(targetDate)
+                "Huyết áp ngày $dateStr"
+            }
+        }
+        val timeStr = SimpleDateFormat("HH:mm", Locale.getDefault()).format(targetDate)
+        return dayLabel to "Lúc $timeStr"
     }
 
     private fun renderNutritionSummary(members: List<FamilyMember>, meals: List<Meal>) {
