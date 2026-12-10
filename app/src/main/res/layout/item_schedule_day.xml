@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/itemDayRoot"
+    android:layout_width="48dp"
+    android:layout_height="@dimen/schedule_week_item_height"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackgroundBorderless"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:paddingVertical="6dp">
+
+    <TextView
+        android:id="@+id/tvDayOfWeek"
+        style="@style/TextAppearance.FamilyCare.LabelSmall"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="T2"
+        android:textAlignment="center"
+        android:textColor="@color/on_surface_variant"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvDayNumber"
+        style="@style/TextAppearance.FamilyCare.TitleMedium"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:fontFeatureSettings="tnum"
+        android:gravity="center"
+        android:text="14"
+        android:textAlignment="center"
+        android:textColor="@color/on_surface"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <View
+        android:id="@+id/viewTodayDot"
+        android:layout_width="5dp"
+        android:layout_height="5dp"
+        android:layout_marginTop="4dp"
+        android:background="@drawable/bg_green_dot"
+        android:visibility="invisible" />
+
+</LinearLayout>

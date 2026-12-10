@@ -12,6 +12,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
+import android.widget.GridLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -22,6 +23,8 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.familycare.HomeActivity
 import com.familycare.R
 import com.familycare.data.model.FamilyMember
@@ -35,14 +38,18 @@ import com.familycare.ui.home.MedicationDetailBottomSheet
 import com.familycare.util.MedicationDoseItem
 import com.familycare.util.MedicationUiHelper
 import com.familycare.util.SessionManager
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.imageview.ShapeableImageView
 import com.google.android.material.shape.ShapeAppearanceModel
 import com.google.firebase.firestore.FirebaseFirestoreException
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -61,12 +68,18 @@ class ScheduleFragment : Fragment() {
     private var familyId: String = ""
 
     private var members: List<FamilyMember> = emptyList()
-    private var scheduleObserveJob: Job? = null
     private var progressAnimator: ValueAnimator? = null
+    private val selectedDateFlow = MutableStateFlow(MedicationUiHelper.todayDateString())
+    private val selectedMemberFilterFlow = MutableStateFlow<String?>(null)
+    private var dayItems: List<ScheduleDayItem> = emptyList()
 
     private lateinit var tvMonthYear: TextView
     private lateinit var tvDayHeader: TextView
-    private lateinit var weekStripContainer: LinearLayout
+    private lateinit var btnSelectMonth: View
+    private lateinit var tvMonthFilter: TextView
+    private lateinit var rvScheduleDays: RecyclerView
+    private lateinit var dayLayoutManager: LinearLayoutManager
+    private lateinit var dayAdapter: ScheduleDayAdapter
     private lateinit var memberFilterScroll: HorizontalScrollView
     private lateinit var memberFilterContainer: LinearLayout
     private lateinit var tvProgressTitle: TextView
@@ -91,10 +104,14 @@ class ScheduleFragment : Fragment() {
         if (!isAdmin) {
             selectedMemberFilterId = currentUid
         }
+        selectedMemberFilterFlow.value = if (isAdmin) selectedMemberFilterId else currentUid
+        selectedDateFlow.value = selectedDate
 
         tvMonthYear = view.findViewById(R.id.tvScheduleMonthYear)
         tvDayHeader = view.findViewById(R.id.tvScheduleDayHeader)
-        weekStripContainer = view.findViewById(R.id.scheduleWeekStripContainer)
+        btnSelectMonth = view.findViewById(R.id.btnSelectMonth)
+        tvMonthFilter = view.findViewById(R.id.tvScheduleMonthFilter)
+        rvScheduleDays = view.findViewById(R.id.rvScheduleDays)
         memberFilterScroll = view.findViewById(R.id.scheduleMemberFilterScroll)
         memberFilterContainer = view.findViewById(R.id.scheduleMemberFilterContainer)
         tvProgressTitle = view.findViewById(R.id.tvScheduleProgressTitle)
@@ -109,14 +126,18 @@ class ScheduleFragment : Fragment() {
         view.findViewById<View>(R.id.btnAddReminder).setOnClickListener {
             ReminderDialogFragment().show(parentFragmentManager, ReminderDialogFragment.TAG)
         }
+        btnSelectMonth.setOnClickListener {
+            showMonthPickerBottomSheet()
+        }
 
         if (!isAdmin) {
             memberFilterScroll.visibility = View.GONE
         }
 
-        renderDateHeaderAndStrip()
+        setupScheduleDayStrip()
+        updateDateHeaderAndLabels()
         observeMembersIfAdmin()
-        restartScheduleObserver()
+        observeScheduleStream()
     }
 
     override fun onDestroyView() {
@@ -125,7 +146,55 @@ class ScheduleFragment : Fragment() {
         super.onDestroyView()
     }
 
-    private fun renderDateHeaderAndStrip() {
+    private fun setupScheduleDayStrip() {
+        dayLayoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
+        dayAdapter = ScheduleDayAdapter(selectedDate) { item ->
+            selectDate(item.dateObj, item.dateStr, scrollToCenter = false)
+        }
+        rvScheduleDays.layoutManager = dayLayoutManager
+        rvScheduleDays.adapter = dayAdapter
+        dayItems = buildDayItemsAround(selectedDateObj)
+        dayAdapter.submitList(dayItems, selectedDate)
+        scrollToDate(selectedDate)
+    }
+
+    private fun selectDate(dateObj: Date, dateStr: String, scrollToCenter: Boolean) {
+        if (!isAdded || view == null) return
+        val normalized = normalizeDate(dateObj)
+        selectedDateObj = normalized
+        selectedDate = dateStr
+        selectedDateFlow.value = dateStr
+
+        if (dayItems.none { it.dateStr == dateStr }) {
+            dayItems = buildDayItemsAround(normalized)
+            dayAdapter.submitList(dayItems, dateStr)
+        } else {
+            dayAdapter.updateSelectedDate(dateStr)
+        }
+
+        updateDateHeaderAndLabels()
+        if (scrollToCenter) {
+            scrollToDate(dateStr)
+        }
+    }
+
+    private fun scrollToDate(dateStr: String) {
+        val index = dayItems.indexOfFirst { it.dateStr == dateStr }
+        if (index < 0) return
+        rvScheduleDays.post {
+            if (!isAdded || view == null) return@post
+            val availableWidth = rvScheduleDays.width - rvScheduleDays.paddingStart - rvScheduleDays.paddingEnd
+            val itemWidth = if (availableWidth > 0) {
+                (availableWidth / 7).coerceAtLeast(dpToPx(46))
+            } else {
+                dpToPx(48)
+            }
+            val centerOffset = ((availableWidth - itemWidth) / 2).coerceAtLeast(0)
+            dayLayoutManager.scrollToPositionWithOffset(index, centerOffset)
+        }
+    }
+
+    private fun updateDateHeaderAndLabels() {
         val todayStr = MedicationUiHelper.todayDateString()
         val isToday = selectedDate == todayStr
         tvMonthYear.text = MedicationUiHelper.formatMonthYear(selectedDateObj)
@@ -140,91 +209,186 @@ class ScheduleFragment : Fragment() {
             "TIẾN ĐỘ NGÀY ${shortDateFormat.format(selectedDateObj)}"
         }
 
-        val weekDates = MedicationUiHelper.currentWeekDates()
-        val dayLabels = listOf("T2", "T3", "T4", "T5", "T6", "T7", "CN")
-        val dayNumberFormat = SimpleDateFormat("d", Locale.US)
+        val todayCal = Calendar.getInstance()
+        val selectedCal = Calendar.getInstance().apply { time = selectedDateObj }
+        val isCurrentMonth = selectedCal.get(Calendar.YEAR) == todayCal.get(Calendar.YEAR) &&
+            selectedCal.get(Calendar.MONTH) == todayCal.get(Calendar.MONTH)
+        tvMonthFilter.text = if (isCurrentMonth) {
+            "Tháng này"
+        } else {
+            String.format(
+                Locale.US,
+                "Tháng %02d/%d",
+                selectedCal.get(Calendar.MONTH) + 1,
+                selectedCal.get(Calendar.YEAR)
+            )
+        }
+    }
+
+    private fun showMonthPickerBottomSheet() {
+        if (!isAdded || view == null) return
         val ctx = requireContext()
+        val dialog = BottomSheetDialog(ctx)
+        val sheetView = layoutInflater.inflate(R.layout.dialog_select_month, null)
+        dialog.setContentView(sheetView)
 
-        weekStripContainer.removeAllViews()
-        weekDates.forEachIndexed { index, dateObj ->
-            val dateStr = MedicationUiHelper.formatDate(dateObj)
-            val isSelected = dateStr == selectedDate
-            val isSunday = index == 6
+        val btnClose = sheetView.findViewById<View>(R.id.btnCloseMonthPicker)
+        val btnPrevYear = sheetView.findViewById<View>(R.id.btnPrevYear)
+        val btnNextYear = sheetView.findViewById<View>(R.id.btnNextYear)
+        val tvPickerYear = sheetView.findViewById<TextView>(R.id.tvPickerYear)
+        val gridMonths = sheetView.findViewById<GridLayout>(R.id.gridMonths)
+        val btnJumpToToday = sheetView.findViewById<View>(R.id.btnJumpToToday)
 
-            val horizontalMargin = resources.getDimensionPixelSize(R.dimen.space_2dp)
-            val cell = LinearLayout(ctx).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-                layoutParams = LinearLayout.LayoutParams(
-                    0,
-                    resources.getDimensionPixelSize(R.dimen.schedule_week_item_height),
-                    1f
-                ).apply {
-                    marginStart = horizontalMargin
-                    marginEnd = horizontalMargin
-                }
-                if (isSelected) {
-                    setBackgroundResource(R.drawable.bg_teal_pill)
-                }
-                isClickable = true
-                isFocusable = true
-                setOnClickListener {
-                    if (selectedDate != dateStr) {
-                        selectedDate = dateStr
-                        selectedDateObj = dateObj
-                        renderDateHeaderAndStrip()
-                        restartScheduleObserver()
+        val selectedCal = Calendar.getInstance().apply { time = selectedDateObj }
+        val selectedYear = selectedCal.get(Calendar.YEAR)
+        val selectedMonth = selectedCal.get(Calendar.MONTH)
+
+        val todayCal = Calendar.getInstance()
+        val todayYear = todayCal.get(Calendar.YEAR)
+        val todayMonth = todayCal.get(Calendar.MONTH)
+
+        var pickerYear = selectedYear
+        val cellHeight = dpToPx(46)
+        val cellMargin = dpToPx(4)
+
+        fun renderYearAndMonths() {
+            tvPickerYear.text = pickerYear.toString()
+            gridMonths.removeAllViews()
+            for (monthIndex in 0..11) {
+                val isSelectedMonth = pickerYear == selectedYear && monthIndex == selectedMonth
+                val isRealCurrentMonth = pickerYear == todayYear && monthIndex == todayMonth
+
+                val monthView = TextView(ctx).apply {
+                    setTextAppearance(R.style.TextAppearance_FamilyCare_LabelLarge)
+                    gravity = Gravity.CENTER
+                    text = "Tháng ${monthIndex + 1}"
+                    isClickable = true
+                    isFocusable = true
+                    layoutParams = GridLayout.LayoutParams(
+                        GridLayout.spec(monthIndex / 3),
+                        GridLayout.spec(monthIndex % 3, 1f)
+                    ).apply {
+                        width = 0
+                        height = cellHeight
+                        setMargins(cellMargin, cellMargin, cellMargin, cellMargin)
+                    }
+                    when {
+                        isSelectedMonth -> {
+                            setBackgroundResource(R.drawable.bg_teal_pill)
+                            setTextColor(ContextCompat.getColor(ctx, R.color.white))
+                        }
+                        isRealCurrentMonth -> {
+                            setBackgroundResource(R.drawable.bg_pill_mint_light)
+                            setTextColor(ContextCompat.getColor(ctx, R.color.primary))
+                        }
+                        else -> {
+                            setBackgroundResource(R.drawable.bg_btn_cancel_pill)
+                            setTextColor(ContextCompat.getColor(ctx, R.color.on_surface))
+                        }
+                    }
+                    setOnClickListener {
+                        applyMonthSelection(pickerYear, monthIndex)
+                        dialog.dismiss()
                     }
                 }
+                gridMonths.addView(monthView)
             }
-
-            val dayLabelView = TextView(ctx).apply {
-                setTextAppearance(R.style.TextAppearance_FamilyCare_LabelSmall)
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                )
-                gravity = Gravity.CENTER
-                textAlignment = View.TEXT_ALIGNMENT_CENTER
-                text = dayLabels[index]
-                setTextColor(
-                    ContextCompat.getColor(
-                        ctx,
-                        when {
-                            isSelected -> R.color.primary_fixed_dim
-                            isSunday -> R.color.tertiary
-                            else -> R.color.on_surface_variant
-                        }
-                    )
-                )
-            }
-
-            val dayNumView = TextView(ctx).apply {
-                setTextAppearance(R.style.TextAppearance_FamilyCare_TitleMedium)
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                )
-                gravity = Gravity.CENTER
-                textAlignment = View.TEXT_ALIGNMENT_CENTER
-                text = dayNumberFormat.format(dateObj)
-                textSize = 18f
-                setTextColor(
-                    ContextCompat.getColor(
-                        ctx,
-                        when {
-                            isSelected -> R.color.white
-                            isSunday -> R.color.tertiary
-                            else -> R.color.on_surface
-                        }
-                    )
-                )
-            }
-
-            cell.addView(dayLabelView)
-            cell.addView(dayNumView)
-            weekStripContainer.addView(cell)
         }
+
+        renderYearAndMonths()
+
+        btnPrevYear.setOnClickListener {
+            pickerYear -= 1
+            renderYearAndMonths()
+        }
+        btnNextYear.setOnClickListener {
+            pickerYear += 1
+            renderYearAndMonths()
+        }
+        btnClose.setOnClickListener {
+            dialog.dismiss()
+        }
+        btnJumpToToday.setOnClickListener {
+            val today = normalizeDate(Date())
+            selectDate(today, MedicationUiHelper.formatDate(today), scrollToCenter = true)
+            dialog.dismiss()
+        }
+
+        dialog.show()
+    }
+
+    private fun applyMonthSelection(year: Int, month: Int) {
+        val todayCal = Calendar.getInstance()
+        val targetDate = if (year == todayCal.get(Calendar.YEAR) && month == todayCal.get(Calendar.MONTH)) {
+            normalizeDate(todayCal.time)
+        } else {
+            val currentDay = Calendar.getInstance().apply { time = selectedDateObj }.get(Calendar.DAY_OF_MONTH)
+            val targetCal = Calendar.getInstance().apply {
+                set(Calendar.YEAR, year)
+                set(Calendar.MONTH, month)
+                set(Calendar.DAY_OF_MONTH, 1)
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            val maxDay = targetCal.getActualMaximum(Calendar.DAY_OF_MONTH)
+            targetCal.set(Calendar.DAY_OF_MONTH, currentDay.coerceAtMost(maxDay))
+            targetCal.time
+        }
+        selectDate(targetDate, MedicationUiHelper.formatDate(targetDate), scrollToCenter = true)
+    }
+
+    private fun buildDayItemsAround(anchorDate: Date): List<ScheduleDayItem> {
+        val todayStr = MedicationUiHelper.todayDateString()
+        val cal = Calendar.getInstance().apply {
+            time = normalizeDate(anchorDate)
+            add(Calendar.DAY_OF_YEAR, -365)
+        }
+        val items = ArrayList<ScheduleDayItem>(731)
+        for (i in 0..730) {
+            val dateObj = cal.time
+            val dateStr = MedicationUiHelper.formatDate(dateObj)
+            val dayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
+            items.add(
+                ScheduleDayItem(
+                    dateStr = dateStr,
+                    dateObj = dateObj,
+                    dayOfWeekLabel = dayLabelForCalendarDay(dayOfWeek),
+                    dayNumberText = cal.get(Calendar.DAY_OF_MONTH).toString(),
+                    isToday = dateStr == todayStr,
+                    isSunday = dayOfWeek == Calendar.SUNDAY
+                )
+            )
+            cal.add(Calendar.DAY_OF_YEAR, 1)
+        }
+        return items
+    }
+
+    private fun normalizeDate(date: Date): Date {
+        return Calendar.getInstance().apply {
+            time = date
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.time
+    }
+
+    private fun dayLabelForCalendarDay(dayOfWeek: Int): String {
+        return when (dayOfWeek) {
+            Calendar.MONDAY -> "T2"
+            Calendar.TUESDAY -> "T3"
+            Calendar.WEDNESDAY -> "T4"
+            Calendar.THURSDAY -> "T5"
+            Calendar.FRIDAY -> "T6"
+            Calendar.SATURDAY -> "T7"
+            else -> "CN"
+        }
+    }
+
+    private fun dpToPx(dp: Int): Int {
+        return (dp * resources.displayMetrics.density).roundToInt()
     }
 
     private fun observeMembersIfAdmin() {
@@ -340,7 +504,7 @@ class ScheduleFragment : Fragment() {
             if (selectedMemberFilterId != null) {
                 selectedMemberFilterId = null
                 renderMemberFilterBar()
-                restartScheduleObserver()
+                selectedMemberFilterFlow.value = null
             }
         }
 
@@ -353,28 +517,33 @@ class ScheduleFragment : Fragment() {
                 if (selectedMemberFilterId != member.uid) {
                     selectedMemberFilterId = member.uid
                     renderMemberFilterBar()
-                    restartScheduleObserver()
+                    selectedMemberFilterFlow.value = member.uid
                 }
             }
         }
     }
 
-    private fun restartScheduleObserver() {
-        scheduleObserveJob?.cancel()
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observeScheduleStream() {
         if (familyId.isBlank()) {
             renderDoseItems(emptyList())
             return
         }
 
-        val memberFilter = if (isAdmin) selectedMemberFilterId else currentUid
-        scheduleObserveJob = viewLifecycleOwner.lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                combine(
-                    medicationRepository.observeActiveMedications(familyId, memberFilter),
-                    medicationRepository.observeMedicationLogsByDate(familyId, selectedDate, memberFilter)
-                ) { meds, logs ->
-                    MedicationUiHelper.buildDoseItems(meds, logs, selectedDate)
+                combine(selectedDateFlow, selectedMemberFilterFlow) { date, member ->
+                    date to member
                 }
+                    .flatMapLatest { (date, memberFilter) ->
+                        val effectiveFilter = if (isAdmin) memberFilter else currentUid
+                        combine(
+                            medicationRepository.observeActiveMedications(familyId, effectiveFilter),
+                            medicationRepository.observeMedicationLogsByDate(familyId, date, effectiveFilter)
+                        ) { meds, logs ->
+                            MedicationUiHelper.buildDoseItems(meds, logs, date)
+                        }
+                    }
                     .catch { error ->
                         if (isPermissionDenied(error)) {
                             Log.w("ScheduleFragment", "Schedule stream PERMISSION_DENIED", error)
@@ -389,6 +558,7 @@ class ScheduleFragment : Fragment() {
                         ).show()
                     }
                     .collect { doseItems ->
+                        if (!isAdded || view == null) return@collect
                         renderDoseItems(doseItems)
                     }
             }
@@ -648,5 +818,111 @@ class ScheduleFragment : Fragment() {
             current = current.cause
         }
         return false
+    }
+
+    private data class ScheduleDayItem(
+        val dateStr: String,
+        val dateObj: Date,
+        val dayOfWeekLabel: String,
+        val dayNumberText: String,
+        val isToday: Boolean,
+        val isSunday: Boolean
+    )
+
+    private inner class ScheduleDayAdapter(
+        private var selectedDateStr: String,
+        private val onDayClick: (ScheduleDayItem) -> Unit
+    ) : RecyclerView.Adapter<ScheduleDayAdapter.DayViewHolder>() {
+
+        private var items: List<ScheduleDayItem> = emptyList()
+
+        fun submitList(newItems: List<ScheduleDayItem>, newSelectedDate: String) {
+            items = newItems
+            selectedDateStr = newSelectedDate
+            notifyDataSetChanged()
+        }
+
+        fun updateSelectedDate(newSelectedDate: String) {
+            if (selectedDateStr == newSelectedDate) return
+            val oldIndex = items.indexOfFirst { it.dateStr == selectedDateStr }
+            val newIndex = items.indexOfFirst { it.dateStr == newSelectedDate }
+            selectedDateStr = newSelectedDate
+            if (oldIndex >= 0) notifyItemChanged(oldIndex)
+            if (newIndex >= 0) notifyItemChanged(newIndex)
+        }
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): DayViewHolder {
+            val view = LayoutInflater.from(parent.context)
+                .inflate(R.layout.item_schedule_day, parent, false)
+            val availableWidth = parent.width - parent.paddingStart - parent.paddingEnd
+            val minWidthPx = (46 * parent.resources.displayMetrics.density).roundToInt()
+            val targetWidth = if (availableWidth > 0) {
+                (availableWidth / 7).coerceAtLeast(minWidthPx)
+            } else {
+                val fallbackScreenWidth = parent.resources.displayMetrics.widthPixels -
+                    (parent.resources.getDimensionPixelSize(R.dimen.screen_margin_horizontal) * 2) -
+                    (16 * parent.resources.displayMetrics.density).roundToInt()
+                (fallbackScreenWidth / 7).coerceAtLeast(minWidthPx)
+            }
+            view.layoutParams = RecyclerView.LayoutParams(
+                targetWidth,
+                parent.resources.getDimensionPixelSize(R.dimen.schedule_week_item_height)
+            )
+            return DayViewHolder(view)
+        }
+
+        override fun onBindViewHolder(holder: DayViewHolder, position: Int) {
+            val item = items[position]
+            holder.bind(item, item.dateStr == selectedDateStr)
+        }
+
+        override fun getItemCount(): Int = items.size
+
+        inner class DayViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+            private val root: View = itemView.findViewById(R.id.itemDayRoot)
+            private val tvDayOfWeek: TextView = itemView.findViewById(R.id.tvDayOfWeek)
+            private val tvDayNumber: TextView = itemView.findViewById(R.id.tvDayNumber)
+            private val viewTodayDot: View = itemView.findViewById(R.id.viewTodayDot)
+
+            fun bind(item: ScheduleDayItem, isSelected: Boolean) {
+                val ctx = itemView.context
+                tvDayOfWeek.text = item.dayOfWeekLabel
+                tvDayNumber.text = item.dayNumberText
+
+                if (isSelected) {
+                    root.setBackgroundResource(R.drawable.bg_teal_pill)
+                    tvDayOfWeek.setTextColor(ContextCompat.getColor(ctx, R.color.white))
+                    tvDayNumber.setTextColor(ContextCompat.getColor(ctx, R.color.white))
+                    viewTodayDot.visibility = View.INVISIBLE
+                } else {
+                    root.background = null
+                    tvDayOfWeek.setTextColor(
+                        ContextCompat.getColor(
+                            ctx,
+                            when {
+                                item.isToday -> R.color.primary
+                                item.isSunday -> R.color.tertiary
+                                else -> R.color.on_surface_variant
+                            }
+                        )
+                    )
+                    tvDayNumber.setTextColor(
+                        ContextCompat.getColor(
+                            ctx,
+                            when {
+                                item.isToday -> R.color.primary
+                                item.isSunday -> R.color.tertiary
+                                else -> R.color.on_surface
+                            }
+                        )
+                    )
+                    viewTodayDot.visibility = if (item.isToday) View.VISIBLE else View.INVISIBLE
+                }
+
+                root.setOnClickListener {
+                    onDayClick(item)
+                }
+            }
+        }
     }
 }
