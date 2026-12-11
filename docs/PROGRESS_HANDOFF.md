@@ -512,3 +512,14 @@
       - Cân lại lề trái cho `btnMemberMealPrevDate` (`layout_marginStart="@dimen/space_xs"`) và khoảng cách hai bên `tvMemberMealDate` (`layout_marginHorizontal="@dimen/space_sm"`, `gravity="center_vertical"`).
     - `MemberMealFragment.kt`: Không chỉnh sửa (giữ nguyên toàn bộ `android:id`, `findViewById` và sự kiện click).
     - **Xác nhận build:** Đã chạy `./gradlew assembleDebug` -> `BUILD SUCCESSFUL in 5s`.
+  - **Sửa lỗi khoảng trống bên trái khi text dị ứng quá dài trên thẻ "Cảnh báo & Tiền sử Y tế" (`layout_health_medical_card.xml`, `HealthFragment.kt`) — `2026-12-11`:**
+    - `app/src/main/res/layout/layout_health_medical_card.xml`:
+      - Gỡ bỏ bố cục `LinearLayout` 2 cột ngang và `TextView` riêng `tvAllergyMemberLabel`.
+      - Chuyển `tvAllergyDetail` thành `TextView` đơn chiếm trọn chiều ngang (`android:layout_width="match_parent"`, `android:layout_height="wrap_content"`), căn sát lề trái đồng bộ với tiêu đề `"Dị ứng thực phẩm / Thuốc"`, giữ `android:includeFontPadding="true"`, `android:lineSpacingExtra="2dp"` và không đặt `maxLines` hay `ellipsize="end"`.
+      - Đã kiểm tra phần icon tròn màu xanh (`ivAlertStatusIcon` trong `MaterialCardView`) phía trên khối Dị ứng: giữ nguyên kích thước `chip_height` với `padding="@dimen/space_md"` của container cha, không bị cắt mép trên hay đẩy lệch hàng tiêu đề.
+    - `app/src/main/java/com/familycare/ui/health/HealthFragment.kt`:
+      - Xóa biến và `findViewById` của `tvAllergyMemberLabel`.
+      - Bổ sung kiểm tra `if (!isAdded || view == null) return` đầu `renderSelectedMemberHealth()`.
+      - Gộp phần tiền tố `"${member.displayName}: "` (in đậm bằng `StyleSpan(Typeface.BOLD)`) và nội dung dị ứng vào chung một `SpannableStringBuilder` gán cho `tvAllergyDetail` để từ dòng thứ 2 trở đi chữ tự động xuống dòng sát lề trái.
+    - `HealthDashboardFragment.kt`: Đã kiểm tra xác nhận không dùng chung `layout_health_medical_card.xml` hay ID `tvAllergyMemberLabel` / `tvAllergyDetail`.
+    - **Xác nhận build:** Đã chạy `./gradlew assembleDebug` -> `BUILD SUCCESSFUL in 6s` (37 actionable tasks: 12 executed, 25 up-to-date). Giữ nguyên `findViewById`, không bật ViewBinding và không thay đổi schema Firestore.

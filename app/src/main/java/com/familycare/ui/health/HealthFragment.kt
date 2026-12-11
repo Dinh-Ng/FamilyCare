@@ -1,7 +1,11 @@
 package com.familycare.ui.health
 
 import android.graphics.Color
+import android.graphics.Typeface
 import android.os.Bundle
+import android.text.Spannable
+import android.text.SpannableStringBuilder
+import android.text.style.StyleSpan
 import android.util.Log
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -68,7 +72,6 @@ class HealthFragment : Fragment() {
     private lateinit var layoutBmiPointer: View
 
     private lateinit var tvAlertsEdit: View
-    private lateinit var tvAllergyMemberLabel: TextView
     private lateinit var tvAllergyDetail: TextView
     private lateinit var tvAllergyStatusBadge: TextView
     private lateinit var tvFamilyHistoryDetail: TextView
@@ -133,7 +136,6 @@ class HealthFragment : Fragment() {
         layoutBmiPointer = view.findViewById(R.id.layoutBmiPointer)
 
         tvAlertsEdit = view.findViewById(R.id.tvAlertsEdit)
-        tvAllergyMemberLabel = view.findViewById(R.id.tvAllergyMemberLabel)
         tvAllergyDetail = view.findViewById(R.id.tvAllergyDetail)
         tvAllergyStatusBadge = view.findViewById(R.id.tvAllergyStatusBadge)
         tvFamilyHistoryDetail = view.findViewById(R.id.tvFamilyHistoryDetail)
@@ -310,6 +312,7 @@ class HealthFragment : Fragment() {
     }
 
     private fun renderSelectedMemberHealth() {
+        if (!isAdded || view == null) return
         val member = currentSelectedMember()
         if (member == null) {
             renderEmptyState()
@@ -425,14 +428,24 @@ class HealthFragment : Fragment() {
         }
 
         // Medical History & Allergies Card
-        tvAllergyMemberLabel.text = "${member.displayName}: "
         val allergies = member.healthProfile.allergies
-        if (allergies.isEmpty()) {
+        val allergyPrefix = "${member.displayName}: "
+        val allergyContent = if (allergies.isEmpty()) {
             tvAllergyStatusBadge.text = "An toàn"
-            tvAllergyDetail.text = "Chưa ghi nhận dị ứng thuốc hoặc thức ăn."
+            "Chưa ghi nhận dị ứng thuốc hoặc thức ăn."
         } else {
             tvAllergyStatusBadge.text = "Cần lưu ý"
-            tvAllergyDetail.text = allergies.joinToString(", ")
+            allergies.joinToString(", ")
+        }
+        tvAllergyDetail.text = SpannableStringBuilder().apply {
+            append(allergyPrefix)
+            setSpan(
+                StyleSpan(Typeface.BOLD),
+                0,
+                allergyPrefix.length,
+                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            append(allergyContent)
         }
 
         val familyNotes = members.mapNotNull { m ->
