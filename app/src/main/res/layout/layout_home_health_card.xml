@@ -45,17 +45,22 @@
                 <com.google.android.material.card.MaterialCardView
                     style="@style/Widget.FamilyCare.Card.Nested"
                     android:layout_width="@dimen/space_zero"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_marginEnd="@dimen/space_xs"
                     android:layout_weight="1">
                     <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
+                        android:layout_height="match_parent"
                         android:orientation="vertical"
-                        android:padding="@dimen/card_gap">
+                        android:paddingStart="@dimen/space_sm"
+                        android:paddingTop="@dimen/card_gap"
+                        android:paddingEnd="@dimen/space_sm"
+                        android:paddingBottom="@dimen/card_gap">
                         <TextView
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
                             android:text="Cân nặng"
                             android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall" />
                         <LinearLayout
@@ -79,30 +84,42 @@
                         </LinearLayout>
                         <TextView
                             android:id="@+id/tvWeightStatus"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/space_xs"
+                            android:ellipsize="end"
+                            android:maxLines="1"
                             android:text="Chưa có dữ liệu"
                             android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
-                            android:textColor="@color/on_surface_variant" />
+                            android:textColor="@color/on_surface_variant"
+                            android:textSize="11.5sp"
+                            app:autoSizeMaxTextSize="11.5sp"
+                            app:autoSizeMinTextSize="10sp"
+                            app:autoSizeStepGranularity="0.5sp"
+                            app:autoSizeTextType="uniform" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
                 <!-- Chiều cao -->
                 <com.google.android.material.card.MaterialCardView
                     style="@style/Widget.FamilyCare.Card.Nested"
                     android:layout_width="@dimen/space_zero"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_marginStart="@dimen/space_xs"
                     android:layout_marginEnd="@dimen/space_xs"
                     android:layout_weight="1">
                     <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
+                        android:layout_height="match_parent"
                         android:orientation="vertical"
-                        android:padding="@dimen/card_gap">
+                        android:paddingStart="@dimen/space_sm"
+                        android:paddingTop="@dimen/card_gap"
+                        android:paddingEnd="@dimen/space_sm"
+                        android:paddingBottom="@dimen/card_gap">
                         <TextView
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
                             android:text="Chiều cao"
                             android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall" />
                         <LinearLayout
@@ -126,29 +143,41 @@
                         </LinearLayout>
                         <TextView
                             android:id="@+id/tvHeightStatus"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/space_xs"
+                            android:ellipsize="end"
+                            android:maxLines="1"
                             android:text="Chưa cập nhật"
                             android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
-                            android:textColor="@color/on_surface_variant" />
+                            android:textColor="@color/on_surface_variant"
+                            android:textSize="11.5sp"
+                            app:autoSizeMaxTextSize="11.5sp"
+                            app:autoSizeMinTextSize="10sp"
+                            app:autoSizeStepGranularity="0.5sp"
+                            app:autoSizeTextType="uniform" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
                 <!-- BMI -->
                 <com.google.android.material.card.MaterialCardView
                     style="@style/Widget.FamilyCare.Card.Nested"
                     android:layout_width="@dimen/space_zero"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_marginStart="@dimen/space_xs"
                     android:layout_weight="1">
                     <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
+                        android:layout_height="match_parent"
                         android:orientation="vertical"
-                        android:padding="@dimen/card_gap">
+                        android:paddingStart="@dimen/space_sm"
+                        android:paddingTop="@dimen/card_gap"
+                        android:paddingEnd="@dimen/space_sm"
+                        android:paddingBottom="@dimen/card_gap">
                         <TextView
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
                             android:text="Chỉ số BMI"
                             android:textAppearance="@style/TextAppearance.FamilyCare.BodySmall" />
                         <TextView
@@ -161,12 +190,19 @@
                             android:textColor="@color/on_surface_variant" />
                         <TextView
                             android:id="@+id/tvBmiStatus"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/space_xs"
+                            android:ellipsize="end"
+                            android:maxLines="1"
                             android:text="Chưa đủ dữ liệu"
                             android:textAppearance="@style/TextAppearance.FamilyCare.LabelMedium"
-                            android:textColor="@color/on_surface_variant" />
+                            android:textColor="@color/on_surface_variant"
+                            android:textSize="11.5sp"
+                            app:autoSizeMaxTextSize="11.5sp"
+                            app:autoSizeMinTextSize="10sp"
+                            app:autoSizeStepGranularity="0.5sp"
+                            app:autoSizeTextType="uniform" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>

@@ -1,5 +1,18 @@
 # Progress Handoff
 
+## 2026-12-11 — Cân bằng chiều cao 3 thẻ chỉ số sức khỏe & chống rớt dòng trên `HomeFragment`
+
+### Files đã thay đổi
+- `app/src/main/res/layout/layout_home_health_card.xml`:
+  - Đặt `android:layout_height="match_parent"` cho cả 3 `MaterialCardView` ("Cân nặng", "Chiều cao", "Chỉ số BMI") và `LinearLayout` bên trong mỗi thẻ (trong container `LinearLayout` ngang `layout_height="wrap_content"`, `baselineAligned="false"`) để chiều cao 3 thẻ luôn bằng nhau tuyệt đối.
+  - Chuẩn hóa padding trong 3 thẻ: `paddingStart`/`paddingEnd="@dimen/space_sm"` (`8dp`) và `paddingTop`/`paddingBottom="@dimen/card_gap"` (`12dp`) để tăng chiều rộng hiển thị text mà vẫn giữ lề dọc đồng bộ.
+  - Thêm `android:layout_width="match_parent"`, `android:maxLines="1"`, `android:ellipsize="end"` cho 3 tiêu đề cột và 3 dòng trạng thái (`tvWeightStatus`, `tvHeightStatus`, `tvBmiStatus`).
+  - Cấu hình `android:textSize="11.5sp"` kèm `app:autoSizeTextType="uniform"` (`10sp`–`11.5sp`, bước `0.5sp`) cho `tvWeightStatus`, `tvHeightStatus`, `tvBmiStatus` để các chuỗi như `"Nhóm máu: A"`, `"Chưa có dữ liệu"`, `"Chưa đủ dữ liệu"`, `"+115.0 kg"`, `"Béo phì"` nằm gọn trên 1 dòng.
+- `app/src/main/java/com/familycare/ui/home/HomeFragment.kt`: Không cần chỉnh sửa (giữ nguyên toàn bộ `android:id`, `findViewById`, và logic tính BMI).
+
+### Xác nhận build
+- Đã chạy `./gradlew assembleDebug` -> `BUILD SUCCESSFUL`.
+
 ## 2026-12-11 — Đồng bộ UI thẻ "Chỉ số sinh hiệu gần nhất" (`HealthDashboardFragment`)
 
 ### Files đã thay đổi / tạo mới
