@@ -43,9 +43,10 @@ firestore-root/
 
 ## 3. Quy tắc Phân quyền & Security Rules
 
-* **Admin:** Tạo gia đình, cấp mã mời, thêm/sửa/xóa lịch thuốc và chỉ số cho bản thân hoặc thành viên khác.
-* **Member:** Gia nhập bằng mã mời, tự quản lý hồ sơ cá nhân, đánh dấu cữ thuốc của mình, thêm món ăn/chỉ số của mình. Không được tự nâng `role` lên `ADMIN`.
+* **Admin:** Tạo gia đình, cấp mã mời, thêm/sửa/xóa lịch thuốc và chỉ số cho bản thân hoặc thành viên khác; xóa thành viên (`removeMember`) và xóa nhật ký bất kỳ.
+* **Member:** Gia nhập bằng mã mời, tự quản lý hồ sơ cá nhân, đánh dấu cữ thuốc của mình, thêm món ăn/chỉ số của mình, đọc/viết nhật ký gia đình (`journals`, chỉ sửa/xóa bài do mình viết `authorUid == request.auth.uid`), tự rời gia đình (`leaveFamily`). Không được tự nâng `role` lên `ADMIN`.
 * **Invite Codes:** Chỉ cho phép `get` (tra cứu đích danh 1 mã), cấm `list` (quét toàn bộ mã).
+* **File cấu hình Security Rules:** Được lưu đồng bộ tại `firestore.rules` ở thư mục gốc của repo để đối chiếu và deploy lên Firebase Console.
 
 ## 4. Quy tắc bắt buộc khi AI Agent viết code tích hợp Backend
 

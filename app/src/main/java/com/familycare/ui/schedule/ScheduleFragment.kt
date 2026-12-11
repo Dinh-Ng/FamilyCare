@@ -571,7 +571,7 @@ class ScheduleFragment : Fragment() {
                         }
                     }
                     .catch { error ->
-                        if (isPermissionDenied(error)) {
+                        if (!isAdmin && isPermissionDenied(error)) {
                             Log.w("ScheduleFragment", "Schedule stream PERMISSION_DENIED", error)
                             (activity as? HomeActivity)?.handleMemberRemovedFromFamily()
                             return@catch
@@ -872,7 +872,7 @@ class ScheduleFragment : Fragment() {
                     }
                 }
                     .catch { error ->
-                        if (isPermissionDenied(error)) {
+                        if (!isAdmin && isPermissionDenied(error)) {
                             Log.w("ScheduleFragment", "Journal stream PERMISSION_DENIED", error)
                             (activity as? HomeActivity)?.handleMemberRemovedFromFamily()
                             return@catch

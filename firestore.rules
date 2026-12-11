@@ -1,0 +1,109 @@
+rules_version = '2';
+service cloud.firestore {
+    match /databases/{database}/documents {
+        function isSignedIn() {
+            return request.auth != null;
+        }
+        function isMember(familyId) {
+            return isSignedIn() &&
+                exists(/databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid));
+        }
+        function isAdmin(familyId) {
+            return isMember(familyId) &&
+                get(/databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid)).data.role == 'ADMIN';
+        }
+
+        match /users/{userId} {
+            allow read, write: if isSignedIn() && request.auth.uid == userId;
+        }
+
+        match /inviteCodes/{code} {
+            allow get: if isSignedIn();
+            allow list: if false;
+            allow create: if isSignedIn() && request.resource.data.adminId == request.auth.uid;
+            allow update, delete: if isSignedIn() && resource.data.adminId == request.auth.uid;
+        }
+
+        match /families/{familyId} {
+            allow read: if isMember(familyId);
+            allow create: if isSignedIn() && request.resource.data.adminId == request.auth.uid;
+            allow update, delete: if isAdmin(familyId);
+
+            match /members/{memberId} {
+                allow read: if isMember(familyId);
+                allow create: if isSignedIn() && request.auth.uid == memberId && (
+                    (request.resource.data.role == 'ADMIN' &&
+                        getAfter(/databases/$(database)/documents/families/$(familyId)).data.adminId == request.auth.uid)
+                    ||
+                    (request.resource.data.role == 'MEMBER' &&
+                        request.resource.data.joinedWithCode == get(/databases/$(database)/documents/families/$(familyId)).data.inviteCode
+                    )
+                );
+                allow update: if isAdmin(familyId) || (
+                    isMember(familyId) &&
+                    request.auth.uid == memberId &&
+                    request.resource.data.role == resource.data.role
+                );
+                allow delete: if (
+                    isAdmin(familyId) &&
+                    request.auth.uid != memberId &&
+                    resource.data.role != 'ADMIN'
+                ) || (
+                    isMember(familyId) &&
+                    request.auth.uid == memberId &&
+                    resource.data.role != 'ADMIN'
+                );
+            }
+
+            match /medications/{medId} {
+                allow read: if isMember(familyId);
+                allow create: if isAdmin(familyId) || (
+                    isMember(familyId) &&
+                    request.resource.data.memberId == request.auth.uid
+                );
+                allow update, delete: if isAdmin(familyId) || (
+                    isMember(familyId) &&
+                    (resource.data.memberId == request.auth.uid || resource.data.createdBy == request.auth.uid)
+                );
+            }
+
+            match /medicationLogs/{logId} {
+                allow read: if isMember(familyId);
+                allow create: if isAdmin(familyId) || (
+                    isMember(familyId) && request.resource.data.memberId == request.auth.uid
+                );
+                allow update: if isAdmin(familyId) || (
+                    isMember(familyId) && resource.data.memberId == request.auth.uid
+                );
+                allow delete: if isAdmin(familyId);
+            }
+
+            match /meals/{mealId} {
+                allow read, create, update: if isMember(familyId);
+                allow delete: if isAdmin(familyId) || (
+                    isMember(familyId) && resource.data.createdBy == request.auth.uid
+                );
+            }
+
+            match /healthMetrics/{metricId} {
+                allow read: if isMember(familyId);
+                allow create: if isAdmin(familyId) || (
+                    isMember(familyId) && request.resource.data.memberId == request.auth.uid
+                );
+                allow update, delete: if isAdmin(familyId) || (
+                    isMember(familyId) && resource.data.memberId == request.auth.uid
+                );
+            }
+
+            match /journals/{journalId} {
+                allow read: if isMember(familyId);
+                allow create: if isMember(familyId) &&
+                    request.resource.data.authorUid == request.auth.uid;
+                allow update: if false;
+                allow delete: if isAdmin(familyId) || (
+                    isMember(familyId) && resource.data.authorUid == request.auth.uid
+                );
+            }
+        }
+    }
+}

@@ -6,9 +6,11 @@ import com.familycare.data.model.HealthProfile
 import com.familycare.data.model.InviteCode
 import com.familycare.data.model.User
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
+import com.google.firebase.firestore.WriteBatch
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -249,8 +251,9 @@ class FamilyRepository(
 
     /**
      * Allows a non-admin member to leave the family they joined (e.g. wrong invite code).
-     * Atomically deletes `families/{familyId}/members/{currentUid}` and clears `familyId`
-     * on `users/{currentUid}` while resetting `role` to `"MEMBER"`.
+     * Atomically deletes `families/{familyId}/members/{currentUid}`, deactivates any active
+     * medications belonging to `currentUid`, and clears `familyId` on `users/{currentUid}`
+     * while resetting `role` to `"MEMBER"`.
      */
     suspend fun leaveFamily(familyId: String): Result<Unit> = runCatching {
         val currentUser = auth.currentUser
@@ -276,6 +279,7 @@ class FamilyRepository(
         val userRef = usersCollection.document(currentUid)
         val batch = db.batch()
         batch.delete(memberRef)
+        deactivateMemberMedications(familyRef, currentUid, batch)
         batch.update(
             userRef,
             mapOf(
@@ -316,21 +320,10 @@ class FamilyRepository(
             throw IllegalArgumentException("Không thể xóa quản trị viên khỏi gia đình.")
         }
 
-        val activeMedicationsSnapshot = familyRef.collection(COLLECTION_MEDICATIONS)
-            .whereEqualTo(FIELD_IS_ACTIVE, true)
-            .get()
-            .await()
-
-        val targetMemberMedDocs = activeMedicationsSnapshot.documents.filter { doc ->
-            doc.getString(FIELD_MEMBER_ID)?.trim() == trimmedTargetUid
-        }
-
         val memberRef = familyRef.collection(COLLECTION_MEMBERS).document(trimmedTargetUid)
         val batch = db.batch()
         batch.delete(memberRef)
-        for (medDoc in targetMemberMedDocs) {
-            batch.update(medDoc.reference, FIELD_IS_ACTIVE, false)
-        }
+        deactivateMemberMedications(familyRef, trimmedTargetUid, batch)
         batch.commit().await()
 
         // Best-effort secondary cleanup; member devices also self-heal if rules deny cross-user writes.
@@ -447,6 +440,24 @@ class FamilyRepository(
             .document(trimmedUid)
             .update(FIELD_HEALTH_PROFILE, sanitizedProfile)
             .await()
+    }
+
+    private suspend fun deactivateMemberMedications(
+        familyRef: DocumentReference,
+        memberUid: String,
+        batch: WriteBatch
+    ) {
+        val activeMedicationsSnapshot = familyRef.collection(COLLECTION_MEDICATIONS)
+            .whereEqualTo(FIELD_IS_ACTIVE, true)
+            .get()
+            .await()
+
+        val targetMemberMedDocs = activeMedicationsSnapshot.documents.filter { doc ->
+            doc.getString(FIELD_MEMBER_ID)?.trim() == memberUid
+        }
+        for (medDoc in targetMemberMedDocs) {
+            batch.update(medDoc.reference, FIELD_IS_ACTIVE, false)
+        }
     }
 
     private suspend fun generateUniqueInviteCode(): String {
