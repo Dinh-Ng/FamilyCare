@@ -59,6 +59,7 @@ class HealthDashboardFragment : Fragment() {
     private var currentMember: FamilyMember? = null
     private var isSaving: Boolean = false
     private val trendDateFormat = SimpleDateFormat("dd/MM", Locale("vi", "VN"))
+    private val trendTimeFormat = SimpleDateFormat("HH:mm", Locale("vi", "VN"))
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -174,11 +175,18 @@ class HealthDashboardFragment : Fragment() {
 
         // 7-day trend
         if (bpList.isNotEmpty()) {
-            val trendPoints = bpList.take(7).reversed().map { metric ->
+            val recentBp = bpList.take(7).reversed()
+            val dayKeyFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            val dayCounts = recentBp.groupingBy { metric ->
+                metric.recordedAt?.let { dayKeyFormat.format(it) } ?: ""
+            }.eachCount()
+            val trendPoints = recentBp.map { metric ->
+                val dayKey = metric.recordedAt?.let { dayKeyFormat.format(it) } ?: ""
+                val hasMultipleSameDay = dayKey.isNotEmpty() && (dayCounts[dayKey] ?: 0) > 1
                 HealthBloodPressureTrendView.TrendPoint(
                     systolic = metric.value1.toFloat(),
                     diastolic = metric.value2?.toFloat(),
-                    dateLabel = formatTrendDateLabel(metric.recordedAt)
+                    dateLabel = formatTrendDateLabel(metric.recordedAt, useTimeOnly = hasMultipleSameDay)
                 )
             }
             chartTrendView.setTrendPoints(trendPoints)
@@ -352,20 +360,10 @@ class HealthDashboardFragment : Fragment() {
         dialog.show()
     }
 
-    private fun formatTrendDateLabel(date: Date?): String {
+    private fun formatTrendDateLabel(date: Date?, useTimeOnly: Boolean = false): String {
         if (date == null) return "Mới"
-        val today = Calendar.getInstance()
-        val target = Calendar.getInstance().apply { time = date }
-        if (today.get(Calendar.YEAR) == target.get(Calendar.YEAR) &&
-            today.get(Calendar.DAY_OF_YEAR) == target.get(Calendar.DAY_OF_YEAR)
-        ) {
-            return "H.nay"
-        }
-        today.add(Calendar.DAY_OF_YEAR, -1)
-        if (today.get(Calendar.YEAR) == target.get(Calendar.YEAR) &&
-            today.get(Calendar.DAY_OF_YEAR) == target.get(Calendar.DAY_OF_YEAR)
-        ) {
-            return "H.qua"
+        if (useTimeOnly) {
+            return trendTimeFormat.format(date)
         }
         return trendDateFormat.format(date)
     }

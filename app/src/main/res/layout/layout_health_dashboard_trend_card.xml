@@ -71,6 +71,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/radius_md"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             app:cardBackgroundColor="@color/health_chart_container_bg"
             app:cardCornerRadius="@dimen/zero"
             app:cardElevation="@dimen/zero"
@@ -78,11 +80,13 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 android:orientation="vertical">
                 <com.familycare.ui.health.HealthBloodPressureTrendView
                     android:id="@+id/chartTrendView"
                     android:layout_width="match_parent"
-                    android:layout_height="210dp" />
+                    android:layout_height="220dp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
         <LinearLayout

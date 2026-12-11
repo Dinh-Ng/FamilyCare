@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.View
@@ -107,8 +108,13 @@ class HealthBloodPressureTrendView @JvmOverloads constructor(
         isFakeBoldText = true
     }
 
+    private val zoneLabelBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = 0xD9EAF8F3.toInt()
+    }
+
     private val zoneTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = sp(11.5f)
+        textSize = sp(11f)
         color = ContextCompat.getColor(context, R.color.primary)
         isFakeBoldText = true
     }
@@ -127,6 +133,8 @@ class HealthBloodPressureTrendView @JvmOverloads constructor(
     }
 
     private val path = Path()
+    private val plotRect = RectF()
+    private val zoneLabelRect = RectF()
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
@@ -146,47 +154,55 @@ class HealthBloodPressureTrendView @JvmOverloads constructor(
             return
         }
 
-        val leftPadding = dp(38f)
-        val rightPadding = dp(18f)
-        val topPadding = dp(28f)
-        val bottomPadding = dp(28f)
+        val leftPadding = dp(40f)
+        val rightPadding = dp(22f)
+        val topPadding = dp(30f)
+        val bottomPadding = dp(20f)
 
-        val chartLeft = leftPadding
-        val chartRight = (w - rightPadding).coerceAtLeast(chartLeft + 1f)
-        val chartTop = topPadding
-        val chartBottom = (h - bottomPadding).coerceAtLeast(chartTop + 1f)
+        val plotLeft = leftPadding
+        val plotRight = (w - rightPadding).coerceAtLeast(plotLeft + 1f)
+        val plotTop = topPadding
+        val plotBottom = (h - bottomPadding).coerceAtLeast(plotTop + 1f)
+        plotRect.set(plotLeft, plotTop, plotRight, plotBottom)
 
-        val chartW = chartRight - chartLeft
-        val chartH = chartBottom - chartTop
+        val chartW = plotRect.width()
+        val chartH = plotRect.height()
 
-        val minSystolic = trendPoints.minOf { it.systolic }
-        val maxSystolic = trendPoints.maxOf { it.systolic }
+        val minData = minOf(optimalMin, trendPoints.minOf { it.systolic })
+        val maxData = maxOf(optimalMax, trendPoints.maxOf { it.systolic })
 
-        val minY = (floor(minOf(105f, minSystolic - 15f) / 10f) * 10f).coerceAtLeast(70f)
-        val maxY = ceil(maxOf(145f, maxSystolic + 15f) / 10f) * 10f
+        val minY = (floor((minData - 15f) / 10f) * 10f).coerceAtLeast(60f)
+        val maxY = ceil((maxData + 20f) / 10f) * 10f
         val yRange = (maxY - minY).coerceAtLeast(10f)
 
         fun getY(valUnits: Float): Float {
             val normalized = ((valUnits - minY) / yRange).coerceIn(0f, 1f)
-            return chartTop + (chartH * (1f - normalized))
+            val rawY = plotTop + (chartH * (1f - normalized))
+            return rawY.coerceIn(plotTop, plotBottom)
         }
 
-        // Draw faint horizontal grid lines and 3-4 Y-axis tick labels
+        // Draw faint horizontal grid lines and 3-4 Y-axis tick labels (multiples of 10)
         val rangeInt = yRange.roundToInt()
-        val intervals = when {
-            rangeInt % 30 == 0 -> 3
-            rangeInt % 20 == 0 && rangeInt <= 80 -> 2
-            else -> 3
+        val intervals = if (rangeInt <= 40) 2 else 3
+        val tickValues = buildList {
+            add(minY)
+            for (i in 1 until intervals) {
+                val raw = minY + (yRange * i / intervals)
+                val rounded = (raw / 10f).roundToInt() * 10f
+                if (rounded > last() && rounded < maxY) {
+                    add(rounded)
+                }
+            }
+            if (last() < maxY) add(maxY)
         }
         val axisFm = axisTextPaint.fontMetrics
         val axisTextOffset = -(axisFm.ascent + axisFm.descent) / 2f
-        for (i in 0..intervals) {
-            val tickVal = minY + (yRange * i / intervals)
+        for (tickVal in tickValues) {
             val tickY = getY(tickVal)
-            canvas.drawLine(chartLeft, tickY, chartRight, tickY, gridLinePaint)
+            canvas.drawLine(plotLeft, tickY, plotRight, tickY, gridLinePaint)
             canvas.drawText(
                 tickVal.roundToInt().toString(),
-                chartLeft - dp(6f),
+                plotLeft - dp(6f),
                 tickY + axisTextOffset,
                 axisTextPaint
             )
@@ -195,52 +211,63 @@ class HealthBloodPressureTrendView @JvmOverloads constructor(
         // Draw optimal zone background box and dashed borders (115 - 130 mmHg)
         val zoneTop = getY(optimalMax)
         val zoneBottom = getY(optimalMin)
-        canvas.drawRect(chartLeft, zoneTop, chartRight, zoneBottom, zoneBgPaint)
-        canvas.drawLine(chartLeft, zoneTop, chartRight, zoneTop, zoneBorderPaint)
-        canvas.drawLine(chartLeft, zoneBottom, chartRight, zoneBottom, zoneBorderPaint)
+        canvas.drawRect(plotLeft, zoneTop, plotRight, zoneBottom, zoneBgPaint)
+        canvas.drawLine(plotLeft, zoneTop, plotRight, zoneTop, zoneBorderPaint)
+        canvas.drawLine(plotLeft, zoneBottom, plotRight, zoneBottom, zoneBorderPaint)
 
+        val zoneText = "Vùng tối ưu (115 - 130 mmHg)"
         val zoneFm = zoneTextPaint.fontMetrics
         val zoneTextHeight = zoneFm.descent - zoneFm.ascent
-        val zoneLabelY = if (zoneTop - dp(6f) - zoneTextHeight >= dp(6f)) {
+        val zoneTextWidth = zoneTextPaint.measureText(zoneText)
+        val zoneLabelBaselineY = if (zoneTop - dp(6f) - zoneTextHeight >= plotTop - dp(12f)) {
             zoneTop - dp(6f)
         } else {
-            zoneTop + zoneTextHeight + dp(2f)
+            zoneBottom + zoneTextHeight + dp(4f)
         }
-        canvas.drawText(
-            "Vùng tối ưu (115 - 130 mmHg)",
-            chartLeft + dp(6f),
-            zoneLabelY,
-            zoneTextPaint
+        val zoneLabelX = plotLeft + dp(8f)
+        zoneLabelRect.set(
+            zoneLabelX - dp(4f),
+            zoneLabelBaselineY + zoneFm.ascent - dp(2f),
+            (zoneLabelX + zoneTextWidth + dp(4f)).coerceAtMost(plotRight),
+            zoneLabelBaselineY + zoneFm.descent + dp(2f)
         )
+        canvas.drawRoundRect(zoneLabelRect, dp(6f), dp(6f), zoneLabelBgPaint)
+        canvas.drawText(zoneText, zoneLabelX, zoneLabelBaselineY, zoneTextPaint)
 
         val count = trendPoints.size
         val xs = FloatArray(count)
         val ys = FloatArray(count)
-        val plotInset = dp(10f).coerceAtMost(chartW * 0.1f)
-        val plotLeft = chartLeft + plotInset
-        val plotW = (chartW - 2f * plotInset).coerceAtLeast(1f)
-        val stepX = if (count > 1) plotW / (count - 1) else 0f
+        val plotInset = when (count) {
+            1 -> 0f
+            2 -> dp(36f).coerceAtMost(chartW * 0.22f)
+            3 -> dp(22f).coerceAtMost(chartW * 0.15f)
+            else -> dp(14f).coerceAtMost(chartW * 0.1f)
+        }
+        val innerLeft = plotLeft + plotInset
+        val innerW = (chartW - 2f * plotInset).coerceAtLeast(1f)
+        val stepX = if (count > 1) innerW / (count - 1) else 0f
 
         for (i in 0 until count) {
-            xs[i] = if (count == 1) chartLeft + chartW / 2f else plotLeft + (i * stepX)
+            xs[i] = if (count == 1) plotLeft + chartW / 2f else innerLeft + (i * stepX)
             ys[i] = getY(trendPoints[i].systolic)
         }
 
-        // Draw smooth trend line only when 2+ real points exist
+        // Draw smooth trend line only when 2+ real points exist, clamping control points inside plotRect
         if (count >= 2) {
             path.reset()
             path.moveTo(xs[0], ys[0])
             for (i in 0 until (count - 1)) {
                 val cx = (xs[i] + xs[i + 1]) / 2f
-                path.cubicTo(cx, ys[i], cx, ys[i + 1], xs[i + 1], ys[i + 1])
+                val cy1 = ys[i].coerceIn(plotTop, plotBottom)
+                val cy2 = ys[i + 1].coerceIn(plotTop, plotBottom)
+                path.cubicTo(cx, cy1, cx, cy2, xs[i + 1], ys[i + 1])
             }
             canvas.drawPath(path, linePaint)
         }
 
         val valueFm = valueTextPaint.fontMetrics
-        val valueTextHeight = valueFm.descent - valueFm.ascent
 
-        // Draw node dots, value labels, and X-axis date labels
+        // Draw node dots, value labels, and X-axis date/time labels
         for (i in 0 until count) {
             val isLast = i == (count - 1)
             if (isLast) {
@@ -260,23 +287,23 @@ class HealthBloodPressureTrendView @JvmOverloads constructor(
                     sysInt.toString()
                 }
                 val halfLabelW = valueTextPaint.measureText(valueLabel) / 2f
-                val labelX = xs[i].coerceIn(chartLeft + halfLabelW, chartRight - halfLabelW)
+                val labelX = xs[i].coerceIn(plotLeft + halfLabelW, plotRight - halfLabelW)
                 val aboveY = ys[i] - dp(10f)
-                val labelY = if (aboveY - valueTextHeight >= dp(4f)) {
+                val labelY = if (aboveY + valueFm.ascent >= dp(2f) && ys[i] - plotTop >= dp(8f)) {
                     aboveY
                 } else {
-                    ys[i] + dp(18f)
+                    (ys[i] + dp(18f)).coerceAtMost(plotBottom - dp(2f))
                 }
                 canvas.drawText(valueLabel, labelX, labelY, valueTextPaint)
             }
 
-            // Draw real date label on X-axis
+            // Draw real date/time label on X-axis
             val dateLabel = trendPoints[i].dateLabel
             if (dateLabel.isNotEmpty()) {
                 val xPaint = if (isLast) xAxisLatestTextPaint else xAxisTextPaint
                 val halfDateW = xPaint.measureText(dateLabel) / 2f
-                val dateX = xs[i].coerceIn(chartLeft + halfDateW, chartRight - halfDateW)
-                canvas.drawText(dateLabel, dateX, chartBottom + dp(17f), xPaint)
+                val dateX = xs[i].coerceIn(plotLeft + halfDateW, plotRight - halfDateW)
+                canvas.drawText(dateLabel, dateX, plotBottom + dp(15f), xPaint)
             }
         }
     }
