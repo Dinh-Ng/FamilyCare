@@ -158,7 +158,7 @@
         android:orientation="horizontal">
         <com.google.android.material.card.MaterialCardView
             android:layout_width="@dimen/zero"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_marginEnd="@dimen/space_6dp"
             android:layout_weight="@integer/layout_weight_one"
             app:cardBackgroundColor="@color/surface_container_lowest"
@@ -167,28 +167,33 @@
             app:strokeWidth="@dimen/zero">
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:orientation="vertical"
-                android:padding="@dimen/health_spacing_18dp">
-                <RelativeLayout
+                android:paddingHorizontal="@dimen/health_spacing_10dp"
+                android:paddingVertical="@dimen/health_spacing_16dp">
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_alignParentStart="true"
+                        android:layout_marginEnd="@dimen/space_xs"
+                        android:layout_weight="@integer/layout_weight_one"
+                        android:ellipsize="end"
                         android:includeFontPadding="false"
-                        android:text="Đường đối"
+                        android:maxLines="1"
+                        android:text="Đường đói"
                         android:textColor="@color/on_surface_variant"
-                        android:textSize="@dimen/health_text_size_14sp"
+                        android:textSize="@dimen/health_text_size_12_5sp"
                         android:textStyle="bold" />
                     <ImageView
                         android:layout_width="@dimen/health_icon_medium_size"
                         android:layout_height="@dimen/health_icon_medium_size"
-                        android:layout_alignParentEnd="true"
                         android:contentDescription="Drop"
                         android:src="@drawable/ic_health_dashboard_blood_drop" />
-                </RelativeLayout>
+                </LinearLayout>
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -214,6 +219,10 @@
                         android:textColor="@color/on_surface_variant"
                         android:textSize="@dimen/health_text_size_13sp" />
                 </LinearLayout>
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1" />
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -221,6 +230,7 @@
                     android:background="@drawable/bg_stat_chip_mint"
                     android:gravity="center"
                     android:includeFontPadding="false"
+                    android:paddingHorizontal="@dimen/space_xs"
                     android:paddingVertical="@dimen/health_spacing_8dp"
                     android:text="Chuẩn: 4.4-7.0"
                     android:textColor="@color/secondary"
@@ -230,7 +240,7 @@
         </com.google.android.material.card.MaterialCardView>
         <com.google.android.material.card.MaterialCardView
             android:layout_width="@dimen/zero"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_marginHorizontal="@dimen/space_xs"
             android:layout_weight="@integer/layout_weight_one"
             app:cardBackgroundColor="@color/surface_container_lowest"
@@ -239,29 +249,34 @@
             app:strokeWidth="@dimen/zero">
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:orientation="vertical"
-                android:padding="@dimen/health_spacing_18dp">
-                <RelativeLayout
+                android:paddingHorizontal="@dimen/health_spacing_10dp"
+                android:paddingVertical="@dimen/health_spacing_16dp">
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_alignParentStart="true"
+                        android:layout_marginEnd="@dimen/space_xs"
+                        android:layout_weight="@integer/layout_weight_one"
+                        android:ellipsize="end"
                         android:includeFontPadding="false"
+                        android:maxLines="1"
                         android:text="Nhịp tim"
                         android:textColor="@color/on_surface_variant"
-                        android:textSize="@dimen/health_text_size_14sp"
+                        android:textSize="@dimen/health_text_size_12_5sp"
                         android:textStyle="bold" />
                     <ImageView
                         android:layout_width="@dimen/health_icon_medium_size"
                         android:layout_height="@dimen/health_icon_medium_size"
-                        android:layout_alignParentEnd="true"
                         android:contentDescription="ECG"
                         android:src="@drawable/ic_ecg_monitor"
                         app:tint="@color/primary" />
-                </RelativeLayout>
+                </LinearLayout>
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -287,6 +302,10 @@
                         android:textColor="@color/on_surface_variant"
                         android:textSize="@dimen/health_text_size_13sp" />
                 </LinearLayout>
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1" />
                 <TextView
                     android:id="@+id/tvHeartRateBadge"
                     android:layout_width="match_parent"
@@ -295,6 +314,7 @@
                     android:background="@drawable/bg_stat_chip_mint"
                     android:gravity="center"
                     android:includeFontPadding="false"
+                    android:paddingHorizontal="@dimen/space_xs"
                     android:paddingVertical="@dimen/health_spacing_8dp"
                     android:text="Bình thường"
                     android:textColor="@color/secondary"
@@ -304,7 +324,7 @@
         </com.google.android.material.card.MaterialCardView>
         <com.google.android.material.card.MaterialCardView
             android:layout_width="@dimen/zero"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_marginStart="@dimen/space_6dp"
             android:layout_weight="@integer/layout_weight_one"
             app:cardBackgroundColor="@color/surface_container_lowest"
@@ -313,29 +333,34 @@
             app:strokeWidth="@dimen/zero">
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:orientation="vertical"
-                android:padding="@dimen/health_spacing_18dp">
-                <RelativeLayout
+                android:paddingHorizontal="@dimen/health_spacing_10dp"
+                android:paddingVertical="@dimen/health_spacing_16dp">
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_alignParentStart="true"
+                        android:layout_marginEnd="@dimen/space_xs"
+                        android:layout_weight="@integer/layout_weight_one"
+                        android:ellipsize="end"
                         android:includeFontPadding="false"
+                        android:maxLines="1"
                         android:text="Cân nặng"
                         android:textColor="@color/on_surface_variant"
-                        android:textSize="@dimen/health_text_size_14sp"
+                        android:textSize="@dimen/health_text_size_12_5sp"
                         android:textStyle="bold" />
                     <ImageView
                         android:layout_width="@dimen/health_icon_medium_size"
                         android:layout_height="@dimen/health_icon_medium_size"
-                        android:layout_alignParentEnd="true"
                         android:contentDescription="Scale"
                         android:src="@drawable/ic_health_dashboard_scale"
                         app:tint="@color/primary" />
-                </RelativeLayout>
+                </LinearLayout>
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -361,6 +386,10 @@
                         android:textColor="@color/on_surface_variant"
                         android:textSize="@dimen/health_text_size_13sp" />
                 </LinearLayout>
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1" />
                 <TextView
                     android:id="@+id/tvDashboardWeightBmi"
                     android:layout_width="match_parent"
@@ -369,6 +398,7 @@
                     android:background="@drawable/bg_stat_chip_mint"
                     android:gravity="center"
                     android:includeFontPadding="false"
+                    android:paddingHorizontal="@dimen/space_xs"
                     android:paddingVertical="@dimen/health_spacing_8dp"
                     android:text="BMI 21.8"
                     android:textColor="@color/secondary"
