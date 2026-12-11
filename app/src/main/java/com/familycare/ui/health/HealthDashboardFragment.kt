@@ -28,6 +28,9 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -55,6 +58,7 @@ class HealthDashboardFragment : Fragment() {
 
     private var currentMember: FamilyMember? = null
     private var isSaving: Boolean = false
+    private val trendDateFormat = SimpleDateFormat("dd/MM", Locale("vi", "VN"))
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -137,6 +141,7 @@ class HealthDashboardFragment : Fragment() {
                         ).show()
                     }
                     .collect { metrics ->
+                        if (!isAdded || view == null) return@collect
                         renderMetrics(metrics)
                     }
             }
@@ -169,11 +174,17 @@ class HealthDashboardFragment : Fragment() {
 
         // 7-day trend
         if (bpList.isNotEmpty()) {
-            val trendPoints = bpList.take(7).reversed().map { it.value1.toFloat() }
-            chartTrendView.setPoints(trendPoints)
+            val trendPoints = bpList.take(7).reversed().map { metric ->
+                HealthBloodPressureTrendView.TrendPoint(
+                    systolic = metric.value1.toFloat(),
+                    diastolic = metric.value2?.toFloat(),
+                    dateLabel = formatTrendDateLabel(metric.recordedAt)
+                )
+            }
+            chartTrendView.setTrendPoints(trendPoints)
             tvTrendSubtitle.text = "Hiển thị ${trendPoints.size} lần đo huyết áp tâm thu gần nhất"
         } else {
-            chartTrendView.setPoints(emptyList())
+            chartTrendView.setTrendPoints(emptyList())
             tvTrendSubtitle.text = "Chưa có dữ liệu huyết áp để vẽ xu hướng"
         }
 
@@ -339,6 +350,24 @@ class HealthDashboardFragment : Fragment() {
         }
 
         dialog.show()
+    }
+
+    private fun formatTrendDateLabel(date: Date?): String {
+        if (date == null) return "Mới"
+        val today = Calendar.getInstance()
+        val target = Calendar.getInstance().apply { time = date }
+        if (today.get(Calendar.YEAR) == target.get(Calendar.YEAR) &&
+            today.get(Calendar.DAY_OF_YEAR) == target.get(Calendar.DAY_OF_YEAR)
+        ) {
+            return "H.nay"
+        }
+        today.add(Calendar.DAY_OF_YEAR, -1)
+        if (today.get(Calendar.YEAR) == target.get(Calendar.YEAR) &&
+            today.get(Calendar.DAY_OF_YEAR) == target.get(Calendar.DAY_OF_YEAR)
+        ) {
+            return "H.qua"
+        }
+        return trendDateFormat.format(date)
     }
 
     private fun parseDecimal(raw: String): Double? {

@@ -78,19 +78,20 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingVertical="@dimen/health_spacing_12dp">
+                android:orientation="vertical">
                 <com.familycare.ui.health.HealthBloodPressureTrendView
                     android:id="@+id/chartTrendView"
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/health_chart_height" />
+                    android:layout_height="210dp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
         <LinearLayout
+            android:id="@+id/layoutTrendDayLabels"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/health_spacing_12dp"
             android:paddingHorizontal="@dimen/space_sm"
+            android:visibility="gone"
             android:weightSum="@integer/weight_sum_seven">
             <TextView
                 android:layout_width="@dimen/zero"
