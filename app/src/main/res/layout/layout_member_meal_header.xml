@@ -68,31 +68,41 @@
 
                 <ImageButton
                     android:id="@+id/btnMemberMealPrevDate"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="@dimen/space_xs"
                     android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
                     android:contentDescription="Ngày trước"
-                    android:padding="4dp"
-                    android:src="@drawable/ic_arrow_back" />
+                    android:focusable="true"
+                    android:padding="8dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_chevron_left"
+                    app:tint="@color/primary" />
 
                 <TextView
                     android:id="@+id/tvMemberMealDate"
                     style="@style/TextAppearance.FamilyCare.LabelSmall"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="@dimen/space_xs"
+                    android:layout_marginHorizontal="@dimen/space_sm"
                     android:fontFeatureSettings="tnum"
+                    android:gravity="center_vertical"
                     android:text="Hôm nay"
                     android:textColor="@color/on_surface_variant" />
 
                 <ImageButton
                     android:id="@+id/btnMemberMealNextDate"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
                     android:contentDescription="Ngày sau"
-                    android:padding="4dp"
-                    android:src="@drawable/ic_arrow_right" />
+                    android:focusable="true"
+                    android:padding="8dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_chevron_right"
+                    app:tint="@color/primary" />
             </LinearLayout>
         </LinearLayout>
 

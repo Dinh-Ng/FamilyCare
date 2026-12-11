@@ -504,3 +504,11 @@
       - Cấu hình `android:textSize="11.5sp"` kèm `app:autoSizeTextType="uniform"` (`10sp`–`11.5sp`, bước `0.5sp`) cho `tvWeightStatus`, `tvHeightStatus`, `tvBmiStatus` để các chuỗi như `"Nhóm máu: A"`, `"Chưa có dữ liệu"`, `"Chưa đủ dữ liệu"`, `"+115.0 kg"`, `"Béo phì"` nằm gọn trên 1 dòng.
     - `app/src/main/java/com/familycare/ui/home/HomeFragment.kt`: Không cần chỉnh sửa (giữ nguyên toàn bộ `android:id`, `findViewById`, và logic tính BMI).
     - **Xác nhận build:** Đã chạy `./gradlew assembleDebug` -> `BUILD SUCCESSFUL`.
+  - **Đồng bộ cặp icon mũi tên chuyển ngày trên header màn hình Bữa ăn của Member (`layout_member_meal_header.xml`, `ic_chevron_left.xml`, `ic_chevron_right.xml`) — `2026-12-11`:**
+    - `app/src/main/res/drawable/ic_chevron_right.xml` & `app/src/main/res/drawable/ic_chevron_left.xml`: Tạo cặp vector chevron đối xứng (`24dp x 24dp`, `viewportWidth="24"`, `viewportHeight="24"`, `fillColor="#00614F"`), trong đó `ic_chevron_left.xml` được lật ngang từ path của `ic_chevron_right.xml` (đồng bộ với path của `ic_arrow_right.xml`).
+    - `app/src/main/res/layout/layout_member_meal_header.xml`:
+      - Đổi `btnMemberMealPrevDate` từ `ic_arrow_back` sang `@drawable/ic_chevron_left` và `btnMemberMealNextDate` sang `@drawable/ic_chevron_right`.
+      - Đồng bộ cả hai nút với kích thước `36dp x 36dp`, `padding="8dp"`, `scaleType="centerInside"`, `clickable="true"`, `focusable="true"`, `background="?attr/selectableItemBackgroundBorderless"`, và `app:tint="@color/primary"`.
+      - Cân lại lề trái cho `btnMemberMealPrevDate` (`layout_marginStart="@dimen/space_xs"`) và khoảng cách hai bên `tvMemberMealDate` (`layout_marginHorizontal="@dimen/space_sm"`, `gravity="center_vertical"`).
+    - `MemberMealFragment.kt`: Không chỉnh sửa (giữ nguyên toàn bộ `android:id`, `findViewById` và sự kiện click).
+    - **Xác nhận build:** Đã chạy `./gradlew assembleDebug` -> `BUILD SUCCESSFUL in 5s`.
