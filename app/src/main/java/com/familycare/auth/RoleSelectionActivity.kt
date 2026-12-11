@@ -9,12 +9,15 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.credentials.ClearCredentialStateRequest
+import androidx.credentials.CredentialManager
 import androidx.lifecycle.lifecycleScope
 import com.familycare.HomeActivity
 import com.familycare.R
@@ -26,8 +29,10 @@ class RoleSelectionActivity : AppCompatActivity() {
     private enum class Role { PARENT, MEMBER }
 
     private var selectedRole = Role.PARENT
+    private var isNavigatingBack = false
     private lateinit var authRepository: AuthRepository
     private lateinit var sessionManager: SessionManager
+    private lateinit var backButton: TextView
     private lateinit var continueButton: Button
     private lateinit var parentCard: LinearLayout
     private lateinit var memberCard: LinearLayout
@@ -63,7 +68,14 @@ class RoleSelectionActivity : AppCompatActivity() {
         authRepository = AuthRepository()
         sessionManager = SessionManager(this)
 
-        findViewById<TextView>(R.id.btnRoleBack).setOnClickListener { finish() }
+        backButton = findViewById(R.id.btnRoleBack)
+        backButton.setOnClickListener { navigateBackToLogin() }
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                navigateBackToLogin()
+            }
+        })
 
         parentCard = findViewById(R.id.parentRoleCard)
         memberCard = findViewById(R.id.memberRoleCard)
@@ -114,6 +126,7 @@ class RoleSelectionActivity : AppCompatActivity() {
             renderSelection()
         }
         continueButton.setOnClickListener {
+            if (isNavigatingBack) return@setOnClickListener
             val uiRole = if (selectedRole == Role.PARENT) {
                 HomeActivity.ROLE_PARENT
             } else {
@@ -162,11 +175,39 @@ class RoleSelectionActivity : AppCompatActivity() {
     }
 
     private fun setLoading(isLoading: Boolean) {
+        backButton.isEnabled = !isLoading
         continueButton.isEnabled = !isLoading
         parentCard.isEnabled = !isLoading
         memberCard.isEnabled = !isLoading
         if (isLoading) {
             continueButton.text = "Đang lưu vai trò..."
+        }
+    }
+
+    private fun navigateBackToLogin() {
+        if (isNavigatingBack) return
+        isNavigatingBack = true
+        backButton.isEnabled = false
+        continueButton.isEnabled = false
+        parentCard.isEnabled = false
+        memberCard.isEnabled = false
+
+        SessionManager.isLoggingOut = true
+        sessionManager.clearSession()
+        authRepository.signOut()
+
+        lifecycleScope.launch {
+            try {
+                CredentialManager.create(this@RoleSelectionActivity)
+                    .clearCredentialState(ClearCredentialStateRequest())
+            } catch (_: Exception) {
+                // Ignore credential state clear errors on unsupported devices or when no credential exists.
+            }
+            val intent = Intent(this@RoleSelectionActivity, LoginActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            }
+            startActivity(intent)
+            finish()
         }
     }
 }

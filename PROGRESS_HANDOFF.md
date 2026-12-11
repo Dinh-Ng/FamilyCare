@@ -36,3 +36,16 @@
 
 ### Xác nhận build
 - Đã chạy `./gradlew assembleDebug` -> `BUILD SUCCESSFUL`.
+
+## 2026-12-11 — Sửa nút Back trên `RoleSelectionActivity` quay về `LoginActivity` sạch sẽ
+
+### Files đã thay đổi
+- `app/src/main/res/layout/activity_role_selection.xml`:
+  - Bổ sung `android:clickable="true"` và `android:focusable="true"` cho nút `btnRoleBack`.
+- `app/src/main/java/com/familycare/auth/RoleSelectionActivity.kt`:
+  - Gắn `btnRoleBack.setOnClickListener { navigateBackToLogin() }` và đăng ký `onBackPressedDispatcher.addCallback(...)` gọi `navigateBackToLogin()`.
+  - Triển khai `navigateBackToLogin()`: chống bấm đúp với `isNavigatingBack`, vô hiệu hóa nút Back / Tiếp tục / thẻ chọn vai trò, đặt `SessionManager.isLoggingOut = true`, gọi `sessionManager.clearSession()`, `authRepository.signOut()`, và `CredentialManager.create(this@RoleSelectionActivity).clearCredentialState(ClearCredentialStateRequest())` trong `lifecycleScope.launch` (bọc `try-catch`), không chạm vào `updateUserRole()` hay `users/{uid}.familyId` trên Firestore, rồi mở `LoginActivity` với `FLAG_ACTIVITY_NEW_TASK or FLAG_ACTIVITY_CLEAR_TASK` và gọi `finish()`.
+- Đã kiểm tra `LoginActivity.kt` (`SessionManager.isLoggingOut = false` trong `onCreate()`, `handleAuthenticatedUser(user)` điều hướng sang `RoleSelectionActivity` khi `user.familyId.isNullOrBlank()`) và `SplashActivity.kt` (điều hướng sang `RoleSelectionActivity` khi `user.familyId` rỗng).
+
+### Xác nhận build
+- Đã chạy `./gradlew assembleDebug` -> `BUILD SUCCESSFUL`.

@@ -28,6 +28,8 @@
                 android:layout_width="@dimen/icon_size_xl"
                 android:layout_height="@dimen/icon_size_xl"
                 android:background="@drawable/bg_login_badge"
+                android:clickable="true"
+                android:focusable="true"
                 android:gravity="center"
                 android:text="‹"
                 android:textColor="@color/primary"
