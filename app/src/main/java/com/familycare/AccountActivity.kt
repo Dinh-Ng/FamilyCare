@@ -660,8 +660,10 @@ class AccountActivity : AppCompatActivity() {
     }
 
     private fun performLogout() {
-        authRepository.signOut()
+        SessionManager.isLoggingOut = true
+        memberObserveJob?.cancel()
         sessionManager.clearSession()
+        authRepository.signOut()
         lifecycleScope.launch {
             try {
                 CredentialManager.create(this@AccountActivity)
@@ -673,7 +675,7 @@ class AccountActivity : AppCompatActivity() {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
             }
             startActivity(intent)
-            finish()
+            finishAffinity()
         }
     }
 }

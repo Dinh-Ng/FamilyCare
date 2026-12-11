@@ -18,3 +18,21 @@
 
 ### Xác nhận build
 - Đã chạy `./gradlew assembleDebug` -> `BUILD SUCCESSFUL`.
+
+## 2026-12-11 — Sửa race condition khi Member đăng xuất từ `AccountActivity`
+
+### Files đã thay đổi
+- `app/src/main/java/com/familycare/util/SessionManager.kt`:
+  - Bổ sung `@Volatile var isLoggingOut: Boolean = false` trong `companion object`.
+  - Reset `SessionManager.isLoggingOut = false` trong `saveUserSession(user)`.
+- `app/src/main/java/com/familycare/AccountActivity.kt`:
+  - Trong `performLogout()`: đặt `SessionManager.isLoggingOut = true` ngay đầu hàm, hủy `memberObserveJob`, gọi `sessionManager.clearSession()` trước `authRepository.signOut()`, bọc `CredentialManager.clearCredentialState(...)` trong `try-catch`, mở `LoginActivity` với `FLAG_ACTIVITY_NEW_TASK or FLAG_ACTIVITY_CLEAR_TASK` và gọi `finishAffinity()`.
+- `app/src/main/java/com/familycare/HomeActivity.kt`:
+  - Thêm chốt chặn ngay đầu `handleMemberRemovedFromFamily()` (trước khi gán `isHandlingMemberRemoval = true`): return ngay nếu `SessionManager.isLoggingOut`, `authRepository.currentUid.isNullOrBlank()`, `!sessionManager.isLoggedIn()`, `sessionManager.getFamilyId().isNullOrBlank()`, `SessionManager.toUiRole(sessionManager.getRole()) != ROLE_MEMBER`, hoặc `isFinishing || isDestroyed`.
+  - Bổ sung kiểm tra `shouldIgnoreFirestoreEvent()` (`SessionManager.isLoggingOut || authRepository.currentUid.isNullOrBlank() || !sessionManager.isLoggedIn()`) tại các collector/catch của `observeMedicationAlarms`, `observeMembershipStatus`, và `observeFamilyMembers`.
+  - Lưu `Job` của 3 listener (`medicationAlarmsJob`, `membershipStatusJob`, `familyMembersJob`) và hủy trong `onDestroy()`.
+- `app/src/main/java/com/familycare/auth/LoginActivity.kt`:
+  - Reset `SessionManager.isLoggingOut = false` trong `onCreate()`.
+
+### Xác nhận build
+- Đã chạy `./gradlew assembleDebug` -> `BUILD SUCCESSFUL`.

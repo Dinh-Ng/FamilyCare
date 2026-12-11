@@ -18,6 +18,7 @@ class SessionManager(context: Context) {
         .getSharedPreferences(HomeActivity.PREFS_NAME, Context.MODE_PRIVATE)
 
     fun saveUserSession(user: User) {
+        SessionManager.isLoggingOut = false
         val existingUid = getUid()
         if (!existingUid.isNullOrBlank() && existingUid != user.uid) {
             clearSession()
@@ -106,6 +107,9 @@ class SessionManager(context: Context) {
     }
 
     companion object {
+        @Volatile
+        var isLoggingOut: Boolean = false
+
         private const val KEY_UID = "user_uid"
         private const val KEY_FULL_NAME = "user_full_name"
         private const val KEY_EMAIL = "user_email"

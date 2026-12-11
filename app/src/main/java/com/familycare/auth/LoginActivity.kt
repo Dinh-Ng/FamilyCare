@@ -84,6 +84,7 @@ class LoginActivity : AppCompatActivity() {
 
         authRepository = AuthRepository()
         sessionManager = SessionManager(this)
+        SessionManager.isLoggingOut = false
         credentialManager = CredentialManager.create(this)
 
         edtEmail = findViewById(R.id.edtEmail)

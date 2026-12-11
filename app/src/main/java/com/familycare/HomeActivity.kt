@@ -33,14 +33,21 @@ import com.familycare.util.SessionManager
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestoreException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 
 class HomeActivity : AppCompatActivity() {
 
+    private val sessionManager by lazy { SessionManager(this) }
+    private val authRepository by lazy { AuthRepository() }
+
     private var userRole: String = ROLE_PARENT
     private var activeTabId: Int = R.id.nav_home
     private var isHandlingMemberRemoval: Boolean = false
+    private var medicationAlarmsJob: Job? = null
+    private var membershipStatusJob: Job? = null
+    private var familyMembersJob: Job? = null
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -134,24 +141,26 @@ class HomeActivity : AppCompatActivity() {
     }
 
     private fun observeMedicationAlarms() {
-        val sessionManager = SessionManager(this)
         val familyId = sessionManager.getFamilyId().orEmpty()
         val currentUid = sessionManager.getUid()
-            ?: FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+            ?: authRepository.currentUid.orEmpty()
         if (familyId.isBlank() || currentUid.isBlank()) return
 
         val medicationRepository = MedicationRepository()
-        lifecycleScope.launch {
+        medicationAlarmsJob?.cancel()
+        medicationAlarmsJob = lifecycleScope.launch {
             medicationRepository.observeActiveMedications(
                 familyId = familyId,
                 memberId = currentUid
             )
                 .catch { error ->
+                    if (shouldIgnoreFirestoreEvent()) return@catch
                     if (userRole == ROLE_MEMBER && isPermissionDenied(error)) {
                         handleMemberRemovedFromFamily()
                     }
                 }
                 .collect { medications ->
+                    if (shouldIgnoreFirestoreEvent()) return@collect
                     MedicationAlarmScheduler.syncMedications(this@HomeActivity, medications)
                 }
         }
@@ -159,33 +168,36 @@ class HomeActivity : AppCompatActivity() {
 
     private fun observeMemberMembershipIfNeeded() {
         if (userRole != ROLE_MEMBER) return
-        val sessionManager = SessionManager(this)
         val familyId = sessionManager.getFamilyId().orEmpty()
         val currentUid = sessionManager.getUid()
-            ?: FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+            ?: authRepository.currentUid.orEmpty()
         if (familyId.isBlank() || currentUid.isBlank()) return
 
         val familyRepository = FamilyRepository()
 
-        lifecycleScope.launch {
+        membershipStatusJob?.cancel()
+        membershipStatusJob = lifecycleScope.launch {
             familyRepository.observeMembershipStatus(familyId, currentUid)
                 .catch { /* Ignore transient Firestore errors */ }
                 .collect { isStillMember ->
+                    if (shouldIgnoreFirestoreEvent()) return@collect
                     if (!isStillMember) {
                         handleMemberRemovedFromFamily()
                     }
                 }
         }
 
-        lifecycleScope.launch {
+        familyMembersJob?.cancel()
+        familyMembersJob = lifecycleScope.launch {
             familyRepository.observeFamilyMembers(familyId)
                 .catch { error ->
+                    if (shouldIgnoreFirestoreEvent()) return@catch
                     if (isPermissionDenied(error)) {
                         handleMemberRemovedFromFamily()
                     }
                 }
                 .collect { members ->
-                    if (isHandlingMemberRemoval) return@collect
+                    if (shouldIgnoreFirestoreEvent() || isHandlingMemberRemoval) return@collect
                     if (members.isNotEmpty() && members.none { it.uid == currentUid }) {
                         val stillMember = familyRepository.isUserStillMember(familyId, currentUid)
                             .getOrNull()
@@ -197,12 +209,26 @@ class HomeActivity : AppCompatActivity() {
         }
     }
 
+    private fun shouldIgnoreFirestoreEvent(): Boolean {
+        return SessionManager.isLoggingOut ||
+            authRepository.currentUid.isNullOrBlank() ||
+            !sessionManager.isLoggedIn()
+    }
+
     fun handleMemberRemovedFromFamily() {
-        if (isHandlingMemberRemoval || isFinishing || isDestroyed) return
+        if (isHandlingMemberRemoval ||
+            SessionManager.isLoggingOut ||
+            authRepository.currentUid.isNullOrBlank() ||
+            !sessionManager.isLoggedIn() ||
+            sessionManager.getFamilyId().isNullOrBlank() ||
+            SessionManager.toUiRole(sessionManager.getRole()) != ROLE_MEMBER ||
+            isFinishing ||
+            isDestroyed
+        ) {
+            return
+        }
         isHandlingMemberRemoval = true
 
-        val sessionManager = SessionManager(this)
-        val authRepository = AuthRepository()
         lifecycleScope.launch {
             authRepository.clearOwnFamilyBinding()
             MedicationAlarmScheduler.cancelAllAlarms(this@HomeActivity)
@@ -218,6 +244,13 @@ class HomeActivity : AppCompatActivity() {
             startActivity(intent)
             finish()
         }
+    }
+
+    override fun onDestroy() {
+        medicationAlarmsJob?.cancel()
+        membershipStatusJob?.cancel()
+        familyMembersJob?.cancel()
+        super.onDestroy()
     }
 
     private fun isPermissionDenied(error: Throwable): Boolean {
