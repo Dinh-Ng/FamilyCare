@@ -1,0 +1,20 @@
+# Progress Handoff
+
+## 2026-12-11 — Đồng bộ UI thẻ "Chỉ số sinh hiệu gần nhất" (`HealthDashboardFragment`)
+
+### Files đã thay đổi / tạo mới
+- `app/src/main/res/drawable/bg_blood_pressure_progress.xml`: Tạo `layer-list` drawable cho `ProgressBar` với track nền bo tròn (`#E5E7EB`) và layer `@android:id/progress` hỗ trợ `progressTintList`.
+- `app/src/main/res/drawable/ic_warning_badge.xml`: Tạo vector icon cảnh báo (dấu `!` trong hình tròn) dùng cho trạng thái cần theo dõi / cảnh báo.
+- `app/src/main/res/layout/layout_health_dashboard_vitals_card.xml`:
+  - Thêm ID `layoutBloodPressureBadge` và `ivBloodPressureBadgeIcon` cho badge trạng thái huyết áp.
+  - Thay thế thanh tiến độ tĩnh (`RelativeLayout`) bằng `ProgressBar` (`@+id/pbBloodPressure`) dùng `bg_blood_pressure_progress`.
+- `app/src/main/java/com/familycare/ui/health/HealthDashboardFragment.kt`:
+  - Bổ sung `renderBloodPressureCard(latestBp: HealthMetric?)` và `BloodPressureUiState` để đồng bộ màu chữ chỉ số, màu nền/chữ/icon của badge, giá trị & màu `ProgressBar` (`(sys / 200f * 100).roundToInt().coerceIn(15, 100)`), và nhãn trạng thái an toàn theo 4 ngưỡng:
+    - Chưa có dữ liệu (`--/--`): Badge `"Chưa đo"` (nền `#F3F4F6`, chữ `#6B7280`, ẩn icon), `progress = 0`.
+    - Bình thường (`sys` `90..129` và `dia` `60..84`): Badge `"Ổn định - Tốt"` (nền `#E0F7EF`, chữ & icon tick `#00614F`), thanh tiến độ `#00614F`.
+    - Tiền tăng huyết áp (`sys` `130..139` hoặc `dia` `85..89`) / Huyết áp thấp (`sys < 90` hoặc `dia < 60`): Badge `"Cần theo dõi"` / `"Huyết áp thấp"` (nền `#FFF4E5`, chữ & icon cảnh báo `#C2410C`), thanh tiến độ `#F59E0B`.
+    - Huyết áp cao (`sys >= 140` hoặc `dia >= 90`): Badge `"Cần theo dõi"` (nền `#FEE2E2`, chữ & icon cảnh báo `#DC2626`), số chỉ số `#DC2626`, thanh tiến độ `#DC2626`.
+  - Dùng `ViewCompat.setBackgroundTintList` và `ImageViewCompat.setImageTintList` để giữ nguyên bo góc pill, đồng thời kiểm tra `if (!isAdded || view == null) return` trước khi cập nhật UI.
+
+### Xác nhận build
+- Đã chạy `./gradlew assembleDebug` -> `BUILD SUCCESSFUL`.

@@ -1,5 +1,6 @@
 package com.familycare.ui.health
 
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
 import android.util.Log
@@ -8,8 +9,12 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.EditText
+import android.widget.ImageView
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.view.ViewCompat
+import androidx.core.widget.ImageViewCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -45,7 +50,10 @@ class HealthDashboardFragment : Fragment() {
     private lateinit var tvGreetingSubtitle: TextView
 
     private lateinit var tvBloodPressureVal: TextView
+    private lateinit var layoutBloodPressureBadge: View
+    private lateinit var ivBloodPressureBadgeIcon: ImageView
     private lateinit var tvBloodPressureBadge: TextView
+    private lateinit var pbBloodPressure: ProgressBar
     private lateinit var tvBloodPressureSafety: TextView
     private lateinit var tvBloodSugarVal: TextView
     private lateinit var tvHeartRateVal: TextView
@@ -84,7 +92,10 @@ class HealthDashboardFragment : Fragment() {
         tvGreetingSubtitle = view.findViewById(R.id.tvGreetingSubtitle)
 
         tvBloodPressureVal = view.findViewById(R.id.tvBloodPressureVal)
+        layoutBloodPressureBadge = view.findViewById(R.id.layoutBloodPressureBadge)
+        ivBloodPressureBadgeIcon = view.findViewById(R.id.ivBloodPressureBadgeIcon)
         tvBloodPressureBadge = view.findViewById(R.id.tvBloodPressureBadge)
+        pbBloodPressure = view.findViewById(R.id.pbBloodPressure)
         tvBloodPressureSafety = view.findViewById(R.id.tvBloodPressureSafety)
         tvBloodSugarVal = view.findViewById(R.id.tvBloodSugarVal)
         tvHeartRateVal = view.findViewById(R.id.tvHeartRateVal)
@@ -159,19 +170,7 @@ class HealthDashboardFragment : Fragment() {
 
         // Blood Pressure
         val bpList = metrics.filter { it.type == HealthMetric.TYPE_BLOOD_PRESSURE }
-        val latestBp = bpList.firstOrNull()
-        if (latestBp != null) {
-            val sys = latestBp.value1.roundToInt()
-            val dia = (latestBp.value2 ?: 80.0).roundToInt()
-            tvBloodPressureVal.text = "$sys/$dia"
-            val isNormal = sys in 90..130 && dia in 60..85
-            tvBloodPressureBadge.text = if (isNormal) "Ổn định - Tốt" else "Cần theo dõi"
-            tvBloodPressureSafety.text = if (isNormal) "Bình thường" else "Ngoài chuẩn"
-        } else {
-            tvBloodPressureVal.text = "--/--"
-            tvBloodPressureBadge.text = "Chưa đo"
-            tvBloodPressureSafety.text = "Chưa có dữ liệu"
-        }
+        renderBloodPressureCard(bpList.firstOrNull())
 
         // 7-day trend
         if (bpList.isNotEmpty()) {
@@ -243,6 +242,120 @@ class HealthDashboardFragment : Fragment() {
             tvDashboardWeightBmi.text = "Chưa đo"
         }
     }
+
+    private fun renderBloodPressureCard(latestBp: HealthMetric?) {
+        if (!isAdded || view == null) return
+
+        val state = if (latestBp == null) {
+            BloodPressureUiState(
+                valueText = "--/--",
+                valueColorHex = "#6B7280",
+                badgeText = "Chưa đo",
+                badgeBgHex = "#F3F4F6",
+                badgeTextHex = "#6B7280",
+                badgeIconRes = null,
+                progress = 0,
+                progressColorHex = "#E5E7EB",
+                safetyText = "Chưa có dữ liệu",
+                safetyColorHex = "#6B7280"
+            )
+        } else {
+            val sys = latestBp.value1.roundToInt()
+            val dia = (latestBp.value2 ?: 80.0).roundToInt()
+            val progress = (sys / 200f * 100).roundToInt().coerceIn(15, 100)
+            when {
+                sys >= 140 || dia >= 90 -> BloodPressureUiState(
+                    valueText = "$sys/$dia",
+                    valueColorHex = "#DC2626",
+                    badgeText = "Cần theo dõi",
+                    badgeBgHex = "#FEE2E2",
+                    badgeTextHex = "#DC2626",
+                    badgeIconRes = R.drawable.ic_warning_badge,
+                    progress = progress,
+                    progressColorHex = "#DC2626",
+                    safetyText = "Huyết áp cao",
+                    safetyColorHex = "#DC2626"
+                )
+                sys in 130..139 || dia in 85..89 -> BloodPressureUiState(
+                    valueText = "$sys/$dia",
+                    valueColorHex = "#C2410C",
+                    badgeText = "Cần theo dõi",
+                    badgeBgHex = "#FFF4E5",
+                    badgeTextHex = "#C2410C",
+                    badgeIconRes = R.drawable.ic_warning_badge,
+                    progress = progress,
+                    progressColorHex = "#F59E0B",
+                    safetyText = "Tiền tăng huyết áp",
+                    safetyColorHex = "#C2410C"
+                )
+                sys < 90 || dia < 60 -> BloodPressureUiState(
+                    valueText = "$sys/$dia",
+                    valueColorHex = "#C2410C",
+                    badgeText = "Huyết áp thấp",
+                    badgeBgHex = "#FFF4E5",
+                    badgeTextHex = "#C2410C",
+                    badgeIconRes = R.drawable.ic_warning_badge,
+                    progress = progress,
+                    progressColorHex = "#F59E0B",
+                    safetyText = "Huyết áp thấp",
+                    safetyColorHex = "#C2410C"
+                )
+                else -> BloodPressureUiState(
+                    valueText = "$sys/$dia",
+                    valueColorHex = "#00614F",
+                    badgeText = "Ổn định - Tốt",
+                    badgeBgHex = "#E0F7EF",
+                    badgeTextHex = "#00614F",
+                    badgeIconRes = R.drawable.ic_check_small_teal,
+                    progress = progress,
+                    progressColorHex = "#00614F",
+                    safetyText = "Bình thường",
+                    safetyColorHex = "#131E1B"
+                )
+            }
+        }
+
+        val badgeTextColor = Color.parseColor(state.badgeTextHex)
+        tvBloodPressureVal.text = state.valueText
+        tvBloodPressureVal.setTextColor(Color.parseColor(state.valueColorHex))
+
+        tvBloodPressureBadge.text = state.badgeText
+        tvBloodPressureBadge.setTextColor(badgeTextColor)
+        ViewCompat.setBackgroundTintList(
+            layoutBloodPressureBadge,
+            ColorStateList.valueOf(Color.parseColor(state.badgeBgHex))
+        )
+
+        if (state.badgeIconRes != null) {
+            ivBloodPressureBadgeIcon.visibility = View.VISIBLE
+            ivBloodPressureBadgeIcon.setImageResource(state.badgeIconRes)
+            ImageViewCompat.setImageTintList(
+                ivBloodPressureBadgeIcon,
+                ColorStateList.valueOf(badgeTextColor)
+            )
+        } else {
+            ivBloodPressureBadgeIcon.visibility = View.GONE
+        }
+
+        pbBloodPressure.progress = state.progress
+        pbBloodPressure.progressTintList = ColorStateList.valueOf(Color.parseColor(state.progressColorHex))
+
+        tvBloodPressureSafety.text = state.safetyText
+        tvBloodPressureSafety.setTextColor(Color.parseColor(state.safetyColorHex))
+    }
+
+    private data class BloodPressureUiState(
+        val valueText: String,
+        val valueColorHex: String,
+        val badgeText: String,
+        val badgeBgHex: String,
+        val badgeTextHex: String,
+        val badgeIconRes: Int?,
+        val progress: Int,
+        val progressColorHex: String,
+        val safetyText: String,
+        val safetyColorHex: String
+    )
 
     private fun showQuickLogDialog(metricType: String) {
         val familyId = sessionManager.getFamilyId().orEmpty()

@@ -56,6 +56,7 @@
                         android:textSize="@dimen/health_text_size_18sp" />
                 </LinearLayout>
                 <LinearLayout
+                    android:id="@+id/layoutBloodPressureBadge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_alignParentEnd="true"
@@ -66,6 +67,7 @@
                     android:paddingHorizontal="@dimen/space_md"
                     android:paddingVertical="@dimen/health_spacing_6dp">
                     <ImageView
+                        android:id="@+id/ivBloodPressureBadgeIcon"
                         android:layout_width="@dimen/icon_size_sm"
                         android:layout_height="@dimen/icon_size_sm"
                         android:layout_marginEnd="@dimen/space_xs"
@@ -109,20 +111,15 @@
                     android:textColor="@color/on_surface_variant"
                     android:textSize="@dimen/health_text_size_16sp" />
             </LinearLayout>
-            <RelativeLayout
+            <ProgressBar
+                android:id="@+id/pbBloodPressure"
+                style="?android:attr/progressBarStyleHorizontal"
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/health_spacing_bar_height"
                 android:layout_marginTop="@dimen/health_spacing_14dp"
-                android:background="@drawable/bg_badge_mint_pill">
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:background="@color/surface_container_highest" />
-                <View
-                    android:layout_width="@dimen/health_spacing_bar_width"
-                    android:layout_height="match_parent"
-                    android:background="@color/primary" />
-            </RelativeLayout>
+                android:max="100"
+                android:progress="0"
+                android:progressDrawable="@drawable/bg_blood_pressure_progress" />
             <RelativeLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
