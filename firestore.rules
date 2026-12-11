@@ -12,39 +12,50 @@ service cloud.firestore {
             return isMember(familyId) &&
                 get(/databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid)).data.role == 'ADMIN';
         }
+        function isSuperAdmin() {
+            return isSignedIn() &&
+                exists(/databases/$(database)/documents/superAdmins/$(request.auth.uid));
+        }
+
+        // Chỉ cho phép chính chủ kiểm tra xem mình có phải Super Admin không; chặn mọi ghi từ client
+        match /superAdmins/{adminId} {
+            allow get: if isSignedIn() && request.auth.uid == adminId;
+            allow list, write: if false;
+        }
 
         match /users/{userId} {
-            allow read, write: if isSignedIn() && request.auth.uid == userId;
+            allow read, write: if (isSignedIn() && request.auth.uid == userId) || isSuperAdmin();
         }
 
         match /inviteCodes/{code} {
             allow get: if isSignedIn();
-            allow list: if false;
-            allow create: if isSignedIn() && request.resource.data.adminId == request.auth.uid;
-            allow update, delete: if isSignedIn() && resource.data.adminId == request.auth.uid;
+            allow list: if isSuperAdmin();
+            allow create: if (isSignedIn() && request.resource.data.adminId == request.auth.uid) || isSuperAdmin();
+            allow update, delete: if (isSignedIn() && resource.data.adminId == request.auth.uid) || isSuperAdmin();
         }
 
         match /families/{familyId} {
-            allow read: if isMember(familyId);
-            allow create: if isSignedIn() && request.resource.data.adminId == request.auth.uid;
-            allow update, delete: if isAdmin(familyId);
+            allow read: if isMember(familyId) || isSuperAdmin();
+            allow create: if (isSignedIn() && request.resource.data.adminId == request.auth.uid) || isSuperAdmin();
+            allow update, delete: if isAdmin(familyId) || isSuperAdmin();
 
             match /members/{memberId} {
-                allow read: if isMember(familyId);
-                allow create: if isSignedIn() && request.auth.uid == memberId && (
-                    (request.resource.data.role == 'ADMIN' &&
-                        getAfter(/databases/$(database)/documents/families/$(familyId)).data.adminId == request.auth.uid)
-                    ||
-                    (request.resource.data.role == 'MEMBER' &&
-                        request.resource.data.joinedWithCode == get(/databases/$(database)/documents/families/$(familyId)).data.inviteCode
+                allow read: if isMember(familyId) || isSuperAdmin();
+                allow create: if isSuperAdmin() || (
+                    isSignedIn() && request.auth.uid == memberId && (
+                        (request.resource.data.role == 'ADMIN' &&
+                            getAfter(/databases/$(database)/documents/families/$(familyId)).data.adminId == request.auth.uid)
+                        ||
+                        (request.resource.data.role == 'MEMBER' &&
+                            request.resource.data.joinedWithCode == get(/databases/$(database)/documents/families/$(familyId)).data.inviteCode)
                     )
                 );
-                allow update: if isAdmin(familyId) || (
+                allow update: if isSuperAdmin() || isAdmin(familyId) || (
                     isMember(familyId) &&
                     request.auth.uid == memberId &&
                     request.resource.data.role == resource.data.role
                 );
-                allow delete: if (
+                allow delete: if isSuperAdmin() || (
                     isAdmin(familyId) &&
                     request.auth.uid != memberId &&
                     resource.data.role != 'ADMIN'
@@ -56,54 +67,64 @@ service cloud.firestore {
             }
 
             match /medications/{medId} {
-                allow read: if isMember(familyId);
-                allow create: if isAdmin(familyId) || (
+                allow read: if isMember(familyId) || isSuperAdmin();
+                allow create: if isSuperAdmin() || isAdmin(familyId) || (
                     isMember(familyId) &&
                     request.resource.data.memberId == request.auth.uid
                 );
-                allow update, delete: if isAdmin(familyId) || (
+                allow update, delete: if isSuperAdmin() || isAdmin(familyId) || (
                     isMember(familyId) &&
                     (resource.data.memberId == request.auth.uid || resource.data.createdBy == request.auth.uid)
                 );
             }
 
             match /medicationLogs/{logId} {
-                allow read: if isMember(familyId);
-                allow create: if isAdmin(familyId) || (
+                allow read: if isMember(familyId) || isSuperAdmin();
+                allow create: if isSuperAdmin() || isAdmin(familyId) || (
                     isMember(familyId) && request.resource.data.memberId == request.auth.uid
                 );
-                allow update: if isAdmin(familyId) || (
+                allow update: if isSuperAdmin() || isAdmin(familyId) || (
                     isMember(familyId) && resource.data.memberId == request.auth.uid
                 );
-                allow delete: if isAdmin(familyId);
+                allow delete: if isSuperAdmin() || isAdmin(familyId);
             }
 
             match /meals/{mealId} {
-                allow read, create, update: if isMember(familyId);
-                allow delete: if isAdmin(familyId) || (
+                allow read, create, update: if isMember(familyId) || isSuperAdmin();
+                allow delete: if isSuperAdmin() || isAdmin(familyId) || (
                     isMember(familyId) && resource.data.createdBy == request.auth.uid
                 );
             }
 
             match /healthMetrics/{metricId} {
-                allow read: if isMember(familyId);
-                allow create: if isAdmin(familyId) || (
+                allow read: if isMember(familyId) || isSuperAdmin();
+                allow create: if isSuperAdmin() || isAdmin(familyId) || (
                     isMember(familyId) && request.resource.data.memberId == request.auth.uid
                 );
-                allow update, delete: if isAdmin(familyId) || (
+                allow update, delete: if isSuperAdmin() || isAdmin(familyId) || (
                     isMember(familyId) && resource.data.memberId == request.auth.uid
                 );
             }
 
             match /journals/{journalId} {
-                allow read: if isMember(familyId);
-                allow create: if isMember(familyId) &&
-                    request.resource.data.authorUid == request.auth.uid;
+                allow read: if isMember(familyId) || isSuperAdmin();
+                allow create: if isSuperAdmin() || (
+                    isMember(familyId) &&
+                    request.resource.data.authorUid == request.auth.uid
+                );
                 allow update: if false;
-                allow delete: if isAdmin(familyId) || (
+                allow delete: if isSuperAdmin() || isAdmin(familyId) || (
                     isMember(familyId) && resource.data.authorUid == request.auth.uid
                 );
             }
         }
+
+        // Cho phép Super Admin dùng collectionGroup để đếm/thống kê toàn hệ thống
+        match /{path=**}/members/{docId} { allow read: if isSuperAdmin(); }
+        match /{path=**}/medications/{docId} { allow read: if isSuperAdmin(); }
+        match /{path=**}/medicationLogs/{docId} { allow read: if isSuperAdmin(); }
+        match /{path=**}/meals/{docId} { allow read: if isSuperAdmin(); }
+        match /{path=**}/healthMetrics/{docId} { allow read: if isSuperAdmin(); }
+        match /{path=**}/journals/{docId} { allow read: if isSuperAdmin(); }
     }
 }
