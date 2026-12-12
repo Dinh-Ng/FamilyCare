@@ -4,9 +4,8 @@
     android:id="@+id/scheduleMemberFilterScroll"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:clipChildren="false"
     android:clipToPadding="false"
-    android:paddingStart="@dimen/screen_margin_horizontal"
-    android:paddingEnd="@dimen/screen_margin_horizontal"
     android:paddingTop="@dimen/space_sm"
     android:paddingBottom="@dimen/space_md"
     android:scrollbars="none">
@@ -15,15 +14,19 @@
         android:id="@+id/scheduleMemberFilterContainer"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:gravity="top"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/screen_margin_horizontal"
+        android:paddingEnd="@dimen/screen_margin_horizontal">
 
         <!-- 1. Cả nhà (Selected) -->
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="72dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="@dimen/space_18dp"
-            android:gravity="center"
+            android:layout_marginEnd="@dimen/card_gap"
+            android:gravity="center_horizontal"
             android:orientation="vertical">
 
             <FrameLayout
@@ -49,9 +52,13 @@
 
             <TextView
                 style="@style/TextAppearance.FamilyCare.LabelMedium"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_6dp"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:singleLine="true"
                 android:text="• Cả nhà"
                 android:textColor="@color/primary"
                 android:textSize="14sp"
@@ -60,10 +67,10 @@
 
         <!-- 2. Ông Hùng -->
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="72dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="@dimen/space_18dp"
-            android:gravity="center"
+            android:layout_marginEnd="@dimen/card_gap"
+            android:gravity="center_horizontal"
             android:orientation="vertical">
 
             <RelativeLayout
@@ -87,19 +94,23 @@
 
             <TextView
                 style="@style/TextAppearance.FamilyCare.LabelMedium"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_6dp"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:singleLine="true"
                 android:text="Ông Hùng"
                 android:textColor="@color/on_surface_variant" />
         </LinearLayout>
 
         <!-- 3. Bé Bo -->
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="72dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="@dimen/space_18dp"
-            android:gravity="center"
+            android:layout_marginEnd="@dimen/card_gap"
+            android:gravity="center_horizontal"
             android:orientation="vertical">
 
             <RelativeLayout
@@ -123,19 +134,23 @@
 
             <TextView
                 style="@style/TextAppearance.FamilyCare.LabelMedium"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_6dp"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:singleLine="true"
                 android:text="Bé Bo"
                 android:textColor="@color/on_surface_variant" />
         </LinearLayout>
 
         <!-- 4. Bố Nam -->
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="72dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="@dimen/space_18dp"
-            android:gravity="center"
+            android:layout_marginEnd="@dimen/card_gap"
+            android:gravity="center_horizontal"
             android:orientation="vertical">
 
             <com.google.android.material.imageview.ShapeableImageView
@@ -147,18 +162,22 @@
 
             <TextView
                 style="@style/TextAppearance.FamilyCare.LabelMedium"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_6dp"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:singleLine="true"
                 android:text="Bố Nam"
                 android:textColor="@color/on_surface_variant" />
         </LinearLayout>
 
         <!-- 5. Mẹ Lan -->
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="72dp"
             android:layout_height="wrap_content"
-            android:gravity="center"
+            android:gravity="center_horizontal"
             android:orientation="vertical">
 
             <com.google.android.material.imageview.ShapeableImageView
@@ -170,9 +189,13 @@
 
             <TextView
                 style="@style/TextAppearance.FamilyCare.LabelMedium"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_6dp"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:singleLine="true"
                 android:text="Mẹ Lan"
                 android:textColor="@color/on_surface_variant" />
         </LinearLayout>

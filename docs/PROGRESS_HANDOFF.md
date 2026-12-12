@@ -523,3 +523,14 @@
       - Gộp phần tiền tố `"${member.displayName}: "` (in đậm bằng `StyleSpan(Typeface.BOLD)`) và nội dung dị ứng vào chung một `SpannableStringBuilder` gán cho `tvAllergyDetail` để từ dòng thứ 2 trở đi chữ tự động xuống dòng sát lề trái.
     - `HealthDashboardFragment.kt`: Đã kiểm tra xác nhận không dùng chung `layout_health_medical_card.xml` hay ID `tvAllergyMemberLabel` / `tvAllergyDetail`.
     - **Xác nhận build:** Đã chạy `./gradlew assembleDebug` -> `BUILD SUCCESSFUL in 6s` (37 actionable tasks: 12 executed, 25 up-to-date). Giữ nguyên `findViewById`, không bật ViewBinding và không thay đổi schema Firestore.
+  - **Chuẩn hóa kích thước, khoảng cách và cắt gọn tên dài cho dải lọc thành viên trên `ScheduleFragment` (`layout_schedule_member_filter.xml`, `ScheduleFragment.kt`) — `2026-12-11`:**
+    - `app/src/main/res/layout/layout_schedule_member_filter.xml`:
+      - Giữ `android:clipToPadding="false"` và `android:clipChildren="false"` trên `HorizontalScrollView` (`scheduleMemberFilterScroll`) và `LinearLayout` (`scheduleMemberFilterContainer`).
+      - Chuyển `paddingStart="@dimen/screen_margin_horizontal"` và `paddingEnd="@dimen/screen_margin_horizontal"` (`16dp`) vào `scheduleMemberFilterContainer` để item đầu tiên (`"Cả nhà"`) luôn cách mép trái đúng bằng lề chuẩn của các thẻ bên dưới và không bị cắt chữ `"C"`.
+      - Đồng bộ các item preview theo chiều rộng cố định `72dp`, `gravity="center_horizontal"`, `layout_marginEnd="@dimen/card_gap"` (`12dp`, trừ item cuối), và `TextView` tên dùng `layout_width="match_parent"`, `gravity="center"`, `maxLines="1"`, `singleLine="true"`, `ellipsize="end"`.
+    - `app/src/main/java/com/familycare/ui/schedule/ScheduleFragment.kt`:
+      - Bổ sung kiểm tra `if (!isAdded || view == null) return` đầu `renderMemberFilterBar()`.
+      - Cố định chiều rộng container mỗi chip lọc (`"Cả nhà"` và từng thành viên) là `72dp` với `gravity = Gravity.CENTER_HORIZONTAL` và `marginEnd = @dimen/card_gap` (`12dp`) cho mọi item trừ item cuối.
+      - Cấu hình `TextView` nhãn thành viên `MATCH_PARENT` theo chiều ngang cột `72dp`, `gravity = Gravity.CENTER`, `maxLines = 1`, `isSingleLine = true`, `ellipsize = TextUtils.TruncateAt.END` để tên dài (kể cả tiền tố `"• "`) tự rút gọn bằng `"..."` mà không làm giãn cột.
+      - Giữ nguyên logic lọc `selectedMemberFilterFlow` (`null` / `member.uid`), vòng viền highlight chọn thành viên, `findViewById`, và không thay đổi `HomeFragment` hay schema Firestore.
+    - **Xác nhận build:** Đã chạy `./gradlew assembleDebug` -> `BUILD SUCCESSFUL in 5s` (37 actionable tasks: 11 executed, 26 up-to-date).

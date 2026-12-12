@@ -6,8 +6,10 @@ import android.animation.ValueAnimator
 import android.app.AlertDialog
 import android.os.Bundle
 import android.text.Editable
+import android.text.TextUtils
 import android.text.TextWatcher
 import android.util.Log
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -445,26 +447,40 @@ class ScheduleFragment : Fragment() {
     }
 
     private fun renderMemberFilterBar() {
+        if (!isAdded || view == null) return
         val ctx = requireContext()
         memberFilterContainer.removeAllViews()
 
+        val itemWidth = TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            72f,
+            resources.displayMetrics
+        ).roundToInt()
         val avatarSize = resources.getDimensionPixelSize(R.dimen.avatar_size_64dp)
         val innerSize = resources.getDimensionPixelSize(R.dimen.container_size_52dp)
         val iconSize = resources.getDimensionPixelSize(R.dimen.icon_size_28dp)
-        val marginEnd = resources.getDimensionPixelSize(R.dimen.space_18dp)
+        val itemGap = resources.getDimensionPixelSize(R.dimen.card_gap)
         val topMargin = resources.getDimensionPixelSize(R.dimen.space_6dp)
 
-        fun addFilterChip(label: String, isSelected: Boolean, avatarRes: Int?, onClick: () -> Unit) {
+        fun addFilterChip(
+            label: String,
+            isSelected: Boolean,
+            avatarRes: Int?,
+            isLast: Boolean,
+            onClick: () -> Unit
+        ) {
             val container = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
+                gravity = Gravity.CENTER_HORIZONTAL
                 isClickable = true
                 isFocusable = true
                 layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    itemWidth,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply {
-                    this.marginEnd = marginEnd
+                    if (!isLast) {
+                        this.marginEnd = itemGap
+                    }
                 }
                 setOnClickListener { onClick() }
             }
@@ -503,11 +519,15 @@ class ScheduleFragment : Fragment() {
             val textView = TextView(ctx).apply {
                 setTextAppearance(R.style.TextAppearance_FamilyCare_LabelMedium)
                 layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply {
                     this.topMargin = topMargin
                 }
+                gravity = Gravity.CENTER
+                maxLines = 1
+                isSingleLine = true
+                ellipsize = TextUtils.TruncateAt.END
                 text = if (isSelected) "• $label" else label
                 setTextColor(
                     ContextCompat.getColor(
@@ -525,7 +545,8 @@ class ScheduleFragment : Fragment() {
         addFilterChip(
             label = "Cả nhà",
             isSelected = selectedMemberFilterId == null,
-            avatarRes = null
+            avatarRes = null,
+            isLast = members.isEmpty()
         ) {
             if (selectedMemberFilterId != null) {
                 selectedMemberFilterId = null
@@ -534,11 +555,12 @@ class ScheduleFragment : Fragment() {
             }
         }
 
-        members.forEach { member ->
+        members.forEachIndexed { index, member ->
             addFilterChip(
                 label = member.displayName,
                 isSelected = selectedMemberFilterId == member.uid,
-                avatarRes = MedicationUiHelper.resolveMemberAvatar(member)
+                avatarRes = MedicationUiHelper.resolveMemberAvatar(member),
+                isLast = index == members.lastIndex
             ) {
                 if (selectedMemberFilterId != member.uid) {
                     selectedMemberFilterId = member.uid
