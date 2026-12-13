@@ -15,6 +15,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -42,6 +43,7 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import kotlin.math.roundToInt
 
 class MemberMealFragment : Fragment() {
 
@@ -624,7 +626,13 @@ class MemberMealFragment : Fragment() {
         val btnLunch = sheetView.findViewById<TextView>(R.id.btnMealTypeLunch)
         val btnDinner = sheetView.findViewById<TextView>(R.id.btnMealTypeDinner)
         val etTitle = sheetView.findViewById<EditText>(R.id.etMealTitle)
+        val btnDecreaseServings = sheetView.findViewById<TextView>(R.id.btnDecreaseServings)
+        val tvServingCount = sheetView.findViewById<TextView>(R.id.tvServingCount)
+        val btnIncreaseServings = sheetView.findViewById<TextView>(R.id.btnIncreaseServings)
+        val btnQuickServingOne = sheetView.findViewById<TextView>(R.id.btnQuickServingOne)
+        val btnQuickServingFamily = sheetView.findViewById<TextView>(R.id.btnQuickServingFamily)
         val etCalories = sheetView.findViewById<EditText>(R.id.etMealCalories)
+        val tvEstimatedTotalCalories = sheetView.findViewById<TextView>(R.id.tvEstimatedTotalCalories)
         val etDishes = sheetView.findViewById<EditText>(R.id.etMealDishes)
         val etNote = sheetView.findViewById<EditText>(R.id.etMealNote)
         val btnCancel = sheetView.findViewById<TextView>(R.id.btnMealCancel)
@@ -638,6 +646,52 @@ class MemberMealFragment : Fragment() {
         var mealType = existingMeal?.mealType ?: (resolveActiveMealTypeByCurrentTime() ?: Meal.TYPE_LUNCH)
         val selectedTextColor = ContextCompat.getColor(ctx, R.color.on_primary)
         val unselectedTextColor = ContextCompat.getColor(ctx, R.color.on_surface_variant)
+
+        val familySize = familyMembers.size.coerceAtLeast(1)
+        val maxServings = maxOf(familySize, 20)
+        var selectedServingCount = familySize
+        var hasModifiedCaloriesOrServings = false
+
+        if (familySize > 1) {
+            btnQuickServingFamily.visibility = View.VISIBLE
+            btnQuickServingFamily.text = "Cả nhà ($familySize người)"
+        } else {
+            btnQuickServingFamily.visibility = View.GONE
+        }
+
+        fun updateServingUi() {
+            tvServingCount.text = "$selectedServingCount người"
+            btnDecreaseServings.isEnabled = selectedServingCount > 1
+            btnDecreaseServings.alpha = if (selectedServingCount > 1) 1f else 0.4f
+            btnIncreaseServings.isEnabled = selectedServingCount < maxServings
+            btnIncreaseServings.alpha = if (selectedServingCount < maxServings) 1f else 0.4f
+
+            val isOneSelected = selectedServingCount == 1
+            btnQuickServingOne.setBackgroundResource(
+                if (isOneSelected) R.drawable.bg_btn_primary_teal else R.drawable.bg_btn_cancel_pill
+            )
+            btnQuickServingOne.setTextColor(if (isOneSelected) selectedTextColor else unselectedTextColor)
+
+            if (familySize > 1) {
+                val isFamilySelected = selectedServingCount == familySize
+                btnQuickServingFamily.setBackgroundResource(
+                    if (isFamilySelected) R.drawable.bg_btn_primary_teal else R.drawable.bg_btn_cancel_pill
+                )
+                btnQuickServingFamily.setTextColor(
+                    if (isFamilySelected) selectedTextColor else unselectedTextColor
+                )
+            }
+        }
+
+        fun updateEstimatedCaloriesUi() {
+            val perPersonKcal = etCalories.text.toString().trim().toIntOrNull()?.takeIf { it > 0 } ?: 0
+            val estimatedTotalKcal = perPersonKcal * selectedServingCount
+            tvEstimatedTotalCalories.text = if (perPersonKcal > 0) {
+                "Tổng ước lượng cả bữa: $estimatedTotalKcal kcal ($perPersonKcal kcal × $selectedServingCount người)"
+            } else {
+                "Tổng ước lượng cả bữa: 0 kcal (nhập calo 1 phần để tự tính)"
+            }
+        }
 
         fun updateMealTypePills() {
             listOf(
@@ -657,22 +711,68 @@ class MemberMealFragment : Fragment() {
         btnBreakfast.setOnClickListener {
             mealType = Meal.TYPE_BREAKFAST
             updateMealTypePills()
+            updateEstimatedCaloriesUi()
         }
         btnLunch.setOnClickListener {
             mealType = Meal.TYPE_LUNCH
             updateMealTypePills()
+            updateEstimatedCaloriesUi()
         }
         btnDinner.setOnClickListener {
             mealType = Meal.TYPE_DINNER
             updateMealTypePills()
+            updateEstimatedCaloriesUi()
         }
 
         etTitle.setText(existingMeal?.title.orEmpty())
         if (existingMeal != null && existingMeal.calories > 0) {
-            etCalories.setText(existingMeal.calories.toString())
+            val initialPerPerson = (existingMeal.calories.toDouble() / familySize).roundToInt()
+            if (initialPerPerson > 0) {
+                etCalories.setText(initialPerPerson.toString())
+            }
         }
         etDishes.setText(existingMeal?.dishes?.joinToString(", ").orEmpty())
         etNote.setText(existingMeal?.note.orEmpty())
+
+        updateServingUi()
+        updateEstimatedCaloriesUi()
+
+        etCalories.doAfterTextChanged {
+            hasModifiedCaloriesOrServings = true
+            updateEstimatedCaloriesUi()
+        }
+        btnDecreaseServings.setOnClickListener {
+            if (selectedServingCount > 1) {
+                selectedServingCount -= 1
+                hasModifiedCaloriesOrServings = true
+                updateServingUi()
+                updateEstimatedCaloriesUi()
+            }
+        }
+        btnIncreaseServings.setOnClickListener {
+            if (selectedServingCount < maxServings) {
+                selectedServingCount += 1
+                hasModifiedCaloriesOrServings = true
+                updateServingUi()
+                updateEstimatedCaloriesUi()
+            }
+        }
+        btnQuickServingOne.setOnClickListener {
+            if (selectedServingCount != 1) {
+                selectedServingCount = 1
+                hasModifiedCaloriesOrServings = true
+                updateServingUi()
+                updateEstimatedCaloriesUi()
+            }
+        }
+        btnQuickServingFamily.setOnClickListener {
+            if (selectedServingCount != familySize) {
+                selectedServingCount = familySize
+                hasModifiedCaloriesOrServings = true
+                updateServingUi()
+                updateEstimatedCaloriesUi()
+            }
+        }
 
         btnClose.setOnClickListener { dialog.dismiss() }
         btnCancel.setOnClickListener { dialog.dismiss() }
@@ -686,7 +786,7 @@ class MemberMealFragment : Fragment() {
             }
 
             val rawCalories = etCalories.text.toString().trim()
-            val calories = if (rawCalories.isEmpty()) {
+            val perPersonCalories = if (rawCalories.isEmpty()) {
                 0
             } else {
                 val parsed = rawCalories.toIntOrNull()
@@ -698,12 +798,22 @@ class MemberMealFragment : Fragment() {
                 }
                 parsed
             }
+            val calories = if (existingMeal != null && !hasModifiedCaloriesOrServings) {
+                existingMeal.calories
+            } else {
+                perPersonCalories * selectedServingCount
+            }
 
             val dishes = etDishes.text.toString()
                 .split(",")
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
-            val note = etNote.text.toString().trim()
+            val rawNote = etNote.text.toString().trim()
+            val note = if (existingMeal == null && rawNote.isEmpty() && perPersonCalories > 0) {
+                "Khẩu phần $selectedServingCount người (~$perPersonCalories kcal/người)"
+            } else {
+                rawNote
+            }
 
             val allergyWarnings = findAllergyConflicts(title, dishes)
             if (allergyWarnings.isNotEmpty()) {
