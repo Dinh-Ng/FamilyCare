@@ -68,6 +68,10 @@
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
 
+        <activity
+            android:name=".notification.ReminderAlertDetailActivity"
+            android:exported="false" />
+
         <receiver
             android:name=".notification.MedicationAlarmReceiver"
             android:exported="false" />

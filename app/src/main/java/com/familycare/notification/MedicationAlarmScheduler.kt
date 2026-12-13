@@ -7,8 +7,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import com.familycare.HomeActivity
 import com.familycare.data.model.Medication
+import com.familycare.data.repository.MedicationRepository
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -231,7 +231,7 @@ object MedicationAlarmScheduler {
 
         try {
             if (canExact) {
-                val showIntent = buildShowAlarmPendingIntent(appContext, entry)
+                val showIntent = buildShowAlarmPendingIntent(appContext, entry, triggerAtMillis)
                 alarmManager.setAlarmClock(
                     AlarmManager.AlarmClockInfo(triggerAtMillis, showIntent),
                     pendingIntent
@@ -296,14 +296,27 @@ object MedicationAlarmScheduler {
         )
     }
 
-    private fun buildShowAlarmPendingIntent(appContext: Context, entry: CachedAlarmEntry): PendingIntent {
-        val openAppIntent = Intent(appContext, HomeActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
+    private fun buildShowAlarmPendingIntent(
+        appContext: Context,
+        entry: CachedAlarmEntry,
+        triggerAtMillis: Long
+    ): PendingIntent {
+        val requestCode = buildRequestCode(entry.medId, entry.time)
+        val detailIntent = ReminderAlertDetailActivity.createIntent(
+            context = appContext,
+            medId = entry.medId,
+            medName = entry.medName,
+            dosage = entry.dosage,
+            mealTiming = entry.mealTiming,
+            note = entry.note,
+            scheduledTime = MedicationRepository.normalizeTime(entry.time),
+            scheduledDate = formatDate(Date(triggerAtMillis)),
+            notificationId = requestCode
+        )
         return PendingIntent.getActivity(
             appContext,
-            buildRequestCode(entry.medId, entry.time),
-            openAppIntent,
+            requestCode,
+            detailIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }

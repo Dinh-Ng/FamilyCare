@@ -10,8 +10,8 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.familycare.HomeActivity
 import com.familycare.R
+import com.familycare.data.repository.MedicationRepository
 import com.familycare.util.MedicationUiHelper
 
 /**
@@ -68,14 +68,24 @@ class MedicationAlarmReceiver : BroadcastReceiver() {
             else -> "Đến giờ uống thuốc: $medName"
         }
 
-        val openAppIntent = Intent(appContext, HomeActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
         val requestCode = MedicationAlarmScheduler.buildRequestCode(medId, time)
+        val normalizedTime = MedicationRepository.normalizeTime(time)
+        val scheduledDate = MedicationUiHelper.todayDateString()
+        val detailIntent = ReminderAlertDetailActivity.createIntent(
+            context = appContext,
+            medId = medId,
+            medName = medName,
+            dosage = dosage,
+            mealTiming = mealTiming,
+            note = note,
+            scheduledTime = normalizedTime,
+            scheduledDate = scheduledDate,
+            notificationId = requestCode
+        )
         val contentPendingIntent = PendingIntent.getActivity(
             appContext,
             requestCode,
-            openAppIntent,
+            detailIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
