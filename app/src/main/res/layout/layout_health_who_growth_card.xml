@@ -161,62 +161,79 @@
                 android:layout_marginTop="@dimen/space_xs" />
         </RelativeLayout>
 
-        <LinearLayout
+        <com.google.android.material.chip.ChipGroup
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:gravity="center"
-            android:orientation="horizontal">
+            app:chipSpacingHorizontal="14dp"
+            app:chipSpacingVertical="6dp"
+            app:singleLine="false">
 
-            <View
-                android:layout_width="@dimen/badge_dot_size"
-                android:layout_height="@dimen/badge_dot_size"
-                android:layout_marginEnd="@dimen/space_xs"
-                android:background="@drawable/bg_dot_teal" />
-
-            <TextView
-                android:id="@+id/tvChartLegendMember"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/card_gap"
-                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
-                android:textColor="@color/on_surface"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="Thực tế" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <View
-                android:layout_width="@dimen/card_gap"
-                android:layout_height="3dp"
-                android:layout_marginEnd="@dimen/space_xs"
-                android:background="@color/primary" />
+                <View
+                    android:layout_width="@dimen/badge_dot_size"
+                    android:layout_height="@dimen/badge_dot_size"
+                    android:layout_marginEnd="@dimen/space_xs"
+                    android:background="@drawable/bg_dot_teal" />
 
-            <TextView
-                android:id="@+id/tvChartLegendReference"
+                <TextView
+                    android:id="@+id/tvChartLegendMember"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:maxWidth="220dp"
+                    android:text="Thực tế"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                    android:textColor="@color/on_surface" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/card_gap"
-                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
-                android:textColor="@color/on_surface"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="Mức tham chiếu" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <View
-                android:layout_width="@dimen/card_gap"
-                android:layout_height="3dp"
-                android:layout_marginEnd="@dimen/space_xs"
-                android:background="#F97316" />
+                <View
+                    android:layout_width="@dimen/card_gap"
+                    android:layout_height="3dp"
+                    android:layout_marginEnd="@dimen/space_xs"
+                    android:background="@color/primary" />
 
-            <TextView
-                android:id="@+id/tvChartLegendSafeRange"
+                <TextView
+                    android:id="@+id/tvChartLegendReference"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Mức tham chiếu"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                    android:textColor="@color/on_surface" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
-                android:textColor="@color/on_surface"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="Ngưỡng an toàn" />
-        </LinearLayout>
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <View
+                    android:layout_width="@dimen/card_gap"
+                    android:layout_height="3dp"
+                    android:layout_marginEnd="@dimen/space_xs"
+                    android:background="#F97316" />
+
+                <TextView
+                    android:id="@+id/tvChartLegendSafeRange"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Ngưỡng an toàn"
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                    android:textColor="@color/on_surface" />
+            </LinearLayout>
+        </com.google.android.material.chip.ChipGroup>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
