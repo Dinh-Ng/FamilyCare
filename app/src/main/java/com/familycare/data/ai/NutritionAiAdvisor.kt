@@ -1,0 +1,468 @@
+package com.familycare.data.ai
+
+import android.util.Log
+import com.familycare.BuildConfig
+import com.familycare.data.model.FamilyMember
+import com.familycare.data.model.Meal
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.io.OutputStreamWriter
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.Locale
+
+data class AiSuggestedDish(
+    val title: String,
+    val perPersonCalories: Int,
+    val ingredients: List<String>,
+    val note: String
+)
+
+data class AiSuggestedMenu(
+    val summaryReason: String,
+    val dishes: List<AiSuggestedDish>
+)
+
+data class AffectedMemberWarning(
+    val memberName: String,
+    val issueType: String,
+    val reason: String
+)
+
+data class DishSafetyAssessment(
+    val isSafe: Boolean,
+    val riskLevel: String,
+    val affectedMembers: List<AffectedMemberWarning>,
+    val advice: String
+)
+
+object NutritionAiAdvisor {
+
+    private const val TAG = "NutritionAiDebug"
+    private const val CONNECT_TIMEOUT_MS = 8000
+    private const val READ_TIMEOUT_MS = 10000
+    private const val GEMINI_ENDPOINT =
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+
+    const val RISK_SAFE = "SAFE"
+    const val RISK_CAUTION = "CAUTION"
+    const val RISK_DANGER = "DANGER"
+
+    const val ISSUE_ALLERGY = "ALLERGY"
+    const val ISSUE_CHRONIC_DISEASE = "CHRONIC_DISEASE"
+
+    /**
+     * Suggests a 3-dish Vietnamese family meal tailored to all members' allergies and chronic diseases.
+     */
+    suspend fun suggestMenuForFamily(
+        mealType: String,
+        members: List<FamilyMember>,
+        existingTitles: List<String>
+    ): Result<AiSuggestedMenu> = withContext(Dispatchers.IO) {
+        val apiKey = BuildConfig.GEMINI_API_KEY.trim()
+        if (apiKey.isBlank()) {
+            Log.w(TAG, "GEMINI_API_KEY is blank; skipping AI menu suggestion.")
+            return@withContext Result.failure(IllegalStateException("GEMINI_API_KEY is not configured"))
+        }
+
+        val mealLabel = when (mealType) {
+            Meal.TYPE_BREAKFAST -> "Bữa sáng (BREAKFAST)"
+            Meal.TYPE_DINNER -> "Bữa tối (DINNER)"
+            else -> "Bữa trưa (LUNCH)"
+        }
+        val memberProfilesText = formatMemberProfiles(members)
+        val existingText = if (existingTitles.isEmpty()) {
+            "Không có"
+        } else {
+            existingTitles.joinToString(", ")
+        }
+
+        val prompt = """
+Bạn là chuyên gia dinh dưỡng gia đình Việt Nam. Hãy đề xuất một mâm cơm gia đình Việt Nam gồm đúng 3 món hài hòa cho buổi $mealLabel.
+
+Hồ sơ sức khỏe các thành viên trong gia đình:
+$memberProfilesText
+
+Các món đã có trong ngày (tránh trùng lặp): $existingText
+
+Yêu cầu bắt buộc:
+1. Loại bỏ hoàn toàn mọi nguyên liệu hoặc gia vị có thể gây dị ứng cho bất kỳ thành viên nào.
+2. Điều chỉnh món ăn, nguyên liệu và cách chế biến phù hợp với bệnh nền (ví dụ: giảm muối/mắm với người tăng huyết áp; giảm đường/tinh bột nhanh với người tiểu đường; hạn chế hải sản/thịt đỏ/nội tạng giàu purin với người gout; giảm dầu mỡ/chất béo bão hòa với người mỡ máu...).
+3. Trả về JSON thuần theo đúng schema sau (không kèm markdown hay giải thích ngoài JSON):
+{
+  "summaryReason": "1-2 câu ngắn gọn tiếng Việt giải thích thực đơn phù hợp với thành viên nào",
+  "dishes": [
+    {
+      "title": "Tên món ăn ngắn gọn",
+      "perPersonCalories": 250,
+      "ingredients": ["nguyên liệu 1", "nguyên liệu 2", "nguyên liệu 3"],
+      "note": "Ghi chú ngắn cách chế biến phù hợp sức khỏe"
+    }
+  ]
+}
+        """.trimIndent()
+
+        runCatching {
+            val rawJson = callGeminiApi(apiKey, prompt)
+            parseSuggestedMenu(rawJson)
+        }.onFailure { error ->
+            Log.w(TAG, "suggestMenuForFamily failed: ${error.message}", error)
+        }
+    }
+
+    /**
+     * Checks whether a dish and its ingredients pose allergy or chronic-disease risks for any family member.
+     */
+    suspend fun checkDishHealthSafety(
+        dishTitle: String,
+        ingredients: List<String>,
+        note: String,
+        members: List<FamilyMember>
+    ): Result<DishSafetyAssessment> = withContext(Dispatchers.IO) {
+        val hasAnyMedicalCondition = members.any { member ->
+            member.healthProfile.allergies.any { it.isNotBlank() } ||
+                member.healthProfile.chronicDiseases.any { it.isNotBlank() }
+        }
+        if (!hasAnyMedicalCondition) {
+            return@withContext Result.success(
+                DishSafetyAssessment(
+                    isSafe = true,
+                    riskLevel = RISK_SAFE,
+                    affectedMembers = emptyList(),
+                    advice = ""
+                )
+            )
+        }
+
+        val apiKey = BuildConfig.GEMINI_API_KEY.trim()
+        if (apiKey.isBlank()) {
+            Log.w(TAG, "GEMINI_API_KEY is blank; skipping AI dish safety check.")
+            return@withContext Result.failure(IllegalStateException("GEMINI_API_KEY is not configured"))
+        }
+
+        val memberProfilesText = formatMemberProfiles(members)
+        val ingredientsText = if (ingredients.isEmpty()) "Không liệt kê riêng" else ingredients.joinToString(", ")
+        val noteText = note.ifBlank { "Không có" }
+
+        val prompt = """
+Bạn là chuyên gia dinh dưỡng lâm sàng. Hãy đánh giá độ an toàn của món ăn dưới đây đối với hồ sơ dị ứng và bệnh nền của từng thành viên trong gia đình.
+
+Thông tin món ăn:
+- Tên món: $dishTitle
+- Thành phần: $ingredientsText
+- Ghi chú món ăn: $noteText
+
+Hồ sơ sức khỏe các thành viên:
+$memberProfilesText
+
+Yêu cầu:
+1. Kiểm tra cả nguy cơ dị ứng (kể cả thành phần ẩn phổ biến trong món Việt Nam như tôm/cá/nước mắm/đậu phộng/trứng/sữa...) và nguy cơ làm nặng thêm bệnh nền (tăng huyết áp, tiểu đường, gout, mỡ máu, tim mạch, thận, dạ dày...).
+2. Nếu an toàn cho tất cả thành viên, đặt "isSafe": true, "riskLevel": "SAFE", "affectedMembers": [].
+3. Nếu có rủi ro, đặt "isSafe": false, "riskLevel": "CAUTION" hoặc "DANGER", liệt kê rõ từng thành viên bị ảnh hưởng với "issueType" chỉ nhận "ALLERGY" hoặc "CHRONIC_DISEASE".
+4. Trả về JSON thuần theo đúng schema sau (không kèm markdown hay văn bản ngoài JSON):
+{
+  "isSafe": true,
+  "riskLevel": "SAFE",
+  "affectedMembers": [
+    {
+      "memberName": "Tên thành viên",
+      "issueType": "ALLERGY",
+      "reason": "Lý do ngắn gọn bằng tiếng Việt"
+    }
+  ],
+  "advice": "Lời khuyên ngắn gọn điều chỉnh cách nấu hoặc ăn nếu cần"
+}
+        """.trimIndent()
+
+        runCatching {
+            val rawJson = callGeminiApi(apiKey, prompt)
+            parseSafetyAssessment(rawJson)
+        }.onFailure { error ->
+            Log.w(TAG, "checkDishHealthSafety failed: ${error.message}", error)
+        }
+    }
+
+    /**
+     * Local keyword-based allergy fallback when AI is unavailable or unconfigured.
+     */
+    fun buildLocalAllergyFallback(
+        dishTitle: String,
+        ingredients: List<String>,
+        members: List<FamilyMember>
+    ): DishSafetyAssessment {
+        val haystack = (listOf(dishTitle) + ingredients)
+            .joinToString(" ")
+            .lowercase(Locale.getDefault())
+
+        if (haystack.isBlank()) {
+            return DishSafetyAssessment(
+                isSafe = true,
+                riskLevel = RISK_SAFE,
+                affectedMembers = emptyList(),
+                advice = ""
+            )
+        }
+
+        val warnings = mutableListOf<AffectedMemberWarning>()
+        val seenKeys = mutableSetOf<String>()
+        for (member in members) {
+            val memberName = member.displayName.ifBlank { member.relation.ifBlank { "Thành viên" } }
+            val allergies = member.healthProfile.allergies.map { it.trim() }.filter { it.isNotEmpty() }
+            for (allergy in allergies) {
+                val expanded = expandAllergyTerms(listOf(allergy.lowercase(Locale.getDefault())))
+                if (expanded.any { keyword -> haystack.contains(keyword) }) {
+                    val key = "${memberName}_$allergy"
+                    if (seenKeys.add(key)) {
+                        warnings.add(
+                            AffectedMemberWarning(
+                                memberName = memberName,
+                                issueType = ISSUE_ALLERGY,
+                                reason = "Có khả năng chứa thành phần gây dị ứng ($allergy)."
+                            )
+                        )
+                    }
+                }
+            }
+        }
+
+        return if (warnings.isEmpty()) {
+            DishSafetyAssessment(
+                isSafe = true,
+                riskLevel = RISK_SAFE,
+                affectedMembers = emptyList(),
+                advice = ""
+            )
+        } else {
+            DishSafetyAssessment(
+                isSafe = false,
+                riskLevel = RISK_DANGER,
+                affectedMembers = warnings,
+                advice = "Kiểm tra kỹ nguyên liệu và gia vị trước khi chế biến cho gia đình."
+            )
+        }
+    }
+
+    fun expandAllergyTerms(rawTerms: List<String>): Set<String> {
+        val expanded = mutableSetOf<String>()
+        for (term in rawTerms) {
+            val normalized = term.trim().lowercase(Locale.getDefault())
+            if (normalized.isEmpty()) continue
+            expanded.add(normalized)
+            when {
+                normalized.contains("hải sản") || normalized.contains("hai san") -> {
+                    expanded.addAll(
+                        listOf("hải sản", "tôm", "cua", "cá", "mực", "ngao", "hàu", "ghẹ", "ốc", "sò", "tép", "rong biển")
+                    )
+                }
+                normalized.contains("đậu phộng") || normalized.contains("lạc") -> {
+                    expanded.addAll(listOf("đậu phộng", "lạc"))
+                }
+                normalized.contains("sữa") -> expanded.add("sữa")
+                normalized.contains("trứng") -> expanded.add("trứng")
+                normalized.contains("thịt bò") || normalized == "bò" -> expanded.add("bò")
+                normalized.contains("thịt gà") || normalized == "gà" -> expanded.add("gà")
+            }
+        }
+        return expanded
+    }
+
+    private fun formatMemberProfiles(members: List<FamilyMember>): String {
+        if (members.isEmpty()) return "- Chưa có thông tin thành viên"
+        return members.joinToString("\n") { member ->
+            val name = member.displayName.ifBlank { member.relation.ifBlank { "Thành viên" } }
+            val relationPart = if (member.relation.isNotBlank() && member.relation != name) {
+                " (${member.relation})"
+            } else {
+                ""
+            }
+            val allergies = member.healthProfile.allergies
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .ifEmpty { listOf("Không") }
+                .joinToString(", ")
+            val diseases = member.healthProfile.chronicDiseases
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .ifEmpty { listOf("Không") }
+                .joinToString(", ")
+            "- $name$relationPart: Dị ứng [$allergies]; Bệnh nền [$diseases]"
+        }
+    }
+
+    private fun callGeminiApi(apiKey: String, prompt: String): String {
+        val url = URL("$GEMINI_ENDPOINT?key=$apiKey")
+        val connection = (url.openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = CONNECT_TIMEOUT_MS
+            readTimeout = READ_TIMEOUT_MS
+            doOutput = true
+            setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+        }
+
+        return try {
+            val requestBody = JSONObject().apply {
+                put(
+                    "contents",
+                    JSONArray().put(
+                        JSONObject().put(
+                            "parts",
+                            JSONArray().put(JSONObject().put("text", prompt))
+                        )
+                    )
+                )
+                put(
+                    "generationConfig",
+                    JSONObject().apply {
+                        put("responseMimeType", "application/json")
+                        put("temperature", 0.3)
+                    }
+                )
+            }
+
+            OutputStreamWriter(connection.outputStream, Charsets.UTF_8).use { writer ->
+                writer.write(requestBody.toString())
+                writer.flush()
+            }
+
+            val statusCode = connection.responseCode
+            val stream = if (statusCode in 200..299) connection.inputStream else connection.errorStream
+            val responseText = stream?.let { input ->
+                BufferedReader(InputStreamReader(input, Charsets.UTF_8)).use { it.readText() }
+            }.orEmpty()
+
+            if (statusCode !in 200..299) {
+                throw IllegalStateException("Gemini HTTP $statusCode: $responseText")
+            }
+
+            extractTextFromGeminiResponse(responseText)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun extractTextFromGeminiResponse(responseBody: String): String {
+        val root = JSONObject(responseBody)
+        val candidates = root.optJSONArray("candidates")
+            ?: throw IllegalStateException("Missing candidates in Gemini response")
+        if (candidates.length() == 0) {
+            throw IllegalStateException("Empty candidates in Gemini response")
+        }
+        val firstCandidate = candidates.getJSONObject(0)
+        val content = firstCandidate.optJSONObject("content")
+            ?: throw IllegalStateException("Missing content in Gemini candidate")
+        val parts = content.optJSONArray("parts")
+            ?: throw IllegalStateException("Missing parts in Gemini content")
+        if (parts.length() == 0) {
+            throw IllegalStateException("Empty parts in Gemini content")
+        }
+        val rawText = parts.getJSONObject(0).optString("text", "").trim()
+        if (rawText.isBlank()) {
+            throw IllegalStateException("Empty text in Gemini part")
+        }
+        return stripMarkdownFences(rawText)
+    }
+
+    private fun stripMarkdownFences(text: String): String {
+        var cleaned = text.trim()
+        if (cleaned.startsWith("```")) {
+            val firstNewline = cleaned.indexOf('\n')
+            if (firstNewline != -1) {
+                cleaned = cleaned.substring(firstNewline + 1)
+            }
+            if (cleaned.endsWith("```")) {
+                cleaned = cleaned.substring(0, cleaned.length - 3)
+            }
+        }
+        return cleaned.trim()
+    }
+
+    private fun parseSuggestedMenu(jsonText: String): AiSuggestedMenu {
+        val obj = JSONObject(jsonText)
+        val summaryReason = obj.optString("summaryReason", "").trim()
+        val dishesArray = obj.optJSONArray("dishes")
+            ?: throw IllegalStateException("Missing dishes array in AI menu")
+
+        val dishes = mutableListOf<AiSuggestedDish>()
+        for (i in 0 until dishesArray.length()) {
+            val item = dishesArray.optJSONObject(i) ?: continue
+            val title = item.optString("title", "").trim()
+            if (title.isBlank()) continue
+            val perPersonCalories = item.optInt("perPersonCalories", 200).coerceAtLeast(0)
+            val ingredientsJson = item.optJSONArray("ingredients")
+            val ingredients = mutableListOf<String>()
+            if (ingredientsJson != null) {
+                for (j in 0 until ingredientsJson.length()) {
+                    val ing = ingredientsJson.optString(j, "").trim()
+                    if (ing.isNotEmpty()) ingredients.add(ing)
+                }
+            }
+            val note = item.optString("note", "").trim()
+            dishes.add(
+                AiSuggestedDish(
+                    title = title,
+                    perPersonCalories = perPersonCalories,
+                    ingredients = ingredients,
+                    note = note
+                )
+            )
+        }
+
+        if (dishes.isEmpty()) {
+            throw IllegalStateException("AI returned 0 valid dishes")
+        }
+
+        return AiSuggestedMenu(
+            summaryReason = summaryReason,
+            dishes = dishes.take(3)
+        )
+    }
+
+    private fun parseSafetyAssessment(jsonText: String): DishSafetyAssessment {
+        val obj = JSONObject(jsonText)
+        val isSafe = obj.optBoolean("isSafe", true)
+        val rawRiskLevel = obj.optString("riskLevel", if (isSafe) RISK_SAFE else RISK_CAUTION)
+            .trim()
+            .uppercase(Locale.US)
+        val riskLevel = when (rawRiskLevel) {
+            RISK_SAFE, RISK_CAUTION, RISK_DANGER -> rawRiskLevel
+            else -> if (isSafe) RISK_SAFE else RISK_CAUTION
+        }
+
+        val affectedList = mutableListOf<AffectedMemberWarning>()
+        val affectedArray = obj.optJSONArray("affectedMembers")
+        if (affectedArray != null) {
+            for (i in 0 until affectedArray.length()) {
+                val item = affectedArray.optJSONObject(i) ?: continue
+                val memberName = item.optString("memberName", "Thành viên").trim()
+                    .ifBlank { "Thành viên" }
+                val rawIssueType = item.optString("issueType", ISSUE_CHRONIC_DISEASE)
+                    .trim()
+                    .uppercase(Locale.US)
+                val issueType = if (rawIssueType == ISSUE_ALLERGY) ISSUE_ALLERGY else ISSUE_CHRONIC_DISEASE
+                val reason = item.optString("reason", "").trim()
+                    .ifBlank { "Cần lưu ý khi sử dụng món ăn này." }
+                affectedList.add(
+                    AffectedMemberWarning(
+                        memberName = memberName,
+                        issueType = issueType,
+                        reason = reason
+                    )
+                )
+            }
+        }
+
+        val finalIsSafe = isSafe && affectedList.isEmpty()
+        val advice = obj.optString("advice", "").trim()
+
+        return DishSafetyAssessment(
+            isSafe = finalIsSafe,
+            riskLevel = if (finalIsSafe) RISK_SAFE else riskLevel,
+            affectedMembers = affectedList,
+            advice = advice
+        )
+    }
+}

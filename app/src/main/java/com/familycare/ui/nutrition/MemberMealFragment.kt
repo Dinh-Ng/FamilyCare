@@ -815,23 +815,14 @@ class MemberMealFragment : Fragment() {
                 rawNote
             }
 
-            val allergyWarnings = findAllergyConflicts(title, dishes)
-            if (allergyWarnings.isNotEmpty()) {
-                AlertDialog.Builder(ctx)
-                    .setTitle("Cảnh báo dị ứng gia đình")
-                    .setMessage(
-                        "Món \"$title\" có thể chứa thành phần gây dị ứng:\n" +
-                            allergyWarnings.joinToString("\n") { "• $it" } +
-                            "\n\nBạn vẫn muốn lưu món này?"
-                    )
-                    .setPositiveButton("Vẫn lưu") { _, _ ->
-                        dialog.dismiss()
-                        saveMeal(familyId, existingMeal, mealType, title, calories, dishes, note)
-                    }
-                    .setNegativeButton("Kiểm tra lại", null)
-                    .show()
-            } else {
-                dialog.dismiss()
+            verifyDishSafetyAndSave(
+                dialog = dialog,
+                btnSave = btnSave,
+                title = title,
+                dishes = dishes,
+                note = note,
+                familyMembers = familyMembers
+            ) {
                 saveMeal(familyId, existingMeal, mealType, title, calories, dishes, note)
             }
         }
@@ -904,41 +895,6 @@ class MemberMealFragment : Fragment() {
                 ).show()
             }
         }
-    }
-
-    private fun findAllergyConflicts(title: String, dishes: List<String>): List<String> {
-        val haystack = (listOf(title) + dishes).joinToString(" ").lowercase(Locale.getDefault())
-        if (haystack.isBlank()) return emptyList()
-
-        val conflicts = mutableListOf<String>()
-        for (member in familyMembers) {
-            val memberName = member.displayName.ifBlank { member.relation.ifBlank { "Thành viên" } }
-            val allergies = member.healthProfile.allergies.map { it.trim() }.filter { it.isNotEmpty() }
-            for (allergy in allergies) {
-                val expanded = expandAllergyTerms(allergy.lowercase(Locale.getDefault()))
-                if (expanded.any { keyword -> haystack.contains(keyword) }) {
-                    conflicts.add("$memberName (Dị ứng: $allergy)")
-                }
-            }
-        }
-        return conflicts.distinct()
-    }
-
-    private fun expandAllergyTerms(term: String): Set<String> {
-        val expanded = mutableSetOf(term)
-        when {
-            term.contains("hải sản") || term.contains("hai san") -> {
-                expanded.addAll(
-                    listOf("hải sản", "tôm", "cua", "cá", "mực", "ngao", "hàu", "ghẹ", "ốc", "sò", "tép", "rong biển")
-                )
-            }
-            term.contains("đậu phộng") || term.contains("lạc") -> expanded.addAll(listOf("đậu phộng", "lạc"))
-            term.contains("sữa") -> expanded.add("sữa")
-            term.contains("trứng") -> expanded.add("trứng")
-            term.contains("thịt bò") || term == "bò" -> expanded.add("bò")
-            term.contains("thịt gà") || term == "gà" -> expanded.add("gà")
-        }
-        return expanded
     }
 
     private fun setLoading(loading: Boolean) {

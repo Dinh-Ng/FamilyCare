@@ -24,6 +24,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.familycare.HomeActivity
 import com.familycare.R
+import com.familycare.data.ai.NutritionAiAdvisor
 import com.familycare.data.model.FamilyMember
 import com.familycare.data.model.Meal
 import com.familycare.data.repository.FamilyRepository
@@ -846,23 +847,14 @@ class NutritionFragment : Fragment() {
                 rawNote
             }
 
-            val allergyWarnings = findAllergyConflicts(title, dishes)
-            if (allergyWarnings.isNotEmpty()) {
-                AlertDialog.Builder(ctx)
-                    .setTitle("Cảnh báo dị ứng gia đình")
-                    .setMessage(
-                        "Món \"$title\" có thể chứa thành phần gây dị ứng:\n" +
-                            allergyWarnings.joinToString("\n") { "• $it" } +
-                            "\n\nBạn vẫn muốn lưu món này?"
-                    )
-                    .setPositiveButton("Vẫn lưu") { _, _ ->
-                        dialog.dismiss()
-                        saveMeal(familyId, existingMeal, chosenType, title, calories, dishes, note)
-                    }
-                    .setNegativeButton("Kiểm tra lại", null)
-                    .show()
-            } else {
-                dialog.dismiss()
+            verifyDishSafetyAndSave(
+                dialog = dialog,
+                btnSave = btnSave,
+                title = title,
+                dishes = dishes,
+                note = note,
+                familyMembers = familyMembers
+            ) {
                 saveMeal(familyId, existingMeal, chosenType, title, calories, dishes, note)
             }
         }
@@ -977,6 +969,78 @@ class NutritionFragment : Fragment() {
         }
         if (isMutating) return
 
+        val existingDayTitles = currentMeals
+            .map { it.title.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+        val dateKey = selectedDateFlow.value
+        val uid = sessionManager.getUid().orEmpty()
+        val memberCount = familyMembers.size.coerceAtLeast(1)
+        val originalButtonText = btnChangeMenu.text
+
+        setLoading(true)
+        btnChangeMenu.text = "AI đang gợi ý thực đơn..."
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val aiResult = NutritionAiAdvisor.suggestMenuForFamily(
+                mealType = selectedMealType,
+                members = familyMembers,
+                existingTitles = existingDayTitles
+            )
+
+            if (!isAdded || view == null) return@launch
+
+            val aiMenu = aiResult.getOrNull()
+            if (aiMenu != null && aiMenu.dishes.isNotEmpty()) {
+                var successCount = 0
+                var lastError: Throwable? = null
+
+                for (dish in aiMenu.dishes) {
+                    val noteParts = buildList {
+                        if (dish.note.isNotBlank()) add(dish.note)
+                        if (aiMenu.summaryReason.isNotBlank()) add(aiMenu.summaryReason)
+                        add("Gợi ý tham khảo dinh dưỡng")
+                    }
+                    val meal = Meal(
+                        date = dateKey,
+                        mealType = selectedMealType,
+                        title = dish.title,
+                        calories = dish.perPersonCalories * memberCount,
+                        dishes = dish.ingredients,
+                        note = noteParts.joinToString(" • "),
+                        createdBy = uid
+                    )
+                    mealRepository.addMeal(familyId, meal)
+                        .onSuccess { successCount++ }
+                        .onFailure { lastError = it }
+                }
+
+                if (!isAdded || view == null) return@launch
+                setLoading(false)
+                btnChangeMenu.text = originalButtonText
+
+                if (successCount > 0) {
+                    Toast.makeText(
+                        requireContext(),
+                        "AI đã gợi ý $successCount món cho ${mealTypeLabel(selectedMealType).lowercase()}.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    Toast.makeText(
+                        requireContext(),
+                        lastError?.localizedMessage ?: "Không thể lưu thực đơn gợi ý.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+                return@launch
+            }
+
+            // Fallback về SAMPLE_MENU_BANK + bộ lọc từ khóa dị ứng hiện có
+            addFallbackSampleMealSet(familyId, originalButtonText)
+        }
+    }
+
+    private suspend fun addFallbackSampleMealSet(familyId: String, originalButtonText: CharSequence) {
         val setsForType = SAMPLE_MENU_BANK[selectedMealType].orEmpty()
         val allergyKeywords = collectExpandedAllergyKeywords()
 
@@ -987,8 +1051,10 @@ class NutritionFragment : Fragment() {
         }
 
         if (safeSets.isEmpty()) {
+            setLoading(false)
+            btnChangeMenu.text = originalButtonText
             Toast.makeText(
-                ctx,
+                requireContext(),
                 "Không tìm thấy mâm cơm mẫu phù hợp với toàn bộ dị ứng của gia đình. Vui lòng thêm món thủ công.",
                 Toast.LENGTH_LONG
             ).show()
@@ -1012,48 +1078,46 @@ class NutritionFragment : Fragment() {
         val memberCount = familyMembers.size.coerceAtLeast(1)
         val hasAllergies = familyMembers.any { it.healthProfile.allergies.any { a -> a.isNotBlank() } }
 
-        setLoading(true)
-        viewLifecycleOwner.lifecycleScope.launch {
-            var successCount = 0
-            var lastError: Throwable? = null
+        var successCount = 0
+        var lastError: Throwable? = null
 
-            for (item in chosenSet.items) {
-                val finalNote = if (hasAllergies) {
-                    "${item.note} • Đã lọc an toàn theo dị ứng gia đình"
-                } else {
-                    item.note
-                }
-                val meal = Meal(
-                    date = dateKey,
-                    mealType = selectedMealType,
-                    title = item.title,
-                    calories = item.calories * memberCount,
-                    dishes = item.dishes,
-                    note = finalNote,
-                    createdBy = uid
-                )
-                mealRepository.addMeal(familyId, meal)
-                    .onSuccess { successCount++ }
-                    .onFailure { lastError = it }
-            }
-
-            if (!isAdded || view == null) return@launch
-            setLoading(false)
-
-            if (successCount > 0) {
-                val suffix = if (hasAllergies) " (đã lọc an toàn dị ứng)" else ""
-                Toast.makeText(
-                    requireContext(),
-                    "Đã thêm bộ $successCount món gợi ý cho ${mealTypeLabel(selectedMealType).lowercase()}$suffix.",
-                    Toast.LENGTH_SHORT
-                ).show()
+        for (item in chosenSet.items) {
+            val finalNote = if (hasAllergies) {
+                "${item.note} • Đã lọc an toàn theo dị ứng gia đình"
             } else {
-                Toast.makeText(
-                    requireContext(),
-                    lastError?.localizedMessage ?: "Không thể thêm gợi ý thực đơn.",
-                    Toast.LENGTH_SHORT
-                ).show()
+                item.note
             }
+            val meal = Meal(
+                date = dateKey,
+                mealType = selectedMealType,
+                title = item.title,
+                calories = item.calories * memberCount,
+                dishes = item.dishes,
+                note = finalNote,
+                createdBy = uid
+            )
+            mealRepository.addMeal(familyId, meal)
+                .onSuccess { successCount++ }
+                .onFailure { lastError = it }
+        }
+
+        if (!isAdded || view == null) return
+        setLoading(false)
+        btnChangeMenu.text = originalButtonText
+
+        if (successCount > 0) {
+            val suffix = if (hasAllergies) " (đã lọc an toàn dị ứng)" else ""
+            Toast.makeText(
+                requireContext(),
+                "Đã dùng thực đơn mẫu dự phòng ($successCount món) cho ${mealTypeLabel(selectedMealType).lowercase()}$suffix.",
+                Toast.LENGTH_SHORT
+            ).show()
+        } else {
+            Toast.makeText(
+                requireContext(),
+                lastError?.localizedMessage ?: "Không thể thêm gợi ý thực đơn.",
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 
@@ -1062,47 +1126,7 @@ class NutritionFragment : Fragment() {
             .flatMap { it.healthProfile.allergies }
             .map { it.trim().lowercase(Locale.getDefault()) }
             .filter { it.isNotEmpty() }
-        return expandAllergyTerms(raw)
-    }
-
-    private fun findAllergyConflicts(title: String, dishes: List<String>): List<String> {
-        val haystack = (listOf(title) + dishes).joinToString(" ").lowercase(Locale.getDefault())
-        if (haystack.isBlank()) return emptyList()
-
-        val conflicts = mutableListOf<String>()
-        for (member in familyMembers) {
-            val memberName = member.displayName.ifBlank { member.relation.ifBlank { "Thành viên" } }
-            val allergies = member.healthProfile.allergies.map { it.trim() }.filter { it.isNotEmpty() }
-            for (allergy in allergies) {
-                val expanded = expandAllergyTerms(listOf(allergy.lowercase(Locale.getDefault())))
-                if (expanded.any { keyword -> haystack.contains(keyword) }) {
-                    conflicts.add("$memberName (Dị ứng: $allergy)")
-                }
-            }
-        }
-        return conflicts.distinct()
-    }
-
-    private fun expandAllergyTerms(rawTerms: List<String>): Set<String> {
-        val expanded = mutableSetOf<String>()
-        for (term in rawTerms) {
-            expanded.add(term)
-            when {
-                term.contains("hải sản") || term.contains("hai san") -> {
-                    expanded.addAll(
-                        listOf("hải sản", "tôm", "cua", "cá", "mực", "ngao", "hàu", "ghẹ", "ốc", "sò", "tép", "rong biển")
-                    )
-                }
-                term.contains("đậu phộng") || term.contains("lạc") -> {
-                    expanded.addAll(listOf("đậu phộng", "lạc"))
-                }
-                term.contains("sữa") -> expanded.add("sữa")
-                term.contains("trứng") -> expanded.add("trứng")
-                term.contains("thịt bò") || term == "bò" -> expanded.add("bò")
-                term.contains("thịt gà") || term == "gà" -> expanded.add("gà")
-            }
-        }
-        return expanded
+        return NutritionAiAdvisor.expandAllergyTerms(raw)
     }
 
     private fun setMatchesAllergies(set: SampleMealSet, allergyKeywords: Set<String>): Boolean {
@@ -1485,5 +1509,74 @@ class NutritionFragment : Fragment() {
                 )
             )
         )
+    }
+}
+
+internal fun Fragment.verifyDishSafetyAndSave(
+    dialog: BottomSheetDialog,
+    btnSave: TextView,
+    title: String,
+    dishes: List<String>,
+    note: String,
+    familyMembers: List<FamilyMember>,
+    onConfirmSave: () -> Unit
+) {
+    val originalSaveText = btnSave.text
+    btnSave.isEnabled = false
+    btnSave.text = "Đang kiểm tra sức khỏe..."
+
+    viewLifecycleOwner.lifecycleScope.launch {
+        val assessment = NutritionAiAdvisor.checkDishHealthSafety(
+            dishTitle = title,
+            ingredients = dishes,
+            note = note,
+            members = familyMembers
+        ).getOrElse {
+            NutritionAiAdvisor.buildLocalAllergyFallback(
+                dishTitle = title,
+                ingredients = dishes,
+                members = familyMembers
+            )
+        }
+
+        if (!isAdded || view == null || !dialog.isShowing) return@launch
+
+        btnSave.isEnabled = true
+        btnSave.text = originalSaveText
+
+        if (assessment.isSafe) {
+            dialog.dismiss()
+            onConfirmSave()
+            return@launch
+        }
+
+        val ctx = context ?: return@launch
+        val details = buildString {
+            append("Món \"$title\" có thể không phù hợp với một số thành viên:\n\n")
+            if (assessment.affectedMembers.isNotEmpty()) {
+                assessment.affectedMembers.forEach { affected ->
+                    val issueTag = if (affected.issueType == NutritionAiAdvisor.ISSUE_ALLERGY) {
+                        "[Dị ứng]"
+                    } else {
+                        "[Bệnh nền]"
+                    }
+                    append("• ${affected.memberName} $issueTag: ${affected.reason}\n")
+                }
+            }
+            if (assessment.advice.isNotBlank()) {
+                append("\nGợi ý điều chỉnh: ${assessment.advice}\n")
+            }
+            append("\nLưu ý: Thông tin chỉ mang tính tham khảo dinh dưỡng, không thay thế chỉ định của bác sĩ.")
+        }
+
+        AlertDialog.Builder(ctx)
+            .setTitle("Cảnh báo sức khỏe gia đình")
+            .setMessage(details)
+            .setPositiveButton("Vẫn lưu món") { _, _ ->
+                dialog.dismiss()
+                onConfirmSave()
+            }
+            .setNegativeButton("Quay lại sửa", null)
+            .show()
     }
 }
