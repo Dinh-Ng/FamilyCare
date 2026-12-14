@@ -32,6 +32,7 @@ object MedicationAlarmScheduler {
 
     const val ACTION_MEDICATION_ALARM = "com.familycare.ACTION_MEDICATION_ALARM"
     const val EXTRA_MED_ID = "extra_med_id"
+    const val EXTRA_MEMBER_ID = "extra_member_id"
     const val EXTRA_MED_NAME = "extra_med_name"
     const val EXTRA_DOSAGE = "extra_dosage"
     const val EXTRA_MEAL_TIMING = "extra_meal_timing"
@@ -42,6 +43,7 @@ object MedicationAlarmScheduler {
 
     internal data class CachedAlarmEntry(
         val medId: String,
+        val memberId: String = "",
         val medName: String,
         val dosage: String,
         val mealTiming: String,
@@ -101,6 +103,7 @@ object MedicationAlarmScheduler {
             for (time in times) {
                 val entry = CachedAlarmEntry(
                     medId = med.id,
+                    memberId = med.memberId.trim(),
                     medName = med.name,
                     dosage = med.dosage,
                     mealTiming = med.mealTiming,
@@ -126,6 +129,7 @@ object MedicationAlarmScheduler {
     fun scheduleNextOccurrence(
         context: Context,
         medId: String,
+        memberId: String = "",
         medName: String,
         dosage: String,
         mealTiming: String,
@@ -139,6 +143,7 @@ object MedicationAlarmScheduler {
         val cached = loadCachedEntries(appContext)
         val cachedEntry = cached.firstOrNull { it.medId == medId && it.time == time } ?: return
 
+        val resolvedMemberId = memberId.trim().ifBlank { cachedEntry.memberId }
         val resolvedDays = (daysOfWeek ?: cachedEntry.daysOfWeek)
             .filter { it in Calendar.SUNDAY..Calendar.SATURDAY }
             .distinct()
@@ -146,6 +151,7 @@ object MedicationAlarmScheduler {
 
         val entry = CachedAlarmEntry(
             medId = medId,
+            memberId = resolvedMemberId,
             medName = medName,
             dosage = dosage,
             mealTiming = mealTiming,
@@ -277,6 +283,7 @@ object MedicationAlarmScheduler {
         return Intent(appContext, MedicationAlarmReceiver::class.java).apply {
             action = ACTION_MEDICATION_ALARM
             putExtra(EXTRA_MED_ID, entry.medId)
+            putExtra(EXTRA_MEMBER_ID, entry.memberId)
             putExtra(EXTRA_MED_NAME, entry.medName)
             putExtra(EXTRA_DOSAGE, entry.dosage)
             putExtra(EXTRA_MEAL_TIMING, entry.mealTiming)
@@ -305,6 +312,7 @@ object MedicationAlarmScheduler {
         val detailIntent = ReminderAlertDetailActivity.createIntent(
             context = appContext,
             medId = entry.medId,
+            memberId = entry.memberId,
             medName = entry.medName,
             dosage = entry.dosage,
             mealTiming = entry.mealTiming,
@@ -423,6 +431,7 @@ object MedicationAlarmScheduler {
                     add(
                         CachedAlarmEntry(
                             medId = medId,
+                            memberId = obj.optString("memberId"),
                             medName = medName,
                             dosage = obj.optString("dosage"),
                             mealTiming = obj.optString("mealTiming"),
@@ -445,6 +454,7 @@ object MedicationAlarmScheduler {
         for (entry in entries) {
             val obj = JSONObject().apply {
                 put("medId", entry.medId)
+                put("memberId", entry.memberId)
                 put("medName", entry.medName)
                 put("dosage", entry.dosage)
                 put("mealTiming", entry.mealTiming)

@@ -3,6 +3,7 @@ package com.familycare.notification
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.widget.ImageButton
 import android.widget.ImageView
@@ -28,6 +29,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 class ReminderAlertDetailActivity : AppCompatActivity() {
@@ -158,13 +160,17 @@ class ReminderAlertDetailActivity : AppCompatActivity() {
         val cachedEntry = MedicationAlarmScheduler.findCachedEntry(this, rawMedId, rawTime)
 
         medId = rawMedId
+        memberId = sourceIntent?.getStringExtra(EXTRA_MEMBER_ID)
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?: cachedEntry?.memberId.orEmpty()
         scheduledTime = MedicationRepository.normalizeTime(
             rawTime.ifBlank { cachedEntry?.time.orEmpty() }
         ).ifBlank { "08:00" }
         scheduledDate = sourceIntent?.getStringExtra(EXTRA_SCHEDULED_DATE)
             ?.trim()
             ?.takeIf { it.isNotBlank() }
-            ?: MedicationUiHelper.todayDateString()
+            ?: SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         medName = sourceIntent?.getStringExtra(EXTRA_MED_NAME)
             ?.trim()
             ?.takeIf { it.isNotBlank() }
@@ -193,7 +199,6 @@ class ReminderAlertDetailActivity : AppCompatActivity() {
         }
 
         currentStatus = MedicationLog.STATUS_PENDING
-        memberId = ""
         renderReminderDetails()
         syncStatusFromFirestore()
     }
@@ -321,20 +326,29 @@ class ReminderAlertDetailActivity : AppCompatActivity() {
             return
         }
 
-        val resolvedMemberId = memberId.ifBlank { sessionManager.getUid().orEmpty() }
+        val effectiveMemberId = memberId.trim().ifBlank { sessionManager.getUid().orEmpty() }
+        val effectiveDate = scheduledDate.trim().ifBlank {
+            SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        }
+        val normalizedTime = MedicationRepository.normalizeTime(scheduledTime)
         setSubmittingState(true, targetStatus)
 
         lifecycleScope.launch {
-            medicationRepository.updateMedicationLogStatus(
+            Log.d(
+                "ReminderAlertDebug",
+                "updateLog familyId=$familyId, logId=${MedicationRepository.buildLogId(medId, effectiveDate, normalizedTime)}, memberId=$effectiveMemberId, date=$effectiveDate, time=$normalizedTime, status=$targetStatus"
+            )
+            val result = medicationRepository.updateMedicationLogStatus(
                 familyId = familyId,
                 medId = medId,
                 medName = medName,
                 dosage = dosage,
-                memberId = resolvedMemberId,
-                date = scheduledDate,
-                scheduledTime = scheduledTime,
+                memberId = effectiveMemberId,
+                date = effectiveDate,
+                scheduledTime = normalizedTime,
                 status = targetStatus
-            ).onSuccess {
+            )
+            if (result.isSuccess) {
                 if (notificationId != 0) {
                     NotificationManagerCompat.from(this@ReminderAlertDetailActivity)
                         .cancel(notificationId)
@@ -351,11 +365,13 @@ class ReminderAlertDetailActivity : AppCompatActivity() {
                 }
                 Toast.makeText(this@ReminderAlertDetailActivity, message, Toast.LENGTH_SHORT).show()
                 navigateBackOrHome()
-            }.onFailure { error ->
+            } else {
+                val error = result.exceptionOrNull()
+                Log.e("ReminderAlertDebug", "Failed to update medication log", error)
                 setSubmittingState(false, targetStatus)
                 Toast.makeText(
                     this@ReminderAlertDetailActivity,
-                    error.localizedMessage ?: "Không thể cập nhật trạng thái.",
+                    error?.localizedMessage ?: "Không thể cập nhật trạng thái.",
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -421,6 +437,7 @@ class ReminderAlertDetailActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_MED_ID = "extra_med_id"
+        const val EXTRA_MEMBER_ID = "extra_member_id"
         const val EXTRA_MED_NAME = "extra_med_name"
         const val EXTRA_DOSAGE = "extra_dosage"
         const val EXTRA_MEAL_TIMING = "extra_meal_timing"
@@ -432,6 +449,7 @@ class ReminderAlertDetailActivity : AppCompatActivity() {
         fun createIntent(
             context: Context,
             medId: String,
+            memberId: String = "",
             medName: String,
             dosage: String,
             mealTiming: String,
@@ -443,6 +461,7 @@ class ReminderAlertDetailActivity : AppCompatActivity() {
             return Intent(context, ReminderAlertDetailActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                 putExtra(EXTRA_MED_ID, medId)
+                putExtra(EXTRA_MEMBER_ID, memberId)
                 putExtra(EXTRA_MED_NAME, medName)
                 putExtra(EXTRA_DOSAGE, dosage)
                 putExtra(EXTRA_MEAL_TIMING, mealTiming)

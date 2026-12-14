@@ -13,6 +13,9 @@ import androidx.core.content.ContextCompat
 import com.familycare.R
 import com.familycare.data.repository.MedicationRepository
 import com.familycare.util.MedicationUiHelper
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * Displays a local medication reminder notification when an [AlarmManager] trigger fires
@@ -26,6 +29,10 @@ class MedicationAlarmReceiver : BroadcastReceiver() {
         val rawTime = intent.getStringExtra(MedicationAlarmScheduler.EXTRA_TIME).orEmpty()
         val cachedEntry = MedicationAlarmScheduler.findCachedEntry(appContext, medId, rawTime)
 
+        val memberId = intent.getStringExtra(MedicationAlarmScheduler.EXTRA_MEMBER_ID)
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?: cachedEntry?.memberId.orEmpty()
         val medName = intent.getStringExtra(MedicationAlarmScheduler.EXTRA_MED_NAME)
             ?.takeIf { it.isNotBlank() } ?: cachedEntry?.medName.orEmpty()
         val dosage = intent.getStringExtra(MedicationAlarmScheduler.EXTRA_DOSAGE)
@@ -70,10 +77,11 @@ class MedicationAlarmReceiver : BroadcastReceiver() {
 
         val requestCode = MedicationAlarmScheduler.buildRequestCode(medId, time)
         val normalizedTime = MedicationRepository.normalizeTime(time)
-        val scheduledDate = MedicationUiHelper.todayDateString()
+        val scheduledDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         val detailIntent = ReminderAlertDetailActivity.createIntent(
             context = appContext,
             medId = medId,
+            memberId = memberId,
             medName = medName,
             dosage = dosage,
             mealTiming = mealTiming,
@@ -122,6 +130,7 @@ class MedicationAlarmReceiver : BroadcastReceiver() {
         MedicationAlarmScheduler.scheduleNextOccurrence(
             context = appContext,
             medId = medId,
+            memberId = memberId,
             medName = medName,
             dosage = dosage,
             mealTiming = mealTiming,
