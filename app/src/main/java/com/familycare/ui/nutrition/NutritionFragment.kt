@@ -10,10 +10,12 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
@@ -24,6 +26,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.familycare.HomeActivity
 import com.familycare.R
+import com.familycare.data.ai.AiSuggestedDish
+import com.familycare.data.ai.AiSuggestedMenu
 import com.familycare.data.ai.NutritionAiAdvisor
 import com.familycare.data.model.FamilyMember
 import com.familycare.data.model.Meal
@@ -40,6 +44,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -219,7 +224,7 @@ class NutritionFragment : Fragment() {
             showAddOrEditMealDialog(existingMeal = null)
         }
         btnChangeMenu.setOnClickListener {
-            addSuggestedSampleMealSet()
+            showMealSuggestionConfigDialog()
         }
     }
 
@@ -960,7 +965,7 @@ class NutritionFragment : Fragment() {
             .show()
     }
 
-    private fun addSuggestedSampleMealSet() {
+    private fun showMealSuggestionConfigDialog() {
         val ctx = context ?: return
         val familyId = sessionManager.getFamilyId().orEmpty()
         if (familyId.isBlank()) {
@@ -969,43 +974,381 @@ class NutritionFragment : Fragment() {
         }
         if (isMutating) return
 
-        val existingDayTitles = currentMeals
-            .map { it.title.trim() }
-            .filter { it.isNotEmpty() }
-            .distinct()
-        val dateKey = selectedDateFlow.value
-        val uid = sessionManager.getUid().orEmpty()
-        val memberCount = familyMembers.size.coerceAtLeast(1)
-        val originalButtonText = btnChangeMenu.text
+        val dialog = BottomSheetDialog(ctx)
+        val sheetView = LayoutInflater.from(ctx).inflate(R.layout.dialog_meal_suggestion_config, null)
+        dialog.setContentView(sheetView)
+        dialog.behavior.skipCollapsed = true
+        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
 
-        setLoading(true)
-        btnChangeMenu.text = "AI đang gợi ý thực đơn..."
+        val tvSubtitle = sheetView.findViewById<TextView>(R.id.tvSuggestConfigSubtitle)
+        val btnClose = sheetView.findViewById<ImageView>(R.id.btnCloseSuggestConfig)
+        val btnBreakfast = sheetView.findViewById<TextView>(R.id.btnSuggestTypeBreakfast)
+        val btnLunch = sheetView.findViewById<TextView>(R.id.btnSuggestTypeLunch)
+        val btnDinner = sheetView.findViewById<TextView>(R.id.btnSuggestTypeDinner)
+        val btnDecrease = sheetView.findViewById<TextView>(R.id.btnSuggestDecreaseServing)
+        val tvServingCount = sheetView.findViewById<TextView>(R.id.tvSuggestServingCount)
+        val btnIncrease = sheetView.findViewById<TextView>(R.id.btnSuggestIncreaseServing)
+        val btnQuickOne = sheetView.findViewById<TextView>(R.id.btnSuggestQuickOne)
+        val btnQuickFamily = sheetView.findViewById<TextView>(R.id.btnSuggestQuickFamily)
+        val tvHealthSummary = sheetView.findViewById<TextView>(R.id.tvSuggestHealthSummary)
+        val btnCancel = sheetView.findViewById<TextView>(R.id.btnCancelSuggestConfig)
+        val btnConfirm = sheetView.findViewById<TextView>(R.id.btnConfirmGenerateSuggestion)
 
-        viewLifecycleOwner.lifecycleScope.launch {
-            val aiResult = NutritionAiAdvisor.suggestMenuForFamily(
-                mealType = selectedMealType,
-                members = familyMembers,
-                existingTitles = existingDayTitles
+        tvSubtitle.text = "Cho ngày ${formatSubtitleDate(selectedDateFlow.value)}"
+        tvHealthSummary.text = buildFamilyHealthSummaryText()
+
+        var chosenMealType = selectedMealType
+        val familySize = familyMembers.size.coerceAtLeast(1)
+        val maxServings = maxOf(familySize, 20)
+        var chosenServingCount = familySize
+
+        val selectedTextColor = ContextCompat.getColor(ctx, R.color.on_primary)
+        val unselectedTextColor = ContextCompat.getColor(ctx, R.color.on_surface_variant)
+
+        if (familySize > 1) {
+            btnQuickFamily.visibility = View.VISIBLE
+            btnQuickFamily.text = "Cả nhà ($familySize người)"
+        } else {
+            btnQuickFamily.visibility = View.GONE
+        }
+
+        fun updateMealTypePills() {
+            listOf(
+                btnBreakfast to Meal.TYPE_BREAKFAST,
+                btnLunch to Meal.TYPE_LUNCH,
+                btnDinner to Meal.TYPE_DINNER
+            ).forEach { (pill, type) ->
+                val isSelected = chosenMealType == type
+                pill.setBackgroundResource(
+                    if (isSelected) R.drawable.bg_btn_primary_teal else R.drawable.bg_btn_cancel_pill
+                )
+                pill.setTextColor(if (isSelected) selectedTextColor else unselectedTextColor)
+            }
+        }
+
+        fun updateServingUi() {
+            tvServingCount.text = "$chosenServingCount người"
+            btnDecrease.isEnabled = chosenServingCount > 1
+            btnDecrease.alpha = if (chosenServingCount > 1) 1f else 0.4f
+            btnIncrease.isEnabled = chosenServingCount < maxServings
+            btnIncrease.alpha = if (chosenServingCount < maxServings) 1f else 0.4f
+
+            val isOneSelected = chosenServingCount == 1
+            btnQuickOne.setBackgroundResource(
+                if (isOneSelected) R.drawable.bg_btn_primary_teal else R.drawable.bg_btn_cancel_pill
             )
+            btnQuickOne.setTextColor(if (isOneSelected) selectedTextColor else unselectedTextColor)
 
-            if (!isAdded || view == null) return@launch
+            if (familySize > 1) {
+                val isFamilySelected = chosenServingCount == familySize
+                btnQuickFamily.setBackgroundResource(
+                    if (isFamilySelected) R.drawable.bg_btn_primary_teal else R.drawable.bg_btn_cancel_pill
+                )
+                btnQuickFamily.setTextColor(
+                    if (isFamilySelected) selectedTextColor else unselectedTextColor
+                )
+            }
+        }
 
-            val aiMenu = aiResult.getOrNull()
-            if (aiMenu != null && aiMenu.dishes.isNotEmpty()) {
+        updateMealTypePills()
+        updateServingUi()
+
+        btnBreakfast.setOnClickListener {
+            chosenMealType = Meal.TYPE_BREAKFAST
+            updateMealTypePills()
+        }
+        btnLunch.setOnClickListener {
+            chosenMealType = Meal.TYPE_LUNCH
+            updateMealTypePills()
+        }
+        btnDinner.setOnClickListener {
+            chosenMealType = Meal.TYPE_DINNER
+            updateMealTypePills()
+        }
+
+        btnDecrease.setOnClickListener {
+            if (chosenServingCount > 1) {
+                chosenServingCount -= 1
+                updateServingUi()
+            }
+        }
+        btnIncrease.setOnClickListener {
+            if (chosenServingCount < maxServings) {
+                chosenServingCount += 1
+                updateServingUi()
+            }
+        }
+        btnQuickOne.setOnClickListener {
+            chosenServingCount = 1
+            updateServingUi()
+        }
+        btnQuickFamily.setOnClickListener {
+            chosenServingCount = familySize
+            updateServingUi()
+        }
+
+        btnClose.setOnClickListener { dialog.dismiss() }
+        btnCancel.setOnClickListener { dialog.dismiss() }
+        btnConfirm.setOnClickListener {
+            dialog.dismiss()
+            showMealSuggestionPickerDialog(chosenMealType, chosenServingCount)
+        }
+
+        dialog.show()
+    }
+
+    private fun buildFamilyHealthSummaryText(): String {
+        val alerts = familyMembers.mapNotNull { member ->
+            val allergies = member.healthProfile.allergies.map { it.trim() }.filter { it.isNotEmpty() }
+            val diseases = member.healthProfile.chronicDiseases.map { it.trim() }.filter { it.isNotEmpty() }
+            if (allergies.isEmpty() && diseases.isEmpty()) {
+                null
+            } else {
+                val details = buildList {
+                    if (allergies.isNotEmpty()) add("Dị ứng: ${allergies.joinToString(", ")}")
+                    if (diseases.isNotEmpty()) add("Bệnh nền: ${diseases.joinToString(", ")}")
+                }
+                val name = member.displayName.ifBlank { member.relation.ifBlank { "Thành viên" } }
+                "$name (${details.joinToString("; ")})"
+            }
+        }
+        return if (alerts.isEmpty()) {
+            "Chưa có ghi nhận dị ứng hoặc bệnh nền. Hệ thống sẽ gợi ý thực đơn cân đối cho gia đình."
+        } else {
+            "Tự động né tránh & điều chỉnh theo: ${alerts.joinToString(" • ")}"
+        }
+    }
+
+    private fun showMealSuggestionPickerDialog(chosenMealType: String, chosenServingCount: Int) {
+        val ctx = context ?: return
+        val familyId = sessionManager.getFamilyId().orEmpty()
+        if (familyId.isBlank()) return
+
+        val dialog = BottomSheetDialog(ctx)
+        val sheetView = LayoutInflater.from(ctx).inflate(R.layout.dialog_meal_suggestion_picker, null)
+        dialog.setContentView(sheetView)
+        dialog.behavior.skipCollapsed = true
+        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+
+        val tvMealTitle = sheetView.findViewById<TextView>(R.id.tvPickerMealTitle)
+        val tvMealSubtitle = sheetView.findViewById<TextView>(R.id.tvPickerMealSubtitle)
+        val btnClose = sheetView.findViewById<ImageView>(R.id.btnCloseSuggestionPicker)
+        val layoutReasonBanner = sheetView.findViewById<LinearLayout>(R.id.layoutPickerReasonBanner)
+        val tvReasonText = sheetView.findViewById<TextView>(R.id.tvPickerReasonText)
+        val layoutLoading = sheetView.findViewById<LinearLayout>(R.id.layoutPickerLoading)
+        val layoutToolbar = sheetView.findViewById<LinearLayout>(R.id.layoutPickerToolbar)
+        val btnToggleSelectAll = sheetView.findViewById<TextView>(R.id.btnToggleSelectAllDishes)
+        val tvSelectedCount = sheetView.findViewById<TextView>(R.id.tvSelectedDishCount)
+        val scrollDishes = sheetView.findViewById<View>(R.id.scrollPickerDishes)
+        val dishesContainer = sheetView.findViewById<LinearLayout>(R.id.suggestedDishesContainer)
+        val btnRegenerate = sheetView.findViewById<TextView>(R.id.btnRegenerateSuggestions)
+        val btnAddSelected = sheetView.findViewById<TextView>(R.id.btnAddSelectedSuggestions)
+
+        val dateDisplay = formatSubtitleDate(selectedDateFlow.value)
+        tvMealTitle.text = "Gợi ý ${mealTypeLabel(chosenMealType)}"
+        tvMealSubtitle.text = "Khẩu phần $chosenServingCount người • Ngày $dateDisplay"
+
+        val primaryColor = ContextCompat.getColor(ctx, R.color.primary)
+        val unselectedStrokeColor = Color.parseColor("#DDE5E1")
+        val numberFormat = NumberFormat.getNumberInstance(Locale("vi", "VN"))
+
+        var currentDishes: List<AiSuggestedDish> = emptyList()
+        var selectedStates = BooleanArray(0)
+        var isFetching = false
+        var isSaving = false
+        val previouslyShownTitles = mutableListOf<String>()
+
+        fun updateSelectionSummary() {
+            val total = currentDishes.size
+            val selectedCount = selectedStates.count { it }
+            tvSelectedCount.text = "Đã chọn $selectedCount/$total món"
+            btnToggleSelectAll.text = if (total > 0 && selectedCount == total) {
+                "Bỏ chọn tất cả"
+            } else {
+                "Chọn tất cả"
+            }
+            btnAddSelected.text = "Thêm $selectedCount món đã chọn"
+        }
+
+        fun setPickerLoading(loading: Boolean) {
+            isFetching = loading
+            layoutLoading.visibility = if (loading) View.VISIBLE else View.GONE
+            layoutReasonBanner.visibility = if (loading) View.GONE else View.VISIBLE
+            layoutToolbar.visibility = if (loading) View.GONE else View.VISIBLE
+            scrollDishes.visibility = if (loading) View.GONE else View.VISIBLE
+            btnRegenerate.isEnabled = !loading && !isSaving
+            btnAddSelected.isEnabled = !loading && !isSaving
+            btnRegenerate.alpha = if (loading || isSaving) 0.5f else 1f
+            btnAddSelected.alpha = if (loading || isSaving) 0.5f else 1f
+        }
+
+        fun renderSuggestedDishes(menu: AiSuggestedMenu) {
+            currentDishes = menu.dishes
+            selectedStates = BooleanArray(currentDishes.size) { true }
+            tvReasonText.text = menu.summaryReason.ifBlank {
+                "Thực đơn mẫu đã lọc an toàn theo dị ứng gia đình"
+            }
+
+            dishesContainer.removeAllViews()
+            val inflater = LayoutInflater.from(ctx)
+            val checkBoxes = mutableListOf<CheckBox>()
+            val cards = mutableListOf<MaterialCardView>()
+
+            currentDishes.forEachIndexed { index, dish ->
+                val itemView = inflater.inflate(R.layout.item_suggested_meal_choice, dishesContainer, false)
+                val card = itemView.findViewById<MaterialCardView>(R.id.cardSuggestedDish)
+                val cbSelected = itemView.findViewById<CheckBox>(R.id.cbDishSelected)
+                val tvDishTitle = itemView.findViewById<TextView>(R.id.tvSuggestedDishTitle)
+                val tvDishCalories = itemView.findViewById<TextView>(R.id.tvSuggestedDishCalories)
+                val tvDishPerPerson = itemView.findViewById<TextView>(R.id.tvSuggestedDishPerPerson)
+                val tvDishIngredients = itemView.findViewById<TextView>(R.id.tvSuggestedDishIngredients)
+                val tvDishNote = itemView.findViewById<TextView>(R.id.tvSuggestedDishNote)
+
+                val totalCalories = dish.perPersonCalories * chosenServingCount
+                tvDishTitle.text = dish.title
+                tvDishCalories.text = "${numberFormat.format(totalCalories)} kcal"
+                tvDishPerPerson.text =
+                    "${numberFormat.format(dish.perPersonCalories)} kcal/người × $chosenServingCount người"
+                tvDishIngredients.text = if (dish.ingredients.isNotEmpty()) {
+                    "Nguyên liệu: ${dish.ingredients.joinToString(", ")}"
+                } else {
+                    "Nguyên liệu: Theo khẩu phần gia đình"
+                }
+                if (dish.note.isNotBlank()) {
+                    tvDishNote.visibility = View.VISIBLE
+                    tvDishNote.text = dish.note
+                } else {
+                    tvDishNote.visibility = View.GONE
+                }
+
+                fun applyCardVisual(checked: Boolean) {
+                    card.strokeColor = if (checked) primaryColor else unselectedStrokeColor
+                }
+
+                cbSelected.isChecked = true
+                applyCardVisual(true)
+
+                cbSelected.setOnCheckedChangeListener { _, isChecked ->
+                    selectedStates[index] = isChecked
+                    applyCardVisual(isChecked)
+                    updateSelectionSummary()
+                }
+                card.setOnClickListener {
+                    cbSelected.isChecked = !cbSelected.isChecked
+                }
+
+                checkBoxes.add(cbSelected)
+                cards.add(card)
+                dishesContainer.addView(itemView)
+            }
+
+            btnToggleSelectAll.setOnClickListener {
+                val selectAll = selectedStates.count { it } < currentDishes.size
+                checkBoxes.forEachIndexed { idx, cb ->
+                    if (cb.isChecked != selectAll) {
+                        cb.isChecked = selectAll
+                    } else {
+                        selectedStates[idx] = selectAll
+                        cards[idx].strokeColor = if (selectAll) primaryColor else unselectedStrokeColor
+                    }
+                }
+                updateSelectionSummary()
+            }
+
+            updateSelectionSummary()
+            setPickerLoading(false)
+        }
+
+        fun loadSuggestions() {
+            if (isFetching || isSaving) return
+            setPickerLoading(true)
+
+            val existingTitlesForType = currentMeals
+                .filter { it.mealType == chosenMealType }
+                .map { it.title.trim() }
+                .filter { it.isNotEmpty() }
+                .distinct()
+            val excludedTitles = (existingTitlesForType + previouslyShownTitles).distinct()
+
+            viewLifecycleOwner.lifecycleScope.launch {
+                val aiResult = NutritionAiAdvisor.suggestMenuForFamily(
+                    mealType = chosenMealType,
+                    members = familyMembers,
+                    existingTitles = excludedTitles
+                )
+                if (!isAdded || view == null || !dialog.isShowing) return@launch
+
+                val aiMenu = aiResult.getOrNull()
+                if (aiMenu != null && aiMenu.dishes.isNotEmpty()) {
+                    renderSuggestedDishes(aiMenu)
+                    return@launch
+                }
+
+                val fallbackMenu = buildFallbackSuggestedMenu(chosenMealType, excludedTitles)
+                if (fallbackMenu == null || fallbackMenu.dishes.isEmpty()) {
+                    setPickerLoading(false)
+                    layoutReasonBanner.visibility = View.GONE
+                    layoutToolbar.visibility = View.GONE
+                    Toast.makeText(
+                        requireContext(),
+                        "Không tìm thấy mâm cơm mẫu phù hợp với toàn bộ dị ứng của gia đình. Vui lòng thêm món thủ công.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    dialog.dismiss()
+                    return@launch
+                }
+
+                renderSuggestedDishes(fallbackMenu)
+            }
+        }
+
+        btnClose.setOnClickListener { dialog.dismiss() }
+
+        btnRegenerate.setOnClickListener {
+            if (isFetching || isSaving) return@setOnClickListener
+            currentDishes.forEach { dish ->
+                val title = dish.title.trim()
+                if (title.isNotEmpty() && title !in previouslyShownTitles) {
+                    previouslyShownTitles.add(title)
+                }
+            }
+            loadSuggestions()
+        }
+
+        btnAddSelected.setOnClickListener {
+            if (isFetching || isSaving) return@setOnClickListener
+            val pickedDishes = currentDishes.filterIndexed { index, _ ->
+                index < selectedStates.size && selectedStates[index]
+            }
+            if (pickedDishes.isEmpty()) {
+                Toast.makeText(ctx, "Vui lòng chọn ít nhất 1 món.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            isSaving = true
+            btnAddSelected.isEnabled = false
+            btnRegenerate.isEnabled = false
+            btnAddSelected.alpha = 0.6f
+            btnRegenerate.alpha = 0.6f
+            btnAddSelected.text = "Đang thêm..."
+
+            val dateKey = selectedDateFlow.value
+            val uid = sessionManager.getUid().orEmpty()
+
+            viewLifecycleOwner.lifecycleScope.launch {
                 var successCount = 0
                 var lastError: Throwable? = null
 
-                for (dish in aiMenu.dishes) {
+                for (dish in pickedDishes) {
                     val noteParts = buildList {
                         if (dish.note.isNotBlank()) add(dish.note)
-                        if (aiMenu.summaryReason.isNotBlank()) add(aiMenu.summaryReason)
-                        add("Gợi ý tham khảo dinh dưỡng")
+                        add("Khẩu phần $chosenServingCount người")
                     }
                     val meal = Meal(
                         date = dateKey,
-                        mealType = selectedMealType,
+                        mealType = chosenMealType,
                         title = dish.title,
-                        calories = dish.perPersonCalories * memberCount,
+                        calories = dish.perPersonCalories * chosenServingCount,
                         dishes = dish.ingredients,
                         note = noteParts.joinToString(" • "),
                         createdBy = uid
@@ -1016,32 +1359,46 @@ class NutritionFragment : Fragment() {
                 }
 
                 if (!isAdded || view == null) return@launch
-                setLoading(false)
-                btnChangeMenu.text = originalButtonText
 
                 if (successCount > 0) {
+                    if (chosenMealType != selectedMealType) {
+                        selectedMealType = chosenMealType
+                        updateTabAppearance()
+                        renderMealsForSelectedType()
+                    }
+                    if (dialog.isShowing) {
+                        dialog.dismiss()
+                    }
                     Toast.makeText(
                         requireContext(),
-                        "AI đã gợi ý $successCount món cho ${mealTypeLabel(selectedMealType).lowercase()}.",
+                        "Đã thêm $successCount món vào thực đơn",
                         Toast.LENGTH_SHORT
                     ).show()
                 } else {
+                    isSaving = false
+                    btnAddSelected.isEnabled = true
+                    btnRegenerate.isEnabled = true
+                    btnAddSelected.alpha = 1f
+                    btnRegenerate.alpha = 1f
+                    updateSelectionSummary()
                     Toast.makeText(
                         requireContext(),
                         lastError?.localizedMessage ?: "Không thể lưu thực đơn gợi ý.",
                         Toast.LENGTH_SHORT
                     ).show()
                 }
-                return@launch
             }
-
-            // Fallback về SAMPLE_MENU_BANK + bộ lọc từ khóa dị ứng hiện có
-            addFallbackSampleMealSet(familyId, originalButtonText)
         }
+
+        dialog.show()
+        loadSuggestions()
     }
 
-    private suspend fun addFallbackSampleMealSet(familyId: String, originalButtonText: CharSequence) {
-        val setsForType = SAMPLE_MENU_BANK[selectedMealType].orEmpty()
+    private fun buildFallbackSuggestedMenu(
+        mealType: String,
+        excludedTitles: List<String>
+    ): AiSuggestedMenu? {
+        val setsForType = SAMPLE_MENU_BANK[mealType].orEmpty()
         val allergyKeywords = collectExpandedAllergyKeywords()
 
         val safeSets = if (allergyKeywords.isEmpty()) {
@@ -1049,76 +1406,27 @@ class NutritionFragment : Fragment() {
         } else {
             setsForType.filterNot { set -> setMatchesAllergies(set, allergyKeywords) }
         }
+        if (safeSets.isEmpty()) return null
 
-        if (safeSets.isEmpty()) {
-            setLoading(false)
-            btnChangeMenu.text = originalButtonText
-            Toast.makeText(
-                requireContext(),
-                "Không tìm thấy mâm cơm mẫu phù hợp với toàn bộ dị ứng của gia đình. Vui lòng thêm món thủ công.",
-                Toast.LENGTH_LONG
-            ).show()
-            return
-        }
-
-        val existingTitles = currentMeals
-            .filter { it.mealType == selectedMealType }
-            .map { it.title.lowercase(Locale.getDefault()) }
-            .toSet()
-
+        val excludedLower = excludedTitles.map { it.lowercase(Locale.getDefault()) }.toSet()
         val nonDuplicateSets = safeSets.filter { set ->
-            set.items.none { it.title.lowercase(Locale.getDefault()) in existingTitles }
+            set.items.none { it.title.lowercase(Locale.getDefault()) in excludedLower }
         }
         val pool = nonDuplicateSets.ifEmpty { safeSets }
         val chosenSet = pool[sampleSetCursor % pool.size]
         sampleSetCursor++
 
-        val dateKey = selectedDateFlow.value
-        val uid = sessionManager.getUid().orEmpty()
-        val memberCount = familyMembers.size.coerceAtLeast(1)
-        val hasAllergies = familyMembers.any { it.healthProfile.allergies.any { a -> a.isNotBlank() } }
-
-        var successCount = 0
-        var lastError: Throwable? = null
-
-        for (item in chosenSet.items) {
-            val finalNote = if (hasAllergies) {
-                "${item.note} • Đã lọc an toàn theo dị ứng gia đình"
-            } else {
-                item.note
+        return AiSuggestedMenu(
+            summaryReason = "Thực đơn mẫu đã lọc an toàn theo dị ứng gia đình",
+            dishes = chosenSet.items.map { item ->
+                AiSuggestedDish(
+                    title = item.title,
+                    perPersonCalories = item.calories,
+                    ingredients = item.dishes,
+                    note = item.note
+                )
             }
-            val meal = Meal(
-                date = dateKey,
-                mealType = selectedMealType,
-                title = item.title,
-                calories = item.calories * memberCount,
-                dishes = item.dishes,
-                note = finalNote,
-                createdBy = uid
-            )
-            mealRepository.addMeal(familyId, meal)
-                .onSuccess { successCount++ }
-                .onFailure { lastError = it }
-        }
-
-        if (!isAdded || view == null) return
-        setLoading(false)
-        btnChangeMenu.text = originalButtonText
-
-        if (successCount > 0) {
-            val suffix = if (hasAllergies) " (đã lọc an toàn dị ứng)" else ""
-            Toast.makeText(
-                requireContext(),
-                "Đã dùng thực đơn mẫu dự phòng ($successCount món) cho ${mealTypeLabel(selectedMealType).lowercase()}$suffix.",
-                Toast.LENGTH_SHORT
-            ).show()
-        } else {
-            Toast.makeText(
-                requireContext(),
-                lastError?.localizedMessage ?: "Không thể thêm gợi ý thực đơn.",
-                Toast.LENGTH_SHORT
-            ).show()
-        }
+        )
     }
 
     private fun collectExpandedAllergyKeywords(): Set<String> {
