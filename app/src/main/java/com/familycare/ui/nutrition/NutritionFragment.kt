@@ -386,12 +386,12 @@ class NutritionFragment : Fragment() {
         minTarget: Int,
         maxTarget: Int
     ) {
-        val (label, bgHex, textHex) = when {
-            !hasMeals -> Triple("Chưa có món", "#EEF2F0", "#5A6560")
-            avgPerPerson < minTarget -> Triple("Hơi ít năng lượng", "#FEF3C7", "#92400E")
-            avgPerPerson <= maxTarget -> Triple("Cân đối", "#D1FAE5", "#065F46")
-            else -> Triple("Năng lượng cao", "#FEE2E2", "#991B1B")
-        }
+        val (label, bgHex, textHex) = classifyCalorieStatus(
+            hasMeals = hasMeals,
+            avgPerPerson = avgPerPerson,
+            minTarget = minTarget,
+            maxTarget = maxTarget
+        )
 
         tvStatusBadge.text = label
         tvStatusBadge.setTextColor(Color.parseColor(textHex))
@@ -401,6 +401,18 @@ class NutritionFragment : Fragment() {
             cornerRadius = radiusPx
             setColor(Color.parseColor(bgHex))
         }
+    }
+
+    private fun classifyCalorieStatus(
+        hasMeals: Boolean,
+        avgPerPerson: Int,
+        minTarget: Int,
+        maxTarget: Int
+    ): Triple<String, String, String> = when {
+        !hasMeals -> Triple("Chưa có món", "#EEF2F0", "#5A6560")
+        avgPerPerson < minTarget -> Triple("Hơi ít năng lượng", "#FEF3C7", "#92400E")
+        avgPerPerson <= maxTarget -> Triple("Cân đối", "#D1FAE5", "#065F46")
+        else -> Triple("Năng lượng cao", "#FEE2E2", "#991B1B")
     }
 
     private fun targetRangeForMealType(mealType: String): Pair<Int, Int> = when (mealType) {
@@ -1141,6 +1153,7 @@ class NutritionFragment : Fragment() {
         val tvSelectedCount = sheetView.findViewById<TextView>(R.id.tvSelectedDishCount)
         val scrollDishes = sheetView.findViewById<View>(R.id.scrollPickerDishes)
         val dishesContainer = sheetView.findViewById<LinearLayout>(R.id.suggestedDishesContainer)
+        val tvCalorieSummary = sheetView.findViewById<TextView>(R.id.tvPickerCalorieSummary)
         val btnRegenerate = sheetView.findViewById<TextView>(R.id.btnRegenerateSuggestions)
         val btnAddSelected = sheetView.findViewById<TextView>(R.id.btnAddSelectedSuggestions)
 
@@ -1168,6 +1181,26 @@ class NutritionFragment : Fragment() {
                 "Chọn tất cả"
             }
             btnAddSelected.text = "Thêm $selectedCount món đã chọn"
+
+            val existingMealCalories = currentMeals
+                .filter { it.mealType == chosenMealType }
+                .sumOf { it.calories }
+            val selectedCalories = currentDishes.filterIndexed { index, _ ->
+                index < selectedStates.size && selectedStates[index]
+            }.sumOf { it.perPersonCalories * chosenServingCount }
+            val projectedTotal = existingMealCalories + selectedCalories
+            val safeServing = chosenServingCount.coerceAtLeast(1)
+            val projectedAvg = projectedTotal / safeServing
+            val (minTarget, maxTarget) = targetRangeForMealType(chosenMealType)
+            val (projectedStatus, _, textHex) = classifyCalorieStatus(
+                hasMeals = projectedTotal > 0,
+                avgPerPerson = projectedAvg,
+                minTarget = minTarget,
+                maxTarget = maxTarget
+            )
+            tvCalorieSummary.text =
+                "Đã có: $existingMealCalories kcal + Chọn thêm: $selectedCalories kcal = $projectedTotal kcal (~$projectedAvg kcal/người • $projectedStatus)"
+            tvCalorieSummary.setTextColor(Color.parseColor(textHex))
         }
 
         fun setPickerLoading(loading: Boolean) {
@@ -1176,6 +1209,7 @@ class NutritionFragment : Fragment() {
             layoutReasonBanner.visibility = if (loading) View.GONE else View.VISIBLE
             layoutToolbar.visibility = if (loading) View.GONE else View.VISIBLE
             scrollDishes.visibility = if (loading) View.GONE else View.VISIBLE
+            tvCalorieSummary.visibility = if (loading) View.GONE else View.VISIBLE
             btnRegenerate.isEnabled = !loading && !isSaving
             btnAddSelected.isEnabled = !loading && !isSaving
             btnRegenerate.alpha = if (loading || isSaving) 0.5f else 1f
@@ -1263,18 +1297,31 @@ class NutritionFragment : Fragment() {
             if (isFetching || isSaving) return
             setPickerLoading(true)
 
-            val existingTitlesForType = currentMeals
-                .filter { it.mealType == chosenMealType }
+            val locale = Locale.getDefault()
+            val existingMealsForTargetType = currentMeals.filter { it.mealType == chosenMealType }
+            val existingMealCalories = existingMealsForTargetType.sumOf { it.calories }
+            val otherMealsSameDay = currentMeals
+                .filter { it.mealType != chosenMealType }
                 .map { it.title.trim() }
                 .filter { it.isNotEmpty() }
                 .distinct()
-            val excludedTitles = (existingTitlesForType + previouslyShownTitles).distinct()
+            val normalizedExistingNames = (
+                existingMealsForTargetType.flatMap { meal -> listOf(meal.title) + meal.dishes } +
+                    previouslyShownTitles
+                )
+                .map { it.trim().lowercase(locale) }
+                .filter { it.isNotEmpty() }
+                .toSet()
 
             viewLifecycleOwner.lifecycleScope.launch {
                 val aiResult = NutritionAiAdvisor.suggestMenuForFamily(
                     mealType = chosenMealType,
                     members = familyMembers,
-                    existingTitles = excludedTitles
+                    existingMeals = existingMealsForTargetType,
+                    existingCalories = existingMealCalories,
+                    servingCount = chosenServingCount,
+                    otherDayMealTitles = otherMealsSameDay,
+                    previouslyShownTitles = previouslyShownTitles
                 )
                 if (!isAdded || view == null || !dialog.isShowing) return@launch
 
@@ -1284,11 +1331,19 @@ class NutritionFragment : Fragment() {
                     return@launch
                 }
 
-                val fallbackMenu = buildFallbackSuggestedMenu(chosenMealType, excludedTitles)
+                val fallbackMenu = buildFallbackSuggestedMenu(
+                    mealType = chosenMealType,
+                    existingMeals = existingMealsForTargetType,
+                    existingCalories = existingMealCalories,
+                    servingCount = chosenServingCount,
+                    normalizedExistingNames = normalizedExistingNames,
+                    otherDayMealTitles = otherMealsSameDay
+                )
                 if (fallbackMenu == null || fallbackMenu.dishes.isEmpty()) {
                     setPickerLoading(false)
                     layoutReasonBanner.visibility = View.GONE
                     layoutToolbar.visibility = View.GONE
+                    tvCalorieSummary.visibility = View.GONE
                     Toast.makeText(
                         requireContext(),
                         "Không tìm thấy mâm cơm mẫu phù hợp với toàn bộ dị ứng của gia đình. Vui lòng thêm món thủ công.",
@@ -1396,7 +1451,11 @@ class NutritionFragment : Fragment() {
 
     private fun buildFallbackSuggestedMenu(
         mealType: String,
-        excludedTitles: List<String>
+        existingMeals: List<Meal>,
+        existingCalories: Int,
+        servingCount: Int,
+        normalizedExistingNames: Set<String>,
+        otherDayMealTitles: List<String>
     ): AiSuggestedMenu? {
         val setsForType = SAMPLE_MENU_BANK[mealType].orEmpty()
         val allergyKeywords = collectExpandedAllergyKeywords()
@@ -1408,17 +1467,77 @@ class NutritionFragment : Fragment() {
         }
         if (safeSets.isEmpty()) return null
 
-        val excludedLower = excludedTitles.map { it.lowercase(Locale.getDefault()) }.toSet()
-        val nonDuplicateSets = safeSets.filter { set ->
-            set.items.none { it.title.lowercase(Locale.getDefault()) in excludedLower }
+        val locale = Locale.getDefault()
+        val allSafeItems = safeSets
+            .flatMap { it.items }
+            .distinctBy { it.title.trim().lowercase(locale) }
+        if (allSafeItems.isEmpty()) return null
+
+        fun matchesAnyName(item: SampleMealItem, names: Set<String>): Boolean {
+            if (names.isEmpty()) return false
+            if (item.title.trim().lowercase(locale) in names) return true
+            return item.dishes.any { it.trim().lowercase(locale) in names }
         }
-        val pool = nonDuplicateSets.ifEmpty { safeSets }
-        val chosenSet = pool[sampleSetCursor % pool.size]
+
+        val strictExistingNames = existingMeals
+            .flatMap { meal -> listOf(meal.title) + meal.dishes }
+            .map { it.trim().lowercase(locale) }
+            .filter { it.isNotEmpty() }
+            .toSet()
+
+        val nonDuplicateItems = allSafeItems
+            .filterNot { matchesAnyName(it, normalizedExistingNames) }
+            .ifEmpty { allSafeItems.filterNot { matchesAnyName(it, strictExistingNames) } }
+        if (nonDuplicateItems.isEmpty()) return null
+
+        val otherDayNormalized = otherDayMealTitles
+            .map { it.trim().lowercase(locale) }
+            .filter { it.isNotEmpty() }
+            .toSet()
+        val preferredItems = nonDuplicateItems
+            .filterNot { matchesAnyName(it, otherDayNormalized) }
+            .ifEmpty { nonDuplicateItems }
+
+        val offset = sampleSetCursor % preferredItems.size
         sampleSetCursor++
+        val rotatedItems = preferredItems.drop(offset) + preferredItems.take(offset)
+
+        val safeServingCount = servingCount.coerceAtLeast(1)
+        val (minTarget, maxTarget) = targetRangeForMealType(mealType)
+        val midTargetPerPerson = (minTarget + maxTarget) / 2
+        val targetTotalKcal = midTargetPerPerson * safeServingCount
+        val remainingKcal = (targetTotalKcal - existingCalories).coerceAtLeast(0)
+
+        val pickedItems = if (existingMeals.isEmpty()) {
+            rotatedItems.take(3)
+        } else if (remainingKcal == 0) {
+            listOf(rotatedItems.minByOrNull { it.calories } ?: rotatedItems.first())
+        } else {
+            val selected = mutableListOf<SampleMealItem>()
+            var accumulatedKcal = 0
+            for (item in rotatedItems) {
+                if (selected.size >= 3) break
+                val itemTotalKcal = item.calories * safeServingCount
+                if (selected.isEmpty() || accumulatedKcal + itemTotalKcal <= remainingKcal) {
+                    selected.add(item)
+                    accumulatedKcal += itemTotalKcal
+                }
+            }
+            selected
+        }
+
+        val summaryReason = when {
+            existingMeals.isEmpty() ->
+                "Thực đơn mẫu đã lọc an toàn theo dị ứng gia đình"
+            existingCalories >= minTarget * safeServingCount ->
+                "Bữa ăn hiện đã có $existingCalories kcal (đủ năng lượng). Gợi ý thêm món mẫu nhẹ, không trùng và an toàn dị ứng gia đình."
+            else ->
+                "Bữa ăn đã có $existingCalories kcal. Gợi ý thêm món mẫu bổ sung để cân đối năng lượng và an toàn dị ứng gia đình."
+        }
 
         return AiSuggestedMenu(
-            summaryReason = "Thực đơn mẫu đã lọc an toàn theo dị ứng gia đình",
-            dishes = chosenSet.items.map { item ->
+            summaryReason = summaryReason,
+            dishes = pickedItems.map { item ->
                 AiSuggestedDish(
                     title = item.title,
                     perPersonCalories = item.calories,

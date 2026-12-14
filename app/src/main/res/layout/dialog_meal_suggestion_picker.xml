@@ -196,6 +196,22 @@
             android:paddingBottom="4dp" />
     </androidx.core.widget.NestedScrollView>
 
+    <!-- Projected Calorie Summary -->
+    <TextView
+        android:id="@+id/tvPickerCalorieSummary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_estimated_calories_box"
+        android:lineSpacingExtra="2dp"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="8dp"
+        android:text="Đã có: 0 kcal + Chọn thêm: 0 kcal = 0 kcal (~0 kcal/người • Chưa có món)"
+        android:textColor="@color/primary"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
     <!-- Bottom Pill Action Buttons -->
     <LinearLayout
         android:layout_width="match_parent"

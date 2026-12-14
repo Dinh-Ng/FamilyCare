@@ -56,12 +56,17 @@ object NutritionAiAdvisor {
     const val ISSUE_CHRONIC_DISEASE = "CHRONIC_DISEASE"
 
     /**
-     * Suggests a 3-dish Vietnamese family meal tailored to all members' allergies and chronic diseases.
+     * Suggests 1-3 Vietnamese family dishes tailored to all members' allergies, chronic diseases,
+     * existing dishes in the target meal, and remaining calorie budget.
      */
     suspend fun suggestMenuForFamily(
         mealType: String,
         members: List<FamilyMember>,
-        existingTitles: List<String>
+        existingMeals: List<Meal> = emptyList(),
+        existingCalories: Int = 0,
+        servingCount: Int = 1,
+        otherDayMealTitles: List<String> = emptyList(),
+        previouslyShownTitles: List<String> = emptyList()
     ): Result<AiSuggestedMenu> = withContext(Dispatchers.IO) {
         val apiKey = BuildConfig.GEMINI_API_KEY.trim()
         if (apiKey.isBlank()) {
@@ -69,32 +74,80 @@ object NutritionAiAdvisor {
             return@withContext Result.failure(IllegalStateException("GEMINI_API_KEY is not configured"))
         }
 
+        val safeServingCount = servingCount.coerceAtLeast(1)
+        val (minPerPerson, maxPerPerson) = when (mealType) {
+            Meal.TYPE_BREAKFAST -> 250 to 550
+            else -> 400 to 800
+        }
+        val minTotalTarget = minPerPerson * safeServingCount
+        val maxTotalTarget = maxPerPerson * safeServingCount
+        val remainingMin = (minTotalTarget - existingCalories).coerceAtLeast(0)
+        val remainingMax = (maxTotalTarget - existingCalories).coerceAtLeast(0)
+
         val mealLabel = when (mealType) {
             Meal.TYPE_BREAKFAST -> "Bữa sáng (BREAKFAST)"
             Meal.TYPE_DINNER -> "Bữa tối (DINNER)"
             else -> "Bữa trưa (LUNCH)"
         }
         val memberProfilesText = formatMemberProfiles(members)
-        val existingText = if (existingTitles.isEmpty()) {
-            "Không có"
+
+        val existingMealsText = if (existingMeals.isEmpty()) {
+            "Chưa có món nào"
         } else {
-            existingTitles.joinToString(", ")
+            existingMeals.joinToString("\n") { meal ->
+                val dishesPart = if (meal.dishes.isNotEmpty()) {
+                    " | Thành phần: ${meal.dishes.joinToString(", ")}"
+                } else {
+                    ""
+                }
+                "- ${meal.title.trim()} (${meal.calories} kcal)$dishesPart"
+            }
         }
 
+        val otherDayText = if (otherDayMealTitles.isEmpty()) {
+            "Không có"
+        } else {
+            otherDayMealTitles.joinToString(", ")
+        }
+
+        val previouslyShownText = if (previouslyShownTitles.isEmpty()) {
+            "Không có"
+        } else {
+            previouslyShownTitles.joinToString(", ")
+        }
+
+        val normalizedExistingNames = (
+            existingMeals.flatMap { meal -> listOf(meal.title) + meal.dishes } +
+                previouslyShownTitles
+            )
+            .map { it.trim().lowercase(Locale.getDefault()) }
+            .filter { it.isNotEmpty() }
+            .toSet()
+
         val prompt = """
-Bạn là chuyên gia dinh dưỡng gia đình Việt Nam. Hãy đề xuất một mâm cơm gia đình Việt Nam gồm đúng 3 món hài hòa cho buổi $mealLabel.
+Bạn là chuyên gia dinh dưỡng gia đình Việt Nam. Hãy đề xuất thực đơn bổ sung cho $mealLabel phục vụ $safeServingCount người ăn.
 
 Hồ sơ sức khỏe các thành viên trong gia đình:
 $memberProfilesText
 
-Các món đã có trong ngày (tránh trùng lặp): $existingText
+Ngữ cảnh bữa ăn hiện tại ($mealLabel):
+- Các món đã có sẵn trong bữa này:
+$existingMealsText
+- Tổng calo đã có trong bữa này: $existingCalories kcal
+- Mục tiêu tham chiếu Cân đối cho $safeServingCount người: $minTotalTarget–$maxTotalTarget kcal ($minPerPerson–$maxPerPerson kcal/người).
+- Phần calo còn thiếu dự kiến: khoảng $remainingMin–$remainingMax kcal.
+- Các món đã ăn ở bữa khác trong cùng ngày (hạn chế lặp lại): $otherDayText
+- Các món vừa gợi ý trước đó (không lặp lại): $previouslyShownText
 
 Yêu cầu bắt buộc:
 1. Loại bỏ hoàn toàn mọi nguyên liệu hoặc gia vị có thể gây dị ứng cho bất kỳ thành viên nào.
 2. Điều chỉnh món ăn, nguyên liệu và cách chế biến phù hợp với bệnh nền (ví dụ: giảm muối/mắm với người tăng huyết áp; giảm đường/tinh bột nhanh với người tiểu đường; hạn chế hải sản/thịt đỏ/nội tạng giàu purin với người gout; giảm dầu mỡ/chất béo bão hòa với người mỡ máu...).
-3. Trả về JSON thuần theo đúng schema sau (không kèm markdown hay giải thích ngoài JSON):
+3. TUYỆT ĐỐI KHÔNG gợi ý trùng tên món chính hoặc món thành phần đã có sẵn trong bữa này; hạn chế trùng các món ở bữa khác trong ngày. Nếu bữa đã có món mặn, hãy ưu tiên gợi ý món canh, món rau hoặc món phụ bổ trợ để mâm cơm hài hòa.
+4. Điều chỉnh số lượng món gợi ý (từ 1 đến 3 món) và mức "perPersonCalories" sao cho tổng ($existingCalories + tổng (perPersonCalories * $safeServingCount) của các món gợi ý) nằm gọn trong ngưỡng Cân đối ($minTotalTarget–$maxTotalTarget kcal). Nếu bữa hiện tại đã đủ hoặc vượt ngưỡng năng lượng ($existingCalories >= $minTotalTarget kcal), chỉ gợi ý 1–2 món nhẹ thanh đạm (ví dụ canh rau hoặc tráng miệng ít calo) và ghi rõ trong "summaryReason" rằng bữa ăn hiện đã đủ năng lượng.
+5. Trong "summaryReason" (1-2 câu tiếng Việt), nhắc cụ thể sự kết hợp với món đã có sẵn (nếu đã có món) và lý do phù hợp sức khỏe gia đình.
+6. Trả về JSON thuần theo đúng schema sau (không kèm markdown hay giải thích ngoài JSON):
 {
-  "summaryReason": "1-2 câu ngắn gọn tiếng Việt giải thích thực đơn phù hợp với thành viên nào",
+  "summaryReason": "1-2 câu ngắn gọn tiếng Việt giải thích sự kết hợp món mới với món đã có và mức độ phù hợp thành viên",
   "dishes": [
     {
       "title": "Tên món ăn ngắn gọn",
@@ -108,7 +161,14 @@ Yêu cầu bắt buộc:
 
         runCatching {
             val rawJson = callGeminiApi(apiKey, prompt)
-            parseSuggestedMenu(rawJson)
+            val parsed = parseSuggestedMenu(rawJson)
+            val filteredDishes = parsed.dishes.filterNot { dish ->
+                dish.title.trim().lowercase(Locale.getDefault()) in normalizedExistingNames
+            }
+            if (filteredDishes.isEmpty()) {
+                throw IllegalStateException("AI returned only duplicate dishes")
+            }
+            parsed.copy(dishes = filteredDishes)
         }.onFailure { error ->
             Log.w(TAG, "suggestMenuForFamily failed: ${error.message}", error)
         }

@@ -596,3 +596,15 @@
       - Lưu từng món được tick qua `MealRepository.addMeal(...)` với `calories = dish.perPersonCalories * chosenServingCount` và ghi chú khẩu phần, tự chuyển tab sang `chosenMealType` nếu khác tab hiện tại, kiểm tra `if (!isAdded || view == null)` sau mọi lời gọi `suspend`.
       - Giữ nguyên `findViewById`, không bật ViewBinding, không sửa `Meal.kt`, `MealRepository.kt`, `MemberMealFragment.kt` hay schema Firestore.
     - **Xác nhận build:** Đã chạy `./gradlew assembleDebug` -> `BUILD SUCCESSFUL in 11s` (39 actionable tasks: 16 executed, 23 up-to-date).
+  - **Nâng cấp luồng gợi ý món ăn theo ngữ cảnh bữa ăn hiện tại (`NutritionAiAdvisor.kt`, `NutritionFragment.kt`, `dialog_meal_suggestion_picker.xml`) — `2026-12-14`:**
+    - `app/src/main/java/com/familycare/data/ai/NutritionAiAdvisor.kt`:
+      - Mở rộng `suggestMenuForFamily(...)` nhận thêm `existingMeals: List<Meal>`, `existingCalories: Int`, `servingCount: Int`, `otherDayMealTitles: List<String>` và `previouslyShownTitles: List<String>`.
+      - Cập nhật prompt Gemini API liệt kê chi tiết các món đã có sẵn (tên, `dishes`, calo từng món), tổng calo hiện có so với mục tiêu tham chiếu của bữa (`250–550 kcal/người` cho Sáng; `400–800 kcal/người` cho Trưa/Tối nhân `servingCount`), yêu cầu không gợi ý trùng món chính hoặc thành phần, ưu tiên bổ sung nhóm món còn thiếu (canh/rau/món phụ), điều chỉnh 1–3 món sao cho tổng calo sau khi thêm nằm trong ngưỡng Cân đối (hoặc gợi ý nhẹ nếu bữa đã đủ năng lượng) và nhắc sự kết hợp trong `summaryReason`.
+      - Bổ sung hậu kiểm (post-filter) ở client Kotlin loại bỏ mọi món gợi ý có `title` trùng (không phân biệt hoa/thường) với tập tên đã tồn tại (`meal.title`, `meal.dishes`, `previouslyShownTitles`).
+    - `app/src/main/res/layout/dialog_meal_suggestion_picker.xml`:
+      - Bổ sung `tvPickerCalorieSummary` ngay trên cụm nút đáy để hiển thị tổng calo dự kiến sau khi thêm.
+    - `app/src/main/java/com/familycare/ui/nutrition/NutritionFragment.kt`:
+      - Thu thập `existingMealsForTargetType`, `existingMealCalories`, `otherMealsSameDay` và `normalizedExistingNames` (gồm `meal.title`, `meal.dishes` và các món vừa gợi ý khi bấm `"Gợi ý lại"`) từ `currentMeals` (`selectedDateFlow.value`).
+      - Tách helper `classifyCalorieStatus(...)` dùng chung cho badge chính và `tvPickerCalorieSummary`, cập nhật theo thời gian thực khi tick/bỏ tick món trên Pop-up 2: `"Đã có: X kcal + Chọn thêm: Y kcal = Z kcal (~A kcal/người • Trạng thái)"`.
+      - Nâng cấp `buildFallbackSuggestedMenu(...)` lọc bỏ món mẫu trùng `title`/`dishes` với `normalizedExistingNames` (ưu tiên tránh trùng `otherMealsSameDay`) và chọn 1–3 món phù hợp phần calo còn thiếu `remainingKcal = (midTargetPerPerson * chosenServingCount - existingMealCalories).coerceAtLeast(0)`.
+    - **Xác nhận build:** Đã chạy `./gradlew assembleDebug` -> `BUILD SUCCESSFUL in 5s` (39 actionable tasks: 12 executed, 27 up-to-date).
