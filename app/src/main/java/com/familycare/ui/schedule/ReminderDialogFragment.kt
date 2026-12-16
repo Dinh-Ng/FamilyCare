@@ -73,6 +73,7 @@ class ReminderDialogFragment : DialogFragment() {
     private lateinit var reminderNoteInput: EditText
     private lateinit var tvDose: TextView
     private lateinit var reminderTimeText: TextView
+    private lateinit var tvPastTimeWarning: TextView
     private lateinit var btnSaveReminder: MaterialButton
     private lateinit var suggestionChips: List<TextView>
     private var currentSuggestions: List<Pair<String, String>> = MEDICINE_SUGGESTIONS
@@ -128,6 +129,7 @@ class ReminderDialogFragment : DialogFragment() {
         reminderNoteInput = view.findViewById(R.id.reminderNoteInput)
         tvDose = view.findViewById(R.id.tvDose)
         reminderTimeText = view.findViewById(R.id.reminderTimeText)
+        tvPastTimeWarning = view.findViewById(R.id.tvPastTimeWarning)
         btnSaveReminder = view.findViewById(R.id.btnSaveReminder)
         suggestionChips = listOf(
             view.findViewById(R.id.suggestionMetformin),
@@ -492,6 +494,7 @@ class ReminderDialogFragment : DialogFragment() {
                     selectedHour = hourOfDay
                     selectedMinute = minute
                     reminderTimeText.text = String.format(Locale.US, "%02d:%02d", hourOfDay, minute)
+                    updatePastTimeWarningUi()
                 },
                 selectedHour,
                 selectedMinute,
@@ -555,11 +558,13 @@ class ReminderDialogFragment : DialogFragment() {
         modeRepeatDays.setOnClickListener {
             isSingleDateMode = false
             renderScheduleMode()
+            updatePastTimeWarningUi()
         }
         modeSingleDate.setOnClickListener {
             isSingleDateMode = true
             renderSingleDate()
             renderScheduleMode()
+            updatePastTimeWarningUi()
         }
 
         singleDatePickerRow.setOnClickListener {
@@ -574,6 +579,7 @@ class ReminderDialogFragment : DialogFragment() {
                     }
                     selectedSingleDate = MedicationUiHelper.formatDate(picked.time)
                     renderSingleDate()
+                    updatePastTimeWarningUi()
                 },
                 cal.get(Calendar.YEAR),
                 cal.get(Calendar.MONTH),
@@ -584,6 +590,7 @@ class ReminderDialogFragment : DialogFragment() {
         renderSingleDate()
         renderDays()
         renderScheduleMode()
+        updatePastTimeWarningUi()
         dayViews.forEachIndexed { index, tv ->
             tv.setOnClickListener {
                 if (selectedDays.contains(index)) {
@@ -596,10 +603,33 @@ class ReminderDialogFragment : DialogFragment() {
         }
     }
 
+    private fun hasPastTimeForToday(): Boolean {
+        if (!isSingleDateMode) return false
+        val todayStr = MedicationUiHelper.todayDateString()
+        if (selectedSingleDate != todayStr) return false
+
+        val now = Calendar.getInstance()
+        val nowMinutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+        val selectedTimes = listOf(reminderTimeText.text?.toString()?.trim().orEmpty())
+            .map { MedicationRepository.normalizeTime(it) }
+            .filter { it.isNotEmpty() }
+
+        return selectedTimes.any { timeStr ->
+            val parts = timeStr.split(":")
+            val hour = parts.getOrNull(0)?.toIntOrNull() ?: return@any false
+            val minute = parts.getOrNull(1)?.toIntOrNull() ?: return@any false
+            hour * 60 + minute <= nowMinutes
+        }
+    }
+
+    private fun updatePastTimeWarningUi() {
+        if (!::tvPastTimeWarning.isInitialized) return
+        tvPastTimeWarning.visibility = if (hasPastTimeForToday()) View.VISIBLE else View.GONE
+    }
+
     private fun setupSaveButton() {
         btnSaveReminder.setOnClickListener {
             if (isSaving) return@setOnClickListener
-            setSavingState(true)
 
             val familyId = sessionManager.getFamilyId().orEmpty()
             val member = selectedMember
@@ -607,17 +637,14 @@ class ReminderDialogFragment : DialogFragment() {
             val timeStr = reminderTimeText.text?.toString()?.trim().orEmpty()
 
             if (familyId.isBlank()) {
-                setSavingState(false)
                 Toast.makeText(requireContext(), "Không tìm thấy thông tin gia đình.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             if (member == null) {
-                setSavingState(false)
                 Toast.makeText(requireContext(), "Vui lòng chọn thành viên sử dụng.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             if (medName.isEmpty()) {
-                setSavingState(false)
                 medicineNameInput.error = when (selectedActivityType) {
                     ACTIVITY_VITALS -> "Vui lòng nhập tên hoạt động sinh hoạt"
                     ACTIVITY_FOLLOW_UP -> "Vui lòng nhập nội dung tái khám"
@@ -627,7 +654,6 @@ class ReminderDialogFragment : DialogFragment() {
                 return@setOnClickListener
             }
             if (!isSingleDateMode && selectedDays.isEmpty()) {
-                setSavingState(false)
                 Toast.makeText(
                     requireContext(),
                     "Vui lòng chọn ít nhất một ngày trong tuần.",
@@ -636,90 +662,116 @@ class ReminderDialogFragment : DialogFragment() {
                 return@setOnClickListener
             }
 
-            val rawNote = reminderNoteInput.text?.toString()?.trim().orEmpty()
-            val secondaryText = secondaryInput.text?.toString()?.trim().orEmpty()
-            val dosageValue: String
-            val mealTimingValue: String
-            when (selectedActivityType) {
-                ACTIVITY_VITALS -> {
-                    dosageValue = secondaryText.ifBlank { "Sinh hoạt hằng ngày" }
-                    mealTimingValue = ACTIVITY_VITALS
-                }
-                ACTIVITY_FOLLOW_UP -> {
-                    dosageValue = secondaryText.ifBlank { "Lịch hẹn khám" }
-                    mealTimingValue = ACTIVITY_FOLLOW_UP
-                }
-                else -> {
-                    dosageValue = "$doseCount $selectedUnit"
-                    mealTimingValue = selectedMealTiming
-                }
+            if (hasPastTimeForToday()) {
+                AlertDialog.Builder(requireContext())
+                    .setTitle("Khung giờ đã trôi qua")
+                    .setMessage(
+                        "Khung giờ bạn chọn đã trôi qua trong hôm nay nên thiết bị sẽ không đổ chuông nhắc. Bạn muốn chọn lại giờ hay vẫn lưu ghi nhận?"
+                    )
+                    .setNegativeButton("Chọn lại giờ", null)
+                    .setPositiveButton("Vẫn lưu") { _, _ ->
+                        performSaveMedication(familyId, member, medName, timeStr)
+                    }
+                    .show()
+                return@setOnClickListener
             }
 
-            val startDateValue: String
-            val endDateValue: String
-            val daysOfWeekValue: List<Int>
-            if (isSingleDateMode) {
-                startDateValue = selectedSingleDate
-                endDateValue = selectedSingleDate
-                daysOfWeekValue = MedicationUiHelper.dayOfWeekForDate(selectedSingleDate)
-                    ?.let { listOf(it) }
-                    ?: emptyList()
-            } else {
-                startDateValue = MedicationUiHelper.todayDateString()
-                endDateValue = ""
-                daysOfWeekValue = selectedDays
-                    .map { DAY_INDEX_TO_CALENDAR[it] }
-                    .distinct()
-                    .sorted()
+            performSaveMedication(familyId, member, medName, timeStr)
+        }
+    }
+
+    private fun performSaveMedication(
+        familyId: String,
+        member: FamilyMember,
+        medName: String,
+        timeStr: String
+    ) {
+        if (isSaving) return
+        setSavingState(true)
+
+        val rawNote = reminderNoteInput.text?.toString()?.trim().orEmpty()
+        val secondaryText = secondaryInput.text?.toString()?.trim().orEmpty()
+        val dosageValue: String
+        val mealTimingValue: String
+        when (selectedActivityType) {
+            ACTIVITY_VITALS -> {
+                dosageValue = secondaryText.ifBlank { "Sinh hoạt hằng ngày" }
+                mealTimingValue = ACTIVITY_VITALS
             }
+            ACTIVITY_FOLLOW_UP -> {
+                dosageValue = secondaryText.ifBlank { "Lịch hẹn khám" }
+                mealTimingValue = ACTIVITY_FOLLOW_UP
+            }
+            else -> {
+                dosageValue = "$doseCount $selectedUnit"
+                mealTimingValue = selectedMealTiming
+            }
+        }
 
-            val medication = Medication(
-                memberId = member.uid,
-                memberName = member.displayName,
-                name = medName,
-                dosage = dosageValue,
-                mealTiming = mealTimingValue,
-                times = listOf(timeStr),
-                daysOfWeek = daysOfWeekValue,
-                startDate = startDateValue,
-                endDate = endDateValue,
-                isActive = true,
-                note = rawNote,
-                createdBy = sessionManager.getUid().orEmpty()
-            )
+        val startDateValue: String
+        val endDateValue: String
+        val daysOfWeekValue: List<Int>
+        if (isSingleDateMode) {
+            startDateValue = selectedSingleDate
+            endDateValue = selectedSingleDate
+            daysOfWeekValue = MedicationUiHelper.dayOfWeekForDate(selectedSingleDate)
+                ?.let { listOf(it) }
+                ?: emptyList()
+        } else {
+            startDateValue = MedicationUiHelper.todayDateString()
+            endDateValue = ""
+            daysOfWeekValue = selectedDays
+                .map { DAY_INDEX_TO_CALENDAR[it] }
+                .distinct()
+                .sorted()
+        }
 
-            viewLifecycleOwner.lifecycleScope.launch {
-                medicationRepository.addMedication(familyId, medication)
-                    .onSuccess {
-                        if (!isAdded) return@onSuccess
+        val medication = Medication(
+            memberId = member.uid,
+            memberName = member.displayName,
+            name = medName,
+            dosage = dosageValue,
+            mealTiming = mealTimingValue,
+            times = listOf(timeStr),
+            daysOfWeek = daysOfWeekValue,
+            startDate = startDateValue,
+            endDate = endDateValue,
+            isActive = true,
+            note = rawNote,
+            createdBy = sessionManager.getUid().orEmpty()
+        )
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            medicationRepository.addMedication(familyId, medication)
+                .onSuccess {
+                    if (!isAdded) return@onSuccess
+                    Toast.makeText(
+                        requireContext(),
+                        "Đã lưu lịch nhắc cho ${member.displayName}.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    dismiss()
+                }
+                .onFailure { error ->
+                    if (!isAdded) return@onFailure
+                    setSavingState(false)
+                    if (error is MedicationRepository.DuplicateMedicationException) {
+                        AlertDialog.Builder(requireContext())
+                            .setTitle("Trùng lịch nhắc nhở")
+                            .setMessage(
+                                error.message
+                                    ?: "Thành viên đã có lịch nhắc này vào khung giờ đã chọn."
+                            )
+                            .setPositiveButton("Đã hiểu", null)
+                            .show()
+                    } else {
                         Toast.makeText(
                             requireContext(),
-                            "Đã lưu lịch nhắc cho ${member.displayName}.",
-                            Toast.LENGTH_SHORT
+                            error.localizedMessage ?: "Không thể lưu lịch nhắc nhở.",
+                            Toast.LENGTH_LONG
                         ).show()
-                        dismiss()
                     }
-                    .onFailure { error ->
-                        if (!isAdded) return@onFailure
-                        setSavingState(false)
-                        if (error is MedicationRepository.DuplicateMedicationException) {
-                            AlertDialog.Builder(requireContext())
-                                .setTitle("Trùng lịch nhắc nhở")
-                                .setMessage(
-                                    error.message
-                                        ?: "Thành viên đã có lịch nhắc này vào khung giờ đã chọn."
-                                )
-                                .setPositiveButton("Đã hiểu", null)
-                                .show()
-                        } else {
-                            Toast.makeText(
-                                requireContext(),
-                                error.localizedMessage ?: "Không thể lưu lịch nhắc nhở.",
-                                Toast.LENGTH_LONG
-                            ).show()
-                        }
-                    }
-            }
+                }
         }
     }
 

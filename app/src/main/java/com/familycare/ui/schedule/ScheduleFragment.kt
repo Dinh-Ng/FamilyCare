@@ -40,6 +40,7 @@ import com.familycare.data.model.User
 import com.familycare.data.repository.FamilyRepository
 import com.familycare.data.repository.JournalRepository
 import com.familycare.data.repository.MedicationRepository
+import com.familycare.notification.MedicationAlarmScheduler
 import com.familycare.reminder.ReminderDialogFragment
 import com.familycare.ui.home.MedicationDetailBottomSheet
 import com.familycare.util.MedicationDoseItem
@@ -848,7 +849,17 @@ class ScheduleFragment : Fragment() {
                 date = item.date,
                 scheduledTime = item.scheduledTime,
                 status = newStatus
-            ).onFailure { error ->
+            ).onSuccess {
+                if (newStatus == MedicationLog.STATUS_TAKEN || newStatus == MedicationLog.STATUS_SKIPPED) {
+                    context?.let { ctx ->
+                        MedicationAlarmScheduler.cancelNotification(
+                            ctx,
+                            item.medication.id,
+                            item.scheduledTime
+                        )
+                    }
+                }
+            }.onFailure { error ->
                 Toast.makeText(
                     requireContext(),
                     error.localizedMessage ?: "Không thể cập nhật trạng thái.",

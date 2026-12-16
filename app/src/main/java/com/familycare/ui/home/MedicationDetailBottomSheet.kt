@@ -13,6 +13,7 @@ import androidx.lifecycle.lifecycleScope
 import com.familycare.R
 import com.familycare.data.model.MedicationLog
 import com.familycare.data.repository.MedicationRepository
+import com.familycare.notification.MedicationAlarmScheduler
 import com.familycare.util.MedicationDoseItem
 import com.familycare.util.MedicationUiHelper
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
@@ -171,6 +172,11 @@ class MedicationDetailBottomSheet : BottomSheetDialogFragment() {
                 scheduledTime = scheduledTime,
                 status = newStatus
             ).onSuccess {
+                if (newStatus == MedicationLog.STATUS_TAKEN || newStatus == MedicationLog.STATUS_SKIPPED) {
+                    context?.let { ctx ->
+                        MedicationAlarmScheduler.cancelNotification(ctx, medId, scheduledTime)
+                    }
+                }
                 val msg = if (newStatus == MedicationLog.STATUS_TAKEN) {
                     if (activityType == MedicationUiHelper.ACTIVITY_MEDICINE) {
                         "Đã ghi nhận uống $medName."

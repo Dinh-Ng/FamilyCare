@@ -144,16 +144,19 @@ class HomeActivity : AppCompatActivity() {
 
     private fun observeMedicationAlarms() {
         val familyId = sessionManager.getFamilyId().orEmpty()
-        val currentUid = sessionManager.getUid()
-            ?: authRepository.currentUid.orEmpty()
-        if (familyId.isBlank() || currentUid.isBlank()) return
+        val uid = authRepository.currentUid ?: sessionManager.getUid().orEmpty()
+        if (uid.isBlank()) {
+            MedicationAlarmScheduler.cancelAllAlarms(this)
+            return
+        }
+        if (familyId.isBlank()) return
 
         val medicationRepository = MedicationRepository()
         medicationAlarmsJob?.cancel()
         medicationAlarmsJob = lifecycleScope.launch {
             medicationRepository.observeActiveMedications(
                 familyId = familyId,
-                memberId = currentUid
+                memberId = uid
             )
                 .catch { error ->
                     if (shouldIgnoreFirestoreEvent()) return@catch
@@ -163,7 +166,8 @@ class HomeActivity : AppCompatActivity() {
                 }
                 .collect { medications ->
                     if (shouldIgnoreFirestoreEvent()) return@collect
-                    MedicationAlarmScheduler.syncMedications(this@HomeActivity, medications)
+                    val ownMedications = medications.filter { it.isActive && it.memberId == uid }
+                    MedicationAlarmScheduler.syncMedications(this@HomeActivity, ownMedications)
                 }
         }
     }

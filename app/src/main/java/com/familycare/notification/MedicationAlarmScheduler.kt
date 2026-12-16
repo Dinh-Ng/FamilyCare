@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import androidx.core.app.NotificationManagerCompat
 import com.familycare.data.model.Medication
 import com.familycare.data.repository.MedicationRepository
 import org.json.JSONArray
@@ -89,7 +90,7 @@ object MedicationAlarmScheduler {
         val today = todayString()
 
         for (med in medications) {
-            if (!med.isActive || med.id.isBlank() || med.name.isBlank()) continue
+            if (!med.isActive || med.memberId.isBlank() || med.id.isBlank() || med.name.isBlank()) continue
             if (med.endDate.isNotBlank() && today > med.endDate) continue
 
             val times = med.times
@@ -207,6 +208,20 @@ object MedicationAlarmScheduler {
     fun buildRequestCode(medId: String, time: String): Int {
         val normalizedTime = MedicationRepository.normalizeTime(time)
         return "${medId.trim()}_$normalizedTime".hashCode()
+    }
+
+    /**
+     * Cancels any active status bar notification for the given `(medId, time)` reminder.
+     */
+    fun cancelNotification(context: Context, medId: String, time: String) {
+        val trimmedMedId = medId.trim()
+        val normalizedTime = MedicationRepository.normalizeTime(time)
+        if (trimmedMedId.isBlank() || normalizedTime.isBlank()) return
+        val requestCode = buildRequestCode(trimmedMedId, normalizedTime)
+        try {
+            NotificationManagerCompat.from(context.applicationContext).cancel(requestCode)
+        } catch (_: Exception) {
+        }
     }
 
     fun canScheduleExactAlarms(context: Context): Boolean {

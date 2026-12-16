@@ -486,6 +486,21 @@
                         app:tint="@color/primary" />
                 </LinearLayout>
 
+                <TextView
+                    android:id="@+id/tvPastTimeWarning"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_xs"
+                    android:background="#FFF7ED"
+                    android:paddingStart="@dimen/space_sm"
+                    android:paddingTop="@dimen/space_xs"
+                    android:paddingEnd="@dimen/space_sm"
+                    android:paddingBottom="@dimen/space_xs"
+                    android:text="Lưu ý: Khung giờ đã chọn nằm trong quá khứ của hôm nay nên chuông nhắc sẽ không reo."
+                    android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                    android:textColor="#C2410C"
+                    android:visibility="gone" />
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

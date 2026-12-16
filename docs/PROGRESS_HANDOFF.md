@@ -631,3 +631,16 @@
     - `app/src/main/java/com/familycare/ui/home/HomeFragment.kt`, `MemberHomeFragment.kt`, `ScheduleFragment.kt`:
       - Theo dõi `Job` (`medicationsJob` / `scheduleJob`) và ngày hiện tại; trong `onResume()` gọi render lại tiến độ từ dữ liệu mới nhất, đồng bộ ngày hiện tại nếu qua ngày mới, và khởi động lại listener nếu `Job` không còn active.
     - **Xác nhận build:** Đã chạy `./gradlew assembleDebug` -> `BUILD SUCCESSFUL in 9s` (39 actionable tasks: 4 executed, 35 up-to-date).
+  - **Tối ưu 3 điểm trong luồng Thông báo & Nhắc nhở (`MedicationAlarmScheduler.kt`, `HomeActivity.kt`, `MedicationDetailBottomSheet.kt`, `ScheduleFragment.kt`, `ReminderDialogFragment.kt`, `dialog_create_reminder_screen.xml`) — `2026-12-16`:**
+    - `app/src/main/java/com/familycare/notification/MedicationAlarmScheduler.kt`:
+      - Bổ sung `cancelNotification(context, medId, time)` chuẩn hóa giờ qua `MedicationRepository.normalizeTime(time)`, tính `buildRequestCode(medId.trim(), normalizedTime)` và gọi `NotificationManagerCompat.from(context.applicationContext).cancel(requestCode)` trong `try-catch` an toàn.
+      - Trong `syncMedications()`: kiểm tra thêm `med.memberId.isNotBlank()` cùng `med.isActive` để không lưu cache hay đặt báo thức cho nhắc nhở thiếu `memberId`.
+    - `app/src/main/java/com/familycare/ui/home/MedicationDetailBottomSheet.kt` & `app/src/main/java/com/familycare/ui/schedule/ScheduleFragment.kt`:
+      - Sau khi `medicationRepository.updateMedicationLogStatus(...)` thành công với trạng thái `"TAKEN"` hoặc `"SKIPPED"`, gọi `MedicationAlarmScheduler.cancelNotification(...)` để gỡ ngay thông báo trên thanh trạng thái. (Đã đọc kiểm tra `HomeFragment.kt`, `MemberHomeFragment.kt`, `MedicationRepository.kt` và `ReminderAlertDetailActivity.kt`, không còn caller nào bị sót).
+    - `app/src/main/java/com/familycare/HomeActivity.kt`:
+      - Trong `observeMedicationAlarms()`: lấy `val uid = authRepository.currentUid ?: sessionManager.getUid().orEmpty()`; nếu `uid.isBlank()` thì gọi `MedicationAlarmScheduler.cancelAllAlarms(this)` và thoát; khi nhận danh sách từ `observeActiveMedications`, lọc `medications.filter { it.isActive && it.memberId == uid }` trước khi gọi `MedicationAlarmScheduler.syncMedications(...)`.
+    - `app/src/main/res/layout/dialog_create_reminder_screen.xml` & `app/src/main/java/com/familycare/ui/schedule/ReminderDialogFragment.kt`:
+      - Thêm `TextView` `@+id/tvPastTimeWarning` (`visibility="gone"`, nền `#FFF7ED`, chữ `#C2410C`) ngay dưới `timePickerRow`.
+      - Thêm `hasPastTimeForToday()` và `updatePastTimeWarningUi()` cập nhật theo thời gian thực khi đổi chế độ (`Lặp theo thứ` / `Chỉ 1 ngày`), đổi ngày trong `DatePickerDialog`, hoặc đổi giờ trong `TimePickerDialog`.
+      - Khi bấm `"Lưu & Kích Hoạt Nhắc Nhờ"` nếu `hasPastTimeForToday()` là `true`, hiển thị `AlertDialog` xác nhận với 2 nút `"Chọn lại giờ"` và `"Vẫn lưu"` (`performSaveMedication(...)`).
+    - **Xác nhận build:** Đã chạy `./gradlew assembleDebug` -> `BUILD SUCCESSFUL in 14s` (39 actionable tasks: 12 executed, 27 up-to-date).
