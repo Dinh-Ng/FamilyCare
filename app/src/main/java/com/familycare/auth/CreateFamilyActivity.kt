@@ -85,6 +85,7 @@ class CreateFamilyActivity : AppCompatActivity() {
                     creatorName = creatorName
                 ).onSuccess { family ->
                     sessionManager.saveFamilyInfo(family.id, family.name)
+                    sessionManager.saveInviteCode(family.inviteCode)
                     sessionManager.saveRole(User.ROLE_ADMIN)
 
                     val resolvedCreatorName = creatorName.ifBlank { "Quản trị viên" }

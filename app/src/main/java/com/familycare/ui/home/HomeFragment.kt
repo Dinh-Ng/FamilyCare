@@ -264,10 +264,24 @@ class HomeFragment : Fragment() {
             return
         }
 
+        val cachedCode = sessionManager.getInviteCode()
+        if (!cachedCode.isNullOrBlank()) {
+            cachedInviteCode = cachedCode
+            tvFamilyCodeBadge.text = "# $cachedCode"
+            layoutFamilyCodeBadge.visibility = View.VISIBLE
+            layoutFamilyCodeBadge.setOnClickListener {
+                copyInviteCodeToClipboard(cachedCode)
+            }
+            return
+        }
+
         layoutFamilyCodeBadge.visibility = View.GONE
         viewLifecycleOwner.lifecycleScope.launch {
             familyRepository.fetchFamily(familyId).onSuccess { family ->
                 val inviteCode = family?.inviteCode?.trim().orEmpty()
+                if (inviteCode.isNotEmpty()) {
+                    sessionManager.saveInviteCode(inviteCode)
+                }
                 if (inviteCode.isNotEmpty() && isAdded) {
                     cachedInviteCode = inviteCode
                     tvFamilyCodeBadge.text = "# $inviteCode"
@@ -302,7 +316,9 @@ class HomeFragment : Fragment() {
         }
 
         val existingCode = cachedInviteCode?.trim().orEmpty()
+            .ifEmpty { sessionManager.getInviteCode().orEmpty() }
         if (existingCode.isNotEmpty()) {
+            cachedInviteCode = existingCode
             showInviteCodeDialog(existingCode)
             return
         }
@@ -319,6 +335,7 @@ class HomeFragment : Fragment() {
                     if (!isAdded) return@onSuccess
                     val code = family?.inviteCode?.trim().orEmpty()
                     if (code.isNotEmpty()) {
+                        sessionManager.saveInviteCode(code)
                         cachedInviteCode = code
                         tvFamilyCodeBadge.text = "# $code"
                         layoutFamilyCodeBadge.visibility = View.VISIBLE

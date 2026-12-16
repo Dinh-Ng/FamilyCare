@@ -34,10 +34,12 @@ class SessionManager(context: Context) {
             if (user.familyId.isNullOrBlank()) {
                 remove(KEY_FAMILY_ID)
                 remove(KEY_FAMILY_NAME)
+                remove(KEY_INVITE_CODE)
             } else {
                 putString(KEY_FAMILY_ID, user.familyId)
                 if (previousFamilyId != user.familyId) {
                     remove(KEY_FAMILY_NAME)
+                    remove(KEY_INVITE_CODE)
                 }
             }
             apply()
@@ -55,6 +57,17 @@ class SessionManager(context: Context) {
             putString(KEY_FAMILY_ID, familyId)
             if (familyName != null) {
                 putString(KEY_FAMILY_NAME, familyName)
+            }
+            apply()
+        }
+    }
+
+    fun saveInviteCode(inviteCode: String?) {
+        prefs.edit().apply {
+            if (!inviteCode.isNullOrBlank()) {
+                putString(KEY_INVITE_CODE, inviteCode.trim())
+            } else {
+                remove(KEY_INVITE_CODE)
             }
             apply()
         }
@@ -86,6 +99,8 @@ class SessionManager(context: Context) {
 
     fun getFamilyName(): String? = prefs.getString(KEY_FAMILY_NAME, null)
 
+    fun getInviteCode(): String? = prefs.getString(KEY_INVITE_CODE, null)
+
     fun getRole(): String =
         prefs.getString(HomeActivity.KEY_USER_ROLE, HomeActivity.ROLE_PARENT)
             ?: HomeActivity.ROLE_PARENT
@@ -96,6 +111,7 @@ class SessionManager(context: Context) {
         prefs.edit().apply {
             remove(KEY_FAMILY_ID)
             remove(KEY_FAMILY_NAME)
+            remove(KEY_INVITE_CODE)
             putString(HomeActivity.KEY_USER_ROLE, HomeActivity.ROLE_MEMBER)
             apply()
         }
@@ -116,6 +132,7 @@ class SessionManager(context: Context) {
         private const val KEY_AVATAR_KEY = "user_avatar_key"
         private const val KEY_FAMILY_ID = "user_family_id"
         private const val KEY_FAMILY_NAME = "user_family_name"
+        private const val KEY_INVITE_CODE = "invite_code"
 
         /**
          * Maps Firestore role ("ADMIN" / "MEMBER") to UI navigation role ("PARENT" / "MEMBER").

@@ -51,10 +51,12 @@ import com.google.android.material.imageview.ShapeableImageView
 import com.google.android.material.shape.ShapeAppearanceModel
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -594,7 +596,7 @@ class ScheduleFragment : Fragment() {
         }
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
+    @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
     private fun observeScheduleStream() {
         if (familyId.isBlank()) {
             scheduleJob?.cancel()
@@ -606,7 +608,18 @@ class ScheduleFragment : Fragment() {
         scheduleJob?.cancel()
         scheduleJob = viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                combine(selectedDateFlow, selectedMemberFilterFlow) { date, member ->
+                var isInitialDateEmission = true
+                combine(
+                    selectedDateFlow.debounce {
+                        if (isInitialDateEmission) {
+                            isInitialDateEmission = false
+                            0L
+                        } else {
+                            150L
+                        }
+                    },
+                    selectedMemberFilterFlow
+                ) { date, member ->
                     date to member
                 }
                     .flatMapLatest { (date, memberFilter) ->
@@ -905,7 +918,7 @@ class ScheduleFragment : Fragment() {
         rvFamilyJournals.adapter = journalAdapter
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
+    @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
     private fun observeJournalStream() {
         if (familyId.isBlank()) {
             renderJournals(emptyList())
@@ -914,10 +927,20 @@ class ScheduleFragment : Fragment() {
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                var isInitialDateEmission = true
                 combine(
-                    selectedDateFlow.flatMapLatest { date ->
-                        journalRepository.observeJournalsByDate(familyId, date)
-                    },
+                    selectedDateFlow
+                        .debounce {
+                            if (isInitialDateEmission) {
+                                isInitialDateEmission = false
+                                0L
+                            } else {
+                                150L
+                            }
+                        }
+                        .flatMapLatest { date ->
+                            journalRepository.observeJournalsByDate(familyId, date)
+                        },
                     selectedMemberFilterFlow
                 ) { journals, memberFilter ->
                     val effectiveFilter = if (isAdmin) memberFilter else currentUid

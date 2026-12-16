@@ -39,8 +39,10 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -267,7 +269,7 @@ class NutritionFragment : Fragment() {
         }
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
+    @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
     private fun observeFamilyAndMeals() {
         val familyId = sessionManager.getFamilyId().orEmpty()
         if (familyId.isBlank()) {
@@ -295,7 +297,16 @@ class NutritionFragment : Fragment() {
                 }
 
                 launch {
+                    var isInitialDateEmission = true
                     selectedDateFlow
+                        .debounce {
+                            if (isInitialDateEmission) {
+                                isInitialDateEmission = false
+                                0L
+                            } else {
+                                150L
+                            }
+                        }
                         .flatMapLatest { date ->
                             if (date.isBlank()) flowOf(emptyList())
                             else mealRepository.observeMealsByDate(familyId, date)

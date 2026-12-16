@@ -14,6 +14,7 @@ import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 data class AiSuggestedDish(
     val title: String,
@@ -45,8 +46,11 @@ object NutritionAiAdvisor {
     private const val TAG = "NutritionAiDebug"
     private const val CONNECT_TIMEOUT_MS = 8000
     private const val READ_TIMEOUT_MS = 10000
+    private const val MAX_SAFETY_CACHE_SIZE = 100
     private const val GEMINI_ENDPOINT =
         "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+
+    private val dishSafetyCache = ConcurrentHashMap<String, DishSafetyAssessment>()
 
     const val RISK_SAFE = "SAFE"
     const val RISK_CAUTION = "CAUTION"
@@ -198,6 +202,12 @@ Yêu cầu bắt buộc:
             )
         }
 
+        val cacheKey = buildSafetyCacheKey(dishTitle, ingredients, note, members)
+        dishSafetyCache[cacheKey]?.let { cached ->
+            Log.d(TAG, "Safety cache hit")
+            return@withContext Result.success(cached)
+        }
+
         val apiKey = BuildConfig.GEMINI_API_KEY.trim()
         if (apiKey.isBlank()) {
             Log.w(TAG, "GEMINI_API_KEY is blank; skipping AI dish safety check.")
@@ -241,9 +251,47 @@ Yêu cầu:
         runCatching {
             val rawJson = callGeminiApi(apiKey, prompt)
             parseSafetyAssessment(rawJson)
+        }.onSuccess { assessment ->
+            if (dishSafetyCache.size >= MAX_SAFETY_CACHE_SIZE) {
+                val overflowCount = dishSafetyCache.size - MAX_SAFETY_CACHE_SIZE + 1
+                dishSafetyCache.keys.take(overflowCount).forEach { dishSafetyCache.remove(it) }
+            }
+            dishSafetyCache[cacheKey] = assessment
         }.onFailure { error ->
             Log.w(TAG, "checkDishHealthSafety failed: ${error.message}", error)
         }
+    }
+
+    private fun buildSafetyCacheKey(
+        dishTitle: String,
+        ingredients: List<String>,
+        note: String,
+        members: List<FamilyMember>
+    ): String {
+        val locale = Locale.getDefault()
+        val normalizedTitle = dishTitle.trim().lowercase(locale)
+        val normalizedIngredients = ingredients
+            .map { it.trim().lowercase(locale) }
+            .filter { it.isNotEmpty() }
+            .sorted()
+            .joinToString(",")
+        val normalizedNote = note.trim().lowercase(locale)
+        val normalizedMembers = members
+            .sortedBy { it.uid }
+            .joinToString(";") { member ->
+                val allergies = member.healthProfile.allergies
+                    .map { it.trim().lowercase(locale) }
+                    .filter { it.isNotEmpty() }
+                    .sorted()
+                    .joinToString(",")
+                val diseases = member.healthProfile.chronicDiseases
+                    .map { it.trim().lowercase(locale) }
+                    .filter { it.isNotEmpty() }
+                    .sorted()
+                    .joinToString(",")
+                "${member.uid.trim()}|$allergies|$diseases"
+            }
+        return "$normalizedTitle||$normalizedIngredients||$normalizedNote||$normalizedMembers"
     }
 
     /**

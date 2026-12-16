@@ -284,6 +284,13 @@ class AccountActivity : AppCompatActivity() {
             val isAdmin = SessionManager.toFirestoreRole(sessionManager.getRole()) == User.ROLE_ADMIN
             if (isAdmin) {
                 startObservingFamilyMembers(familyId, uid)
+                val cachedCode = sessionManager.getInviteCode()
+                if (!cachedCode.isNullOrBlank()) {
+                    currentInviteCode = cachedCode
+                    tvInviteCode.text = cachedCode
+                    layoutInviteCodeSection.visibility = View.VISIBLE
+                    return@launch
+                }
             }
 
             familyRepository.fetchFamily(familyId).onSuccess { family ->
@@ -294,6 +301,7 @@ class AccountActivity : AppCompatActivity() {
 
                     val inviteCode = family.inviteCode.trim()
                     if (isAdmin && inviteCode.isNotEmpty()) {
+                        sessionManager.saveInviteCode(inviteCode)
                         currentInviteCode = inviteCode
                         tvInviteCode.text = inviteCode
                         layoutInviteCodeSection.visibility = View.VISIBLE
