@@ -29,6 +29,7 @@ import com.familycare.util.MedicationUiHelper
 import com.familycare.util.SessionManager
 import com.google.android.material.imageview.ShapeableImageView
 import com.google.firebase.firestore.FirebaseFirestoreException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -52,6 +53,10 @@ class MemberHomeFragment : Fragment() {
 
     private var cachedMemberRelation: String = ""
     private var isSyncingAvatarFromRemote: Boolean = false
+    private var medicationsJob: Job? = null
+    private var observedTodayDate: String = ""
+    private var latestDoseItems: List<MedicationDoseItem> = emptyList()
+    private var currentFamilyId: String = ""
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -89,8 +94,15 @@ class MemberHomeFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        currentFamilyId = sessionManager.getFamilyId().orEmpty()
         refreshHeaderInfo()
         loadCurrentUserAvatar()
+        view?.findViewById<TextView>(R.id.tvDateHeader)?.text =
+            MedicationUiHelper.formatDayHeader(Date(), isToday = true).uppercase(Locale("vi", "VN"))
+        renderMemberDoses(currentFamilyId, latestDoseItems)
+        if (medicationsJob?.isActive != true || observedTodayDate != MedicationUiHelper.todayDateString()) {
+            observeMyTodayMedications()
+        }
     }
 
     private fun refreshHeaderInfo() {
@@ -192,13 +204,18 @@ class MemberHomeFragment : Fragment() {
     private fun observeMyTodayMedications() {
         val familyId = sessionManager.getFamilyId().orEmpty()
         val currentUid = sessionManager.getUid().orEmpty()
+        currentFamilyId = familyId
         if (familyId.isBlank() || currentUid.isBlank()) {
+            medicationsJob?.cancel()
+            medicationsJob = null
             renderMemberDoses("", emptyList())
             return
         }
 
         val today = MedicationUiHelper.todayDateString()
-        viewLifecycleOwner.lifecycleScope.launch {
+        observedTodayDate = today
+        medicationsJob?.cancel()
+        medicationsJob = viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 combine(
                     medicationRepository.observeActiveMedications(familyId, memberId = currentUid),
@@ -220,6 +237,7 @@ class MemberHomeFragment : Fragment() {
                         ).show()
                     }
                     .collect { items ->
+                        latestDoseItems = items
                         renderMemberDoses(familyId, items)
                     }
             }

@@ -25,8 +25,8 @@ class MedicationAlarmReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val appContext = context.applicationContext
-        val medId = intent.getStringExtra(MedicationAlarmScheduler.EXTRA_MED_ID).orEmpty()
-        val rawTime = intent.getStringExtra(MedicationAlarmScheduler.EXTRA_TIME).orEmpty()
+        val medId = intent.getStringExtra(MedicationAlarmScheduler.EXTRA_MED_ID).orEmpty().trim()
+        val rawTime = intent.getStringExtra(MedicationAlarmScheduler.EXTRA_TIME).orEmpty().trim()
         val cachedEntry = MedicationAlarmScheduler.findCachedEntry(appContext, medId, rawTime)
 
         val memberId = intent.getStringExtra(MedicationAlarmScheduler.EXTRA_MEMBER_ID)
@@ -75,8 +75,8 @@ class MedicationAlarmReceiver : BroadcastReceiver() {
             else -> "Đến giờ uống thuốc: $medName"
         }
 
-        val requestCode = MedicationAlarmScheduler.buildRequestCode(medId, time)
         val normalizedTime = MedicationRepository.normalizeTime(time)
+        val requestCode = MedicationAlarmScheduler.buildRequestCode(medId, normalizedTime.ifBlank { time })
         val scheduledDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         val detailIntent = ReminderAlertDetailActivity.createIntent(
             context = appContext,

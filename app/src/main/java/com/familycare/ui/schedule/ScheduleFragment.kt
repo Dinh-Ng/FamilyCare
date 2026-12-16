@@ -50,6 +50,7 @@ import com.google.android.material.imageview.ShapeableImageView
 import com.google.android.material.shape.ShapeAppearanceModel
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
@@ -77,6 +78,9 @@ class ScheduleFragment : Fragment() {
 
     private var members: List<FamilyMember> = emptyList()
     private var progressAnimator: ValueAnimator? = null
+    private var scheduleJob: Job? = null
+    private var latestDoseItems: List<MedicationDoseItem> = emptyList()
+    private var lastTodayDate: String = MedicationUiHelper.todayDateString()
     private val selectedDateFlow = MutableStateFlow(MedicationUiHelper.todayDateString())
     private val selectedMemberFilterFlow = MutableStateFlow<String?>(null)
     private var dayItems: List<ScheduleDayItem> = emptyList()
@@ -158,6 +162,24 @@ class ScheduleFragment : Fragment() {
         observeMembersIfAdmin()
         observeScheduleStream()
         observeJournalStream()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        familyId = sessionManager.getFamilyId().orEmpty()
+        currentUid = sessionManager.getUid().orEmpty()
+        val todayStr = MedicationUiHelper.todayDateString()
+        if (selectedDate == lastTodayDate && todayStr != lastTodayDate) {
+            lastTodayDate = todayStr
+            selectDate(Date(), todayStr, scrollToCenter = true)
+        } else {
+            lastTodayDate = todayStr
+            updateDateHeaderAndLabels()
+        }
+        renderDoseItems(latestDoseItems)
+        if (scheduleJob?.isActive != true) {
+            observeScheduleStream()
+        }
     }
 
     override fun onDestroyView() {
@@ -574,11 +596,14 @@ class ScheduleFragment : Fragment() {
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun observeScheduleStream() {
         if (familyId.isBlank()) {
+            scheduleJob?.cancel()
+            scheduleJob = null
             renderDoseItems(emptyList())
             return
         }
 
-        viewLifecycleOwner.lifecycleScope.launch {
+        scheduleJob?.cancel()
+        scheduleJob = viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 combine(selectedDateFlow, selectedMemberFilterFlow) { date, member ->
                     date to member
@@ -606,6 +631,7 @@ class ScheduleFragment : Fragment() {
                         ).show()
                     }
                     .collect { doseItems ->
+                        latestDoseItems = doseItems
                         if (!isAdded || view == null) return@collect
                         renderDoseItems(doseItems)
                     }

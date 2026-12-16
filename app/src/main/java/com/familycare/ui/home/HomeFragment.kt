@@ -38,6 +38,7 @@ import com.familycare.util.SessionManager
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.imageview.ShapeableImageView
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -96,6 +97,8 @@ class HomeFragment : Fragment() {
     private var latestMetrics: List<HealthMetric> = emptyList()
     private var latestDoseItems: List<MedicationDoseItem> = emptyList()
     private var isSyncingAvatarFromRemote: Boolean = false
+    private var medicationsJob: Job? = null
+    private var observedTodayDate: String = ""
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -175,10 +178,15 @@ class HomeFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        currentFamilyId = sessionManager.getFamilyId().orEmpty()
         refreshGreetingHeader()
         loadCurrentUserAvatar()
         if (latestMembers.isNotEmpty()) {
             renderMembersStrip(latestMembers)
+        }
+        renderDoseList(currentFamilyId, latestDoseItems)
+        if (medicationsJob?.isActive != true || observedTodayDate != MedicationUiHelper.todayDateString()) {
+            observeTodayMedications()
         }
     }
 
@@ -651,13 +659,18 @@ class HomeFragment : Fragment() {
 
     private fun observeTodayMedications() {
         val familyId = sessionManager.getFamilyId().orEmpty()
+        currentFamilyId = familyId
         if (familyId.isBlank()) {
+            medicationsJob?.cancel()
+            medicationsJob = null
             renderDoseList("", emptyList())
             return
         }
 
         val today = MedicationUiHelper.todayDateString()
-        viewLifecycleOwner.lifecycleScope.launch {
+        observedTodayDate = today
+        medicationsJob?.cancel()
+        medicationsJob = viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 combine(
                     medicationRepository.observeActiveMedications(familyId),

@@ -155,50 +155,56 @@ class ReminderAlertDetailActivity : AppCompatActivity() {
     }
 
     private fun handleIntent(sourceIntent: Intent?) {
-        val rawMedId = sourceIntent?.getStringExtra(EXTRA_MED_ID).orEmpty().trim()
-        val rawTime = sourceIntent?.getStringExtra(EXTRA_SCHEDULED_TIME).orEmpty().trim()
+        val rawMedId = sourceIntent?.getStringExtra(MedicationAlarmScheduler.EXTRA_MED_ID).orEmpty().trim()
+        val rawTime = sourceIntent?.getStringExtra(MedicationAlarmScheduler.EXTRA_TIME).orEmpty().trim()
         val cachedEntry = MedicationAlarmScheduler.findCachedEntry(this, rawMedId, rawTime)
 
+        isSubmitting = false
         medId = rawMedId
-        memberId = sourceIntent?.getStringExtra(EXTRA_MEMBER_ID)
+        memberId = sourceIntent?.getStringExtra(MedicationAlarmScheduler.EXTRA_MEMBER_ID)
             ?.trim()
             ?.takeIf { it.isNotBlank() }
             ?: cachedEntry?.memberId.orEmpty()
         scheduledTime = MedicationRepository.normalizeTime(
             rawTime.ifBlank { cachedEntry?.time.orEmpty() }
         ).ifBlank { "08:00" }
-        scheduledDate = sourceIntent?.getStringExtra(EXTRA_SCHEDULED_DATE)
+        scheduledDate = sourceIntent?.getStringExtra(MedicationAlarmScheduler.EXTRA_SCHEDULED_DATE)
             ?.trim()
             ?.takeIf { it.isNotBlank() }
             ?: SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-        medName = sourceIntent?.getStringExtra(EXTRA_MED_NAME)
+        medName = sourceIntent?.getStringExtra(MedicationAlarmScheduler.EXTRA_MED_NAME)
             ?.trim()
             ?.takeIf { it.isNotBlank() }
             ?: cachedEntry?.medName.orEmpty()
-        dosage = sourceIntent?.getStringExtra(EXTRA_DOSAGE)
+        dosage = sourceIntent?.getStringExtra(MedicationAlarmScheduler.EXTRA_DOSAGE)
             ?.trim()
             ?.takeIf { it.isNotBlank() }
             ?: cachedEntry?.dosage.orEmpty()
-        mealTiming = sourceIntent?.getStringExtra(EXTRA_MEAL_TIMING)
+        mealTiming = sourceIntent?.getStringExtra(MedicationAlarmScheduler.EXTRA_MEAL_TIMING)
             ?.trim()
             ?.takeIf { it.isNotBlank() }
             ?: cachedEntry?.mealTiming.orEmpty()
-        note = sourceIntent?.getStringExtra(EXTRA_NOTE)
+        note = sourceIntent?.getStringExtra(MedicationAlarmScheduler.EXTRA_NOTE)
             ?.trim()
             ?.takeIf { it.isNotBlank() }
             ?: cachedEntry?.note.orEmpty()
-        notificationId = sourceIntent?.getIntExtra(EXTRA_NOTIFICATION_ID, 0) ?: 0
+        notificationId = sourceIntent?.getIntExtra(MedicationAlarmScheduler.EXTRA_NOTIFICATION_ID, 0) ?: 0
         if (notificationId == 0 && medId.isNotBlank()) {
             notificationId = MedicationAlarmScheduler.buildRequestCode(medId, scheduledTime)
         }
 
         if (medId.isBlank() || medName.isBlank()) {
+            Log.e(
+                "ReminderAlertDebug",
+                "handleIntent missing required fields: medId='$medId', medName='$medName'"
+            )
             Toast.makeText(this, "Không tìm thấy thông tin nhắc nhở.", Toast.LENGTH_SHORT).show()
             openHomeAndFinish()
             return
         }
 
         currentStatus = MedicationLog.STATUS_PENDING
+        setSubmittingState(false, MedicationLog.STATUS_PENDING)
         renderReminderDetails()
         syncStatusFromFirestore()
     }
@@ -322,7 +328,16 @@ class ReminderAlertDetailActivity : AppCompatActivity() {
         if (isSubmitting) return
         val familyId = sessionManager.getFamilyId()?.trim().orEmpty()
         if (familyId.isBlank() || medId.isBlank()) {
-            Toast.makeText(this, "Thiếu thông tin phiên gia đình.", Toast.LENGTH_SHORT).show()
+            Log.e(
+                "ReminderAlertDebug",
+                "submitAction aborted due to missing data: familyId='$familyId', medId='$medId'"
+            )
+            val missingMsg = when {
+                familyId.isBlank() && medId.isBlank() -> "Thiếu mã gia đình và mã nhắc nhở."
+                familyId.isBlank() -> "Thiếu thông tin phiên gia đình."
+                else -> "Thiếu mã lịch nhắc nhở (medId)."
+            }
+            Toast.makeText(this, missingMsg, Toast.LENGTH_LONG).show()
             return
         }
 
@@ -367,11 +382,11 @@ class ReminderAlertDetailActivity : AppCompatActivity() {
                 navigateBackOrHome()
             } else {
                 val error = result.exceptionOrNull()
-                Log.e("ReminderAlertDebug", "Failed to update medication log", error)
+                Log.e("ReminderAlertDebug", "Failed to update medication log: ${error?.message}", error)
                 setSubmittingState(false, targetStatus)
                 Toast.makeText(
                     this@ReminderAlertDetailActivity,
-                    error?.localizedMessage ?: "Không thể cập nhật trạng thái.",
+                    error?.message ?: error?.localizedMessage ?: "Không thể cập nhật trạng thái.",
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -436,15 +451,15 @@ class ReminderAlertDetailActivity : AppCompatActivity() {
     }
 
     companion object {
-        const val EXTRA_MED_ID = "extra_med_id"
-        const val EXTRA_MEMBER_ID = "extra_member_id"
-        const val EXTRA_MED_NAME = "extra_med_name"
-        const val EXTRA_DOSAGE = "extra_dosage"
-        const val EXTRA_MEAL_TIMING = "extra_meal_timing"
-        const val EXTRA_NOTE = "extra_note"
-        const val EXTRA_SCHEDULED_TIME = "extra_scheduled_time"
-        const val EXTRA_SCHEDULED_DATE = "extra_scheduled_date"
-        const val EXTRA_NOTIFICATION_ID = "extra_notification_id"
+        const val EXTRA_MED_ID = MedicationAlarmScheduler.EXTRA_MED_ID
+        const val EXTRA_MEMBER_ID = MedicationAlarmScheduler.EXTRA_MEMBER_ID
+        const val EXTRA_MED_NAME = MedicationAlarmScheduler.EXTRA_MED_NAME
+        const val EXTRA_DOSAGE = MedicationAlarmScheduler.EXTRA_DOSAGE
+        const val EXTRA_MEAL_TIMING = MedicationAlarmScheduler.EXTRA_MEAL_TIMING
+        const val EXTRA_NOTE = MedicationAlarmScheduler.EXTRA_NOTE
+        const val EXTRA_SCHEDULED_TIME = MedicationAlarmScheduler.EXTRA_TIME
+        const val EXTRA_SCHEDULED_DATE = MedicationAlarmScheduler.EXTRA_SCHEDULED_DATE
+        const val EXTRA_NOTIFICATION_ID = MedicationAlarmScheduler.EXTRA_NOTIFICATION_ID
 
         fun createIntent(
             context: Context,
@@ -460,15 +475,15 @@ class ReminderAlertDetailActivity : AppCompatActivity() {
         ): Intent {
             return Intent(context, ReminderAlertDetailActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                putExtra(EXTRA_MED_ID, medId)
-                putExtra(EXTRA_MEMBER_ID, memberId)
-                putExtra(EXTRA_MED_NAME, medName)
-                putExtra(EXTRA_DOSAGE, dosage)
-                putExtra(EXTRA_MEAL_TIMING, mealTiming)
-                putExtra(EXTRA_NOTE, note)
-                putExtra(EXTRA_SCHEDULED_TIME, scheduledTime)
-                putExtra(EXTRA_SCHEDULED_DATE, scheduledDate)
-                putExtra(EXTRA_NOTIFICATION_ID, notificationId)
+                putExtra(MedicationAlarmScheduler.EXTRA_MED_ID, medId)
+                putExtra(MedicationAlarmScheduler.EXTRA_MEMBER_ID, memberId)
+                putExtra(MedicationAlarmScheduler.EXTRA_MED_NAME, medName)
+                putExtra(MedicationAlarmScheduler.EXTRA_DOSAGE, dosage)
+                putExtra(MedicationAlarmScheduler.EXTRA_MEAL_TIMING, mealTiming)
+                putExtra(MedicationAlarmScheduler.EXTRA_NOTE, note)
+                putExtra(MedicationAlarmScheduler.EXTRA_TIME, MedicationRepository.normalizeTime(scheduledTime))
+                putExtra(MedicationAlarmScheduler.EXTRA_SCHEDULED_DATE, scheduledDate)
+                putExtra(MedicationAlarmScheduler.EXTRA_NOTIFICATION_ID, notificationId)
             }
         }
     }

@@ -125,13 +125,19 @@ object MedicationUiHelper {
 
             val times = med.times.ifEmpty { listOf("08:00") }
             for (time in times) {
-                val logId = MedicationRepository.buildLogId(med.id, date, time)
+                val normalizedTime = MedicationRepository.normalizeTime(time)
+                val logId = MedicationRepository.buildLogId(med.id, date, normalizedTime)
+                val matchedLog = logs.firstOrNull { log ->
+                    log.medId == med.id &&
+                        log.date == date &&
+                        MedicationRepository.normalizeTime(log.scheduledTime) == normalizedTime
+                } ?: logMap[logId]
                 items.add(
                     MedicationDoseItem(
                         medication = med,
                         date = date,
-                        scheduledTime = time,
-                        log = logMap[logId]
+                        scheduledTime = normalizedTime.ifBlank { time },
+                        log = matchedLog
                     )
                 )
             }

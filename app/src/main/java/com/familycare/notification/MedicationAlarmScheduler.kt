@@ -40,6 +40,8 @@ object MedicationAlarmScheduler {
     const val EXTRA_TIME = "extra_time"
     const val EXTRA_START_DATE = "extra_start_date"
     const val EXTRA_END_DATE = "extra_end_date"
+    const val EXTRA_SCHEDULED_DATE = "extra_scheduled_date"
+    const val EXTRA_NOTIFICATION_ID = "extra_notification_id"
 
     internal data class CachedAlarmEntry(
         val medId: String,
@@ -91,7 +93,7 @@ object MedicationAlarmScheduler {
             if (med.endDate.isNotBlank() && today > med.endDate) continue
 
             val times = med.times
-                .map { it.trim() }
+                .map { MedicationRepository.normalizeTime(it) }
                 .filter { it.isNotEmpty() }
                 .distinct()
 
@@ -140,8 +142,11 @@ object MedicationAlarmScheduler {
         daysOfWeek: List<Int>? = null
     ) {
         val appContext = context.applicationContext
+        val normalizedTime = MedicationRepository.normalizeTime(time)
         val cached = loadCachedEntries(appContext)
-        val cachedEntry = cached.firstOrNull { it.medId == medId && it.time == time } ?: return
+        val cachedEntry = cached.firstOrNull {
+            it.medId == medId && MedicationRepository.normalizeTime(it.time) == normalizedTime
+        } ?: return
 
         val resolvedMemberId = memberId.trim().ifBlank { cachedEntry.memberId }
         val resolvedDays = (daysOfWeek ?: cachedEntry.daysOfWeek)
@@ -156,7 +161,7 @@ object MedicationAlarmScheduler {
             dosage = dosage,
             mealTiming = mealTiming,
             note = note,
-            time = time,
+            time = normalizedTime.ifBlank { cachedEntry.time },
             startDate = startDate,
             endDate = endDate,
             daysOfWeek = resolvedDays
@@ -199,7 +204,10 @@ object MedicationAlarmScheduler {
             .apply()
     }
 
-    fun buildRequestCode(medId: String, time: String): Int = "${medId}_$time".hashCode()
+    fun buildRequestCode(medId: String, time: String): Int {
+        val normalizedTime = MedicationRepository.normalizeTime(time)
+        return "${medId.trim()}_$normalizedTime".hashCode()
+    }
 
     fun canScheduleExactAlarms(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
@@ -210,9 +218,12 @@ object MedicationAlarmScheduler {
 
     internal fun findCachedEntry(context: Context, medId: String, time: String): CachedAlarmEntry? {
         if (medId.isBlank()) return null
+        val normalizedTargetTime = MedicationRepository.normalizeTime(time)
         val cached = loadCachedEntries(context.applicationContext)
         return cached.firstOrNull { entry ->
-            entry.medId == medId && (time.isBlank() || entry.time == time)
+            entry.medId == medId &&
+                (normalizedTargetTime.isBlank() ||
+                    MedicationRepository.normalizeTime(entry.time) == normalizedTargetTime)
         }
     }
 
