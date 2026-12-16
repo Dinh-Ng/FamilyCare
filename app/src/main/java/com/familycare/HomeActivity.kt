@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.util.Log
 import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -41,6 +42,7 @@ class HomeActivity : AppCompatActivity() {
 
     private val sessionManager by lazy { SessionManager(this) }
     private val authRepository by lazy { AuthRepository() }
+    private val familyRepository by lazy { FamilyRepository() }
 
     private var userRole: String = ROLE_PARENT
     private var activeTabId: Int = R.id.nav_home
@@ -173,12 +175,15 @@ class HomeActivity : AppCompatActivity() {
             ?: authRepository.currentUid.orEmpty()
         if (familyId.isBlank() || currentUid.isBlank()) return
 
-        val familyRepository = FamilyRepository()
-
         membershipStatusJob?.cancel()
         membershipStatusJob = lifecycleScope.launch {
             familyRepository.observeMembershipStatus(familyId, currentUid)
-                .catch { /* Ignore transient Firestore errors */ }
+                .catch { error ->
+                    if (shouldIgnoreFirestoreEvent()) return@catch
+                    if (isPermissionDenied(error)) {
+                        handleMemberRemovedFromFamily()
+                    }
+                }
                 .collect { isStillMember ->
                     if (shouldIgnoreFirestoreEvent()) return@collect
                     if (!isStillMember) {
@@ -216,11 +221,15 @@ class HomeActivity : AppCompatActivity() {
     }
 
     fun handleMemberRemovedFromFamily() {
+        val familyId = sessionManager.getFamilyId().orEmpty()
+        val currentUid = sessionManager.getUid()
+            ?: authRepository.currentUid.orEmpty()
         if (isHandlingMemberRemoval ||
             SessionManager.isLoggingOut ||
             authRepository.currentUid.isNullOrBlank() ||
             !sessionManager.isLoggedIn() ||
-            sessionManager.getFamilyId().isNullOrBlank() ||
+            familyId.isBlank() ||
+            currentUid.isBlank() ||
             SessionManager.toUiRole(sessionManager.getRole()) != ROLE_MEMBER ||
             isFinishing ||
             isDestroyed
@@ -230,6 +239,31 @@ class HomeActivity : AppCompatActivity() {
         isHandlingMemberRemoval = true
 
         lifecycleScope.launch {
+            val verifyResult = familyRepository.isUserStillMember(familyId, currentUid)
+            if (verifyResult.isFailure) {
+                Log.w(
+                    "HomeMembershipDebug",
+                    "Failed to verify membership on server; keeping current family session",
+                    verifyResult.exceptionOrNull()
+                )
+                isHandlingMemberRemoval = false
+                return@launch
+            }
+            if (verifyResult.getOrNull() == true) {
+                Log.w(
+                    "HomeMembershipDebug",
+                    "Ignored false-positive removal signal; member still exists on server"
+                )
+                isHandlingMemberRemoval = false
+                observeMedicationAlarms()
+                observeMemberMembershipIfNeeded()
+                return@launch
+            }
+            if (shouldIgnoreFirestoreEvent() || isFinishing || isDestroyed) {
+                isHandlingMemberRemoval = false
+                return@launch
+            }
+
             authRepository.clearOwnFamilyBinding()
             MedicationAlarmScheduler.cancelAllAlarms(this@HomeActivity)
             sessionManager.clearFamilyInfo()

@@ -342,15 +342,27 @@ class FamilyRepository(
     }
 
     /**
-     * Checks directly from Firestore (`Source.SERVER`, falling back to `Source.DEFAULT` only when
-     * `UNAVAILABLE`) whether `families/{familyId}/members/{uid}` still exists.
-     * Returns `Result.success(false)` on `PERMISSION_DENIED` or when the document does not exist.
+     * Checks directly from Firestore (`Source.SERVER`) whether
+     * `families/{familyId}/members/{uid}` still exists.
+     * Refreshes/validates the current auth token before querying to avoid cold-start false
+     * `PERMISSION_DENIED` errors.
+     * Returns `Result.success(false)` only when the server confirms the document does not exist
+     * or returns `PERMISSION_DENIED` while `auth.currentUser != null`.
+     * Network/unavailable errors return `Result.failure`.
      */
     suspend fun isUserStillMember(familyId: String, uid: String): Result<Boolean> = runCatching {
         val trimmedFamilyId = familyId.trim()
         val trimmedUid = uid.trim()
         require(trimmedFamilyId.isNotEmpty()) { "Không tìm thấy mã gia đình." }
         require(trimmedUid.isNotEmpty()) { "Không tìm thấy mã thành viên." }
+
+        val currentUser = auth.currentUser
+        if (currentUser != null) {
+            try {
+                currentUser.getIdToken(false).await()
+            } catch (_: Exception) {
+            }
+        }
 
         val memberRef = familiesCollection.document(trimmedFamilyId)
             .collection(COLLECTION_MEMBERS)
@@ -361,18 +373,14 @@ class FamilyRepository(
             snapshot.exists()
         } catch (e: FirebaseFirestoreException) {
             when (e.code) {
-                FirebaseFirestoreException.Code.PERMISSION_DENIED -> false
-                FirebaseFirestoreException.Code.UNAVAILABLE -> {
-                    try {
-                        memberRef.get(Source.DEFAULT).await().exists()
-                    } catch (fallbackError: FirebaseFirestoreException) {
-                        if (fallbackError.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
-                            false
-                        } else {
-                            throw fallbackError
-                        }
+                FirebaseFirestoreException.Code.PERMISSION_DENIED -> {
+                    if (auth.currentUser != null) {
+                        false
+                    } else {
+                        throw e
                     }
                 }
+                FirebaseFirestoreException.Code.UNAVAILABLE -> throw e
                 else -> throw e
             }
         }
@@ -380,8 +388,9 @@ class FamilyRepository(
 
     /**
      * Observes real-time membership status of `families/{familyId}/members/{uid}`.
-     * Emits `false` and closes cleanly (without throwing) on `PERMISSION_DENIED` or when the
-     * member document does not exist.
+     * Ignores empty snapshots coming only from local cache before server sync, and closes with
+     * error on `PERMISSION_DENIED` (without emitting `false`) so callers can verify with
+     * [isUserStillMember].
      */
     fun observeMembershipStatus(familyId: String, uid: String): Flow<Boolean> = callbackFlow {
         val trimmedFamilyId = familyId.trim()
@@ -397,15 +406,13 @@ class FamilyRepository(
             .document(trimmedUid)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    if (error.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
-                        trySend(false)
-                        close()
-                    } else {
-                        close(error)
-                    }
+                    close(error)
                     return@addSnapshotListener
                 }
                 if (snapshot != null) {
+                    if (!snapshot.exists() && snapshot.metadata.isFromCache) {
+                        return@addSnapshotListener
+                    }
                     trySend(snapshot.exists())
                 }
             }
