@@ -156,56 +156,76 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:orientation="horizontal"
-            android:weightSum="4">
+            android:weightSum="4.6">
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                android:layout_weight="1.15"
                 android:fontFeatureSettings="tnum"
-                android:textColor="@color/on_surface_variant"
-                android:ellipsize="end"
                 android:gravity="center"
+                android:includeFontPadding="false"
                 android:maxLines="1"
-                android:text="&lt;18.5 (Gầy)" />
+                android:paddingHorizontal="2dp"
+                android:text="&lt;18.5 (Gầy)"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                android:textColor="@color/on_surface_variant"
+                app:autoSizeMaxTextSize="11sp"
+                app:autoSizeMinTextSize="8sp"
+                app:autoSizeStepGranularity="0.5sp"
+                app:autoSizeTextType="uniform" />
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                android:layout_weight="1.75"
                 android:fontFeatureSettings="tnum"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:paddingHorizontal="2dp"
+                android:text="18.5 - 24.9 (Chuẩn)"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
                 android:textColor="@color/primary"
                 android:textStyle="bold"
-                android:ellipsize="end"
-                android:gravity="center"
-                android:maxLines="1"
-                android:text="18.5 - 24.9 (Chuẩn)" />
+                app:autoSizeMaxTextSize="11sp"
+                app:autoSizeMinTextSize="8sp"
+                app:autoSizeStepGranularity="0.5sp"
+                app:autoSizeTextType="uniform" />
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                android:layout_weight="1.1"
                 android:fontFeatureSettings="tnum"
-                android:textColor="@color/on_surface_variant"
-                android:ellipsize="end"
                 android:gravity="center"
+                android:includeFontPadding="false"
                 android:maxLines="1"
-                android:text="25 - 29.9" />
+                android:paddingHorizontal="2dp"
+                android:text="25 - 29.9"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                android:textColor="@color/on_surface_variant"
+                app:autoSizeMaxTextSize="11sp"
+                app:autoSizeMinTextSize="8sp"
+                app:autoSizeStepGranularity="0.5sp"
+                app:autoSizeTextType="uniform" />
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                android:layout_weight="0.6"
                 android:fontFeatureSettings="tnum"
-                android:textColor="@color/on_surface_variant"
-                android:ellipsize="end"
                 android:gravity="center"
+                android:includeFontPadding="false"
                 android:maxLines="1"
-                android:text="&gt;30" />
+                android:paddingHorizontal="2dp"
+                android:text="&gt;30"
+                android:textAppearance="@style/TextAppearance.FamilyCare.LabelSmall"
+                android:textColor="@color/on_surface_variant"
+                app:autoSizeMaxTextSize="11sp"
+                app:autoSizeMinTextSize="8sp"
+                app:autoSizeStepGranularity="0.5sp"
+                app:autoSizeTextType="uniform" />
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

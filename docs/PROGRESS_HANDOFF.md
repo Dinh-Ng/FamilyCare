@@ -654,3 +654,12 @@
       - Thêm `KEY_INVITE_CODE = "invite_code"`, `saveInviteCode(inviteCode: String?)`, `getInviteCode(): String?`, đồng thời xóa `KEY_INVITE_CODE` trong `clearFamilyInfo()`, `clearSession()` và khi đổi/xóa `familyId` ở `saveUserSession(...)`.
       - Lưu `inviteCode` sau khi `createFamily(...)` thành công ở `CreateFamilyActivity`; ở `HomeFragment` và `AccountActivity`, ưu tiên đọc `sessionManager.getInviteCode()` cho vai trò `ADMIN` để hiển thị ngay và bỏ qua `FamilyRepository.fetchFamily(familyId)`, chỉ gọi Firestore khi cache trống rồi lưu lại.
     - **Xác nhận build:** Đã chạy `./gradlew assembleDebug` -> `BUILD SUCCESSFUL in 7s` (39 actionable tasks: 4 executed, 35 up-to-date).
+  - **Tinh chỉnh UI/UX màn hình Hồ Sơ Sức Khỏe (`HealthPhysicalChartView.kt`, `HealthFragment.kt`, `layout_health_bmi_card.xml`, `dialog_add_health_metric.xml`) — `2026-12-17`:**
+    - `app/src/main/java/com/familycare/ui/health/HealthFragment.kt` & `HealthPhysicalChartView.kt`:
+      - Bổ sung `buildPhysicalChartLabels()` và `formatLatestBadgeDate()`: định dạng nhãn trục X thành `"HH:mm"` khi tất cả điểm cùng ngày hoặc các điểm thuộc ngày có từ 2 lần đo trở lên, và `"dd/MM"` cho ngày đơn lẻ; badge điểm mới nhất hiển thị kèm giờ nếu đo hôm nay.
+      - Trong `HealthPhysicalChartView.kt`: kẹp tọa độ X nhãn trục X trong vùng `plotRect` (`[paddingLeft, w - paddingRight]`) và kiểm tra khoảng cách tối thiểu (`minLabelGap`) giữa các nhãn trung gian lẫn nhãn cuối để tránh chồng chữ.
+    - `app/src/main/res/layout/layout_health_bmi_card.xml`:
+      - Điều chỉnh `layout_weight` 4 cột phân loại BMI (`1.15`, `1.75`, `1.1`, `0.6`, `weightSum="4.6"`), `paddingHorizontal="2dp"`, `maxLines="1"`, `includeFontPadding="false"`, bỏ `ellipsize="end"` và bật `app:autoSizeTextType="uniform"` (`8sp`–`11sp`, bước `0.5sp`) để mốc `18.5 - 24.9 (Chuẩn)` hiển thị trọn vẹn không bị cắt.
+    - `app/src/main/res/layout/dialog_add_health_metric.xml` & `HealthFragment.kt`:
+      - Thêm `tvEstimatedBmiPreview` (`visibility="gone"` mặc định để không ảnh hưởng `HealthDashboardFragment.showQuickLogDialog()`) ngay dưới ô Chiều cao (cm); cập nhật theo thời gian thực qua `updateEstimatedBmiPreview()` khi mở dialog, đổi loại chỉ số, đổi thành viên hoặc nhập Cân nặng/Chiều cao, hiển thị `"BMI ước tính: XX.X (Phân loại)"` kèm màu trạng thái tương ứng.
+    - **Xác nhận build:** Đã chạy `./gradlew assembleDebug` -> `BUILD SUCCESSFUL in 8s` (39 actionable tasks: 12 executed, 27 up-to-date).

@@ -288,6 +288,22 @@
                     android:textSize="15sp" />
             </LinearLayout>
 
+            <!-- Preview: BMI ước tính theo thời gian thực khi chọn Cân nặng -->
+            <TextView
+                android:id="@+id/tvEstimatedBmiPreview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="14dp"
+                android:background="@drawable/bg_estimated_calories_box"
+                android:includeFontPadding="false"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp"
+                android:text="Nhập cân nặng &amp; chiều cao để xem BMI ước tính"
+                android:textColor="@color/on_surface_variant"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
             <!-- Field: Ghi chú -->
             <LinearLayout
                 android:id="@+id/layoutNoteField"

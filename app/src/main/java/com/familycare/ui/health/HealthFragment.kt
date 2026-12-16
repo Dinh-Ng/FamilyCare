@@ -22,6 +22,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -44,6 +45,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -98,6 +100,8 @@ class HealthFragment : Fragment() {
 
     private val shortDateFormat = SimpleDateFormat("dd/MM/yyyy", Locale("vi", "VN"))
     private val chartDateFormat = SimpleDateFormat("dd/MM", Locale("vi", "VN"))
+    private val chartTimeFormat = SimpleDateFormat("HH:mm", Locale("vi", "VN"))
+    private val chartDayKeyFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -562,7 +566,7 @@ class HealthFragment : Fragment() {
                     )
                 } else {
                     val latest = weightMetrics.last()
-                    val latestDate = latest.recordedAt?.let { chartDateFormat.format(it) } ?: "Mới"
+                    val latestDate = formatLatestBadgeDate(latest.recordedAt)
                     tvChartLatestBadge.text = String.format(
                         Locale.US,
                         "%s: %.1f kg",
@@ -602,9 +606,9 @@ class HealthFragment : Fragment() {
                     } else {
                         null
                     }
-                    val chartPoints = weightMetrics.map { metric ->
-                        val label = metric.recordedAt?.let { chartDateFormat.format(it) } ?: "Mới"
-                        HealthPhysicalChartView.ChartPoint(metric.value1.toFloat(), label)
+                    val xLabels = buildPhysicalChartLabels(weightMetrics)
+                    val chartPoints = weightMetrics.mapIndexed { index, metric ->
+                        HealthPhysicalChartView.ChartPoint(metric.value1.toFloat(), xLabels[index])
                     }
                     healthPhysicalChartView.setChartData(
                         newPoints = chartPoints,
@@ -629,17 +633,18 @@ class HealthFragment : Fragment() {
                         "Chưa đủ dữ liệu ($missingLabel) cho ${member.displayName}"
                     )
                 } else {
-                    val bmiPoints = weightMetrics.map { metric ->
+                    val xLabels = buildPhysicalChartLabels(weightMetrics)
+                    val bmiPoints = weightMetrics.mapIndexed { index, metric ->
                         val rawBmi = metric.value1 / (heightM * heightM)
                         val roundedBmi = ((rawBmi * 10.0).roundToInt() / 10.0).toFloat()
-                        val label = metric.recordedAt?.let { chartDateFormat.format(it) } ?: "Mới"
-                        HealthPhysicalChartView.ChartPoint(roundedBmi, label)
+                        HealthPhysicalChartView.ChartPoint(roundedBmi, xLabels[index])
                     }
                     val latestBmiPoint = bmiPoints.last()
+                    val latestDate = formatLatestBadgeDate(weightMetrics.last().recordedAt)
                     tvChartLatestBadge.text = String.format(
                         Locale.US,
                         "%s: %.1f BMI",
-                        latestBmiPoint.label,
+                        latestDate,
                         latestBmiPoint.value
                     )
                     tvWhoStatus.text = when {
@@ -715,6 +720,7 @@ class HealthFragment : Fragment() {
         val etValue2 = dialogView.findViewById<EditText>(R.id.etValue2)
         val layoutHeightField = dialogView.findViewById<View>(R.id.layoutHeightField)
         val etHeightCm = dialogView.findViewById<EditText>(R.id.etHeightCm)
+        val tvEstimatedBmiPreview = dialogView.findViewById<TextView>(R.id.tvEstimatedBmiPreview)
         val etNote = dialogView.findViewById<EditText>(R.id.etNote)
         val btnClose = dialogView.findViewById<View>(R.id.btnDialogClose)
         val btnCancel = dialogView.findViewById<View>(R.id.btnCancelMetric)
@@ -776,12 +782,51 @@ class HealthFragment : Fragment() {
             }
         }
 
+        fun updateEstimatedBmiPreview() {
+            val selectedType = typeValues.getOrElse(spinnerType.selectedItemPosition) { "" }
+            if (selectedType != HealthMetric.TYPE_WEIGHT) {
+                tvEstimatedBmiPreview.visibility = View.GONE
+                return
+            }
+
+            tvEstimatedBmiPreview.visibility = View.VISIBLE
+            val weightKg = parseDecimal(etValue1.text.toString())
+            val heightCm = parseDecimal(etHeightCm.text.toString())?.let { normalizeHeightCm(it) }
+            val secondaryTextColor = ContextCompat.getColor(ctx, R.color.on_surface_variant)
+
+            if (weightKg == null || weightKg !in 2.0..250.0) {
+                tvEstimatedBmiPreview.text = "Nhập cân nặng & chiều cao để xem BMI ước tính"
+                tvEstimatedBmiPreview.setTextColor(secondaryTextColor)
+                return
+            }
+
+            if (heightCm == null || heightCm !in 40.0..250.0) {
+                tvEstimatedBmiPreview.text = "Nhập chiều cao (cm) để xem BMI ước tính"
+                tvEstimatedBmiPreview.setTextColor(secondaryTextColor)
+                return
+            }
+
+            val heightM = heightCm / 100.0
+            val bmi = weightKg / (heightM * heightM)
+            val bmiStr = String.format(Locale.US, "%.1f", bmi)
+            val (statusText, statusColor) = when {
+                bmi < 18.5 -> "Thiếu cân" to Color.parseColor("#C2410C")
+                bmi < 25.0 -> "Bình thường" to ContextCompat.getColor(ctx, R.color.primary)
+                bmi < 30.0 -> "Thừa cân" to Color.parseColor("#C2410C")
+                else -> "Béo phì" to Color.parseColor("#DC2626")
+            }
+            tvEstimatedBmiPreview.text = "BMI ước tính: $bmiStr ($statusText)"
+            tvEstimatedBmiPreview.setTextColor(statusColor)
+        }
+
         prefillHeightForMember(selectedDialogMember())
+        updateEstimatedBmiPreview()
 
         if (selectableMembers.isNotEmpty()) {
             spinnerMember.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                     prefillHeightForMember(selectedDialogMember())
+                    updateEstimatedBmiPreview()
                 }
 
                 override fun onNothingSelected(parent: AdapterView<*>?) {}
@@ -816,10 +861,14 @@ class HealthFragment : Fragment() {
                         etValue1.hint = "VD: 5.8"
                     }
                 }
+                updateEstimatedBmiPreview()
             }
 
             override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
+
+        etValue1.doAfterTextChanged { updateEstimatedBmiPreview() }
+        etHeightCm.doAfterTextChanged { updateEstimatedBmiPreview() }
 
         btnClose.setOnClickListener { dialog.dismiss() }
         btnCancel.setOnClickListener { dialog.dismiss() }
@@ -1087,6 +1136,35 @@ class HealthFragment : Fragment() {
         }
 
         dialog.show()
+    }
+
+    private fun buildPhysicalChartLabels(metrics: List<HealthMetric>): List<String> {
+        val dayKeys = metrics.map { chartDayKeyFormat.format(it.recordedAt ?: Date()) }
+        val dayCounts = dayKeys.groupingBy { it }.eachCount()
+        val allSameDay = dayCounts.size == 1 && metrics.size > 1
+        return metrics.mapIndexed { index, metric ->
+            val date = metric.recordedAt
+            if (date == null) {
+                "Mới"
+            } else {
+                val countForDay = dayCounts[dayKeys[index]] ?: 1
+                if (allSameDay || countForDay > 1) {
+                    chartTimeFormat.format(date)
+                } else {
+                    chartDateFormat.format(date)
+                }
+            }
+        }
+    }
+
+    private fun formatLatestBadgeDate(date: Date?): String {
+        if (date == null) return "Mới"
+        val isToday = chartDayKeyFormat.format(date) == chartDayKeyFormat.format(Date())
+        return if (isToday) {
+            "${chartDateFormat.format(date)} ${chartTimeFormat.format(date)}"
+        } else {
+            chartDateFormat.format(date)
+        }
     }
 
     private fun parseDecimal(raw: String): Double? {

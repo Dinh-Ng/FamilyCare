@@ -208,6 +208,15 @@ class HealthPhysicalChartView @JvmOverloads constructor(
         val xBottomY = h - 4f * density
         val count = points.size
 
+        val plotLeft = paddingLeft
+        val plotRight = w - paddingRight
+        fun clampLabelX(rawX: Float, halfTextWidth: Float): Float {
+            if (chartW <= halfTextWidth * 2f) {
+                return plotLeft + chartW / 2f
+            }
+            return rawX.coerceIn(plotLeft + halfTextWidth, plotRight - halfTextWidth)
+        }
+
         if (count == 1) {
             val pt = points[0]
             val cx = paddingLeft + chartW / 2f
@@ -221,7 +230,8 @@ class HealthPhysicalChartView @JvmOverloads constructor(
                 String.format(Locale.US, "%.1f", pt.value)
             }
             canvas.drawText(formattedVal, cx, cy - 11f * density, valueLabelPaint)
-            canvas.drawText(pt.label, cx, xBottomY, xLabelTextPaint)
+            val halfW = xLabelTextPaint.measureText(pt.label) / 2f
+            canvas.drawText(pt.label, clampLabelX(cx, halfW), xBottomY, xLabelTextPaint)
             return
         }
 
@@ -241,8 +251,6 @@ class HealthPhysicalChartView @JvmOverloads constructor(
         }
         canvas.drawPath(path, linePaint)
 
-        val maxLabels = 5
-        val labelStep = if (count <= maxLabels) 1 else ceil(count.toDouble() / maxLabels).toInt()
         for (i in 0 until count) {
             if (i == count - 1) {
                 canvas.drawCircle(xs[i], ys[i], 8f * density, dotOuterPaint)
@@ -250,10 +258,33 @@ class HealthPhysicalChartView @JvmOverloads constructor(
             } else {
                 canvas.drawCircle(xs[i], ys[i], 3.2f * density, dotPaint)
             }
-            if (i == 0 || i == count - 1 || i % labelStep == 0) {
-                if (i == count - 1 || (count - 1 - i) >= labelStep / 2.0) {
-                    canvas.drawText(points[i].label, xs[i], xBottomY, xLabelTextPaint)
-                }
+        }
+
+        // Draw non-overlapping X-axis labels clamped inside plotRect
+        val maxLabels = 5
+        val labelStep = if (count <= maxLabels) 1 else ceil(count.toDouble() / maxLabels).toInt()
+        val minLabelGap = 6f * density
+        val lastHalfW = xLabelTextPaint.measureText(points[count - 1].label) / 2f
+        val lastClampedX = clampLabelX(xs[count - 1], lastHalfW)
+        val lastLeftEdge = lastClampedX - lastHalfW
+        var lastDrawnRightEdge = Float.NEGATIVE_INFINITY
+
+        for (i in 0 until count) {
+            val isCandidate = (i == 0 || i == count - 1 || i % labelStep == 0)
+            if (!isCandidate) continue
+
+            val label = points[i].label
+            val halfW = xLabelTextPaint.measureText(label) / 2f
+            val labelX = clampLabelX(xs[i], halfW)
+            val leftEdge = labelX - halfW
+            val rightEdge = labelX + halfW
+
+            val fitsAfterPrevious = leftEdge >= lastDrawnRightEdge + minLabelGap
+            val fitsBeforeLast = (i == count - 1) || (rightEdge + minLabelGap <= lastLeftEdge)
+
+            if (i == 0 || (fitsAfterPrevious && fitsBeforeLast)) {
+                canvas.drawText(label, labelX, xBottomY, xLabelTextPaint)
+                lastDrawnRightEdge = rightEdge
             }
         }
     }
