@@ -1,5 +1,6 @@
 package com.familycare.ui.health
 
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
@@ -79,6 +80,7 @@ class HealthFragment : Fragment() {
     private lateinit var tvFamilyHistoryDetail: TextView
 
     private lateinit var tvWhoSubtitle: TextView
+    private lateinit var tvViewMorePhysicalChart: TextView
     private lateinit var tvWhoStatus: TextView
     private lateinit var tabHeightHaz: TextView
     private lateinit var tabWeightWaz: TextView
@@ -145,6 +147,7 @@ class HealthFragment : Fragment() {
         tvFamilyHistoryDetail = view.findViewById(R.id.tvFamilyHistoryDetail)
 
         tvWhoSubtitle = view.findViewById(R.id.tvWhoSubtitle)
+        tvViewMorePhysicalChart = view.findViewById(R.id.tvViewMorePhysicalChart)
         tvWhoStatus = view.findViewById(R.id.tvWhoStatus)
         tabHeightHaz = view.findViewById(R.id.tabHeightHaz)
         tabWeightWaz = view.findViewById(R.id.tabWeightWaz)
@@ -185,6 +188,24 @@ class HealthFragment : Fragment() {
         tabHeightHaz.setOnClickListener { switchChartTab(PhysicalChartTab.HEIGHT) }
         tabWeightWaz.setOnClickListener { switchChartTab(PhysicalChartTab.WEIGHT) }
         tabBmiForAge.setOnClickListener { switchChartTab(PhysicalChartTab.BMI) }
+        tvViewMorePhysicalChart.setOnClickListener {
+            val familyId = sessionManager.getFamilyId().orEmpty()
+            val memberId = currentSelectedMember()?.uid ?: selectedMemberId.orEmpty()
+            if (familyId.isBlank() || memberId.isBlank()) {
+                Toast.makeText(
+                    requireContext(),
+                    "Chưa có thông tin thành viên.",
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@setOnClickListener
+            }
+            val intent = Intent(requireContext(), HealthPhysicalDetailActivity::class.java).apply {
+                putExtra(HealthPhysicalDetailActivity.EXTRA_FAMILY_ID, familyId)
+                putExtra(HealthPhysicalDetailActivity.EXTRA_MEMBER_ID, memberId)
+                putExtra(HealthPhysicalDetailActivity.EXTRA_INITIAL_TAB, selectedChartTab.name)
+            }
+            startActivity(intent)
+        }
         updateChartTabStyles()
     }
 

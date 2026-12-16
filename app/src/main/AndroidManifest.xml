@@ -72,6 +72,10 @@
             android:name=".notification.ReminderAlertDetailActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".ui.health.HealthPhysicalDetailActivity"
+            android:exported="false" />
+
         <receiver
             android:name=".notification.MedicationAlarmReceiver"
             android:exported="false" />
