@@ -342,10 +342,15 @@ class HealthFragment : Fragment() {
             "Chưa có dữ liệu đo (${member.displayName})"
         }
 
-        // Height from HealthProfile
+        // Height from HealthProfile (fallback to latest HEIGHT metric if profile is empty)
+        val latestHeightMetric = memberMetrics.firstOrNull {
+            it.type.equals(HealthMetricRepository.TYPE_HEIGHT, ignoreCase = true)
+        }
         val heightCm = normalizeHeightCm(member.healthProfile.heightCm)
+            .takeIf { it > 0.0 }
+            ?: normalizeHeightCm(latestHeightMetric?.value1 ?: 0.0)
         if (heightCm > 0.0) {
-            tvHeightValue.text = heightCm.roundToInt().toString()
+            tvHeightValue.text = formatOneDecimal(heightCm)
             tvHeightStatus.text = "Nhóm máu: ${member.healthProfile.bloodType.ifBlank { "--" }}"
         } else {
             tvHeightValue.text = "--"
@@ -518,7 +523,14 @@ class HealthFragment : Fragment() {
         tvWhoSubtitle.text = "${member.displayName} • Cập nhật tự động"
         tvChartLegendMember.text = "${member.displayName} (Thực tế)"
 
+        val heightMetrics = memberMetrics
+            .filter { it.type.equals(HealthMetricRepository.TYPE_HEIGHT, ignoreCase = true) }
+            .take(10)
+            .reversed()
+        val latestHeightFromHistory = heightMetrics.lastOrNull()?.let { normalizeHeightCm(it.value1) } ?: 0.0
         val heightCm = normalizeHeightCm(member.healthProfile.heightCm)
+            .takeIf { it > 0.0 }
+            ?: latestHeightFromHistory
         val heightM = heightCm / 100.0
         val weightMetrics = memberMetrics
             .filter { it.type == HealthMetric.TYPE_WEIGHT }
@@ -528,19 +540,37 @@ class HealthFragment : Fragment() {
         when (selectedChartTab) {
             PhysicalChartTab.HEIGHT -> {
                 tvAxisLabel.text = "Chiều cao (cm)"
-                if (heightCm <= 0.0) {
-                    tvChartLatestBadge.text = "Chưa có dữ liệu"
-                    tvWhoStatus.text = "Chưa cập nhật"
-                    healthPhysicalChartView.showEmptyState(
-                        "Chưa có dữ liệu chiều cao cho ${member.displayName}"
-                    )
-                } else {
-                    val formattedHeight = if (heightCm % 1.0 == 0.0) {
-                        heightCm.toInt().toString()
-                    } else {
-                        String.format(Locale.US, "%.1f", heightCm)
+                if (heightMetrics.isNotEmpty()) {
+                    val xLabels = buildPhysicalChartLabels(heightMetrics)
+                    val chartPoints = heightMetrics.mapIndexed { index, metric ->
+                        HealthPhysicalChartView.ChartPoint(
+                            value = normalizeHeightCm(metric.value1).toFloat(),
+                            label = xLabels[index]
+                        )
                     }
-                    tvChartLatestBadge.text = "Hiện tại: $formattedHeight cm"
+                    val latestMetric = heightMetrics.last()
+                    val latestHeight = normalizeHeightCm(latestMetric.value1)
+                    val latestDate = formatLatestBadgeDate(latestMetric.recordedAt)
+                    tvChartLatestBadge.text = "$latestDate: ${formatOneDecimal(latestHeight)} cm"
+                    tvWhoStatus.text = if (heightMetrics.size >= 2) {
+                        val prevHeight = normalizeHeightCm(heightMetrics[heightMetrics.size - 2].value1)
+                        val diff = latestHeight - prevHeight
+                        when {
+                            kotlin.math.abs(diff) < 0.1 -> "Ổn định"
+                            diff > 0 -> "Tăng ${formatOneDecimal(diff)} cm"
+                            else -> "Giảm ${formatOneDecimal(-diff)} cm"
+                        }
+                    } else {
+                        "Đã cập nhật"
+                    }
+                    healthPhysicalChartView.setChartData(
+                        newPoints = chartPoints,
+                        safeRange = null,
+                        reference = latestHeight.toFloat(),
+                        useDecimals = true
+                    )
+                } else if (heightCm > 0.0) {
+                    tvChartLatestBadge.text = "Hiện tại: ${formatOneDecimal(heightCm)} cm"
                     tvWhoStatus.text = "Đã cập nhật"
                     healthPhysicalChartView.setChartData(
                         newPoints = listOf(
@@ -551,7 +581,13 @@ class HealthFragment : Fragment() {
                         ),
                         safeRange = null,
                         reference = heightCm.toFloat(),
-                        useDecimals = false
+                        useDecimals = heightCm % 1.0 != 0.0
+                    )
+                } else {
+                    tvChartLatestBadge.text = "Chưa có dữ liệu"
+                    tvWhoStatus.text = "Chưa cập nhật"
+                    healthPhysicalChartView.showEmptyState(
+                        "Chưa có dữ liệu chiều cao cho ${member.displayName}"
                     )
                 }
             }
@@ -742,14 +778,19 @@ class HealthFragment : Fragment() {
             layoutMemberField.visibility = View.GONE
         }
 
-        val typeLabels = arrayOf("Huyết áp (mmHg)", "Cân nặng (kg)", "Nhịp tim (bpm)", "Đường huyết (mmol/L)")
-        val typeValues = arrayOf(
-            HealthMetric.TYPE_BLOOD_PRESSURE,
-            HealthMetric.TYPE_WEIGHT,
-            HealthMetric.TYPE_HEART_RATE,
-            HealthMetric.TYPE_BLOOD_SUGAR
+        val typeLabels = arrayOf(
+            "Chỉ số thể chất (Cân nặng & Chiều cao)",
+            "Huyết áp (mmHg)",
+            "Đường huyết (mmol/L)",
+            "Nhịp tim (bpm)"
         )
-        val typeUnits = arrayOf("mmHg", "kg", "bpm", "mmol/L")
+        val typeValues = arrayOf(
+            HealthMetric.TYPE_WEIGHT,
+            HealthMetric.TYPE_BLOOD_PRESSURE,
+            HealthMetric.TYPE_BLOOD_SUGAR,
+            HealthMetric.TYPE_HEART_RATE
+        )
+        val typeUnits = arrayOf("kg", "mmHg", "mmol/L", "bpm")
 
         val typeAdapter = ArrayAdapter(
             ctx,
@@ -844,13 +885,14 @@ class HealthFragment : Fragment() {
                 layoutHeightField.visibility =
                     if (selectedType == HealthMetric.TYPE_WEIGHT) View.VISIBLE else View.GONE
                 when (selectedType) {
+                    HealthMetric.TYPE_WEIGHT -> {
+                        tvValue1Label.text = "Cân nặng (kg)"
+                        etValue1.hint = "VD: 62.5"
+                        etHeightCm.hint = "VD: 168.5"
+                    }
                     HealthMetric.TYPE_BLOOD_PRESSURE -> {
                         tvValue1Label.text = "Tâm thu (mmHg)"
                         etValue1.hint = "VD: 120"
-                    }
-                    HealthMetric.TYPE_WEIGHT -> {
-                        tvValue1Label.text = "Cân nặng (kg)"
-                        etValue1.hint = "VD: 65.5"
                     }
                     HealthMetric.TYPE_HEART_RATE -> {
                         tvValue1Label.text = "Nhịp tim (bpm)"
@@ -986,18 +1028,42 @@ class HealthFragment : Fragment() {
             var profileUpdateError: Throwable? = null
             if (metricResult.isSuccess &&
                 newHeightCm != null &&
-                newHeightCm > 0.0 &&
-                targetMember != null &&
-                canEditMember(targetMember) &&
-                kotlin.math.abs(newHeightCm - targetMember.healthProfile.heightCm) > 0.01
+                newHeightCm in HealthMetricRepository.MIN_HEIGHT_CM..HealthMetricRepository.MAX_HEIGHT_CM
             ) {
-                val updatedProfile = targetMember.healthProfile.copy(heightCm = newHeightCm)
-                val profileResult = familyRepository.updateHealthProfile(familyId, targetMember.uid, updatedProfile)
-                profileUpdateError = profileResult.exceptionOrNull()
-                Log.d(
-                    "HealthDebug",
-                    "HealthFragment update heightCm -> memberId=${targetMember.uid}, heightCm=$newHeightCm, success=${profileResult.isSuccess}"
-                )
+                val previousHeightCm = normalizeHeightCm(targetMember?.healthProfile?.heightCm ?: 0.0)
+                val hasHeightChanged = kotlin.math.abs(newHeightCm - previousHeightCm) > 0.01
+                val hasHeightHistory = allMetrics.any {
+                    it.memberId == metric.memberId &&
+                        it.type.equals(HealthMetricRepository.TYPE_HEIGHT, ignoreCase = true)
+                }
+
+                if (metric.type == HealthMetric.TYPE_WEIGHT && (hasHeightChanged || !hasHeightHistory)) {
+                    val heightHistoryResult = healthMetricRepository.addHealthMetric(
+                        familyId,
+                        HealthMetric(
+                            memberId = metric.memberId,
+                            type = HealthMetricRepository.TYPE_HEIGHT,
+                            value1 = newHeightCm,
+                            unit = "cm"
+                        )
+                    )
+                    heightHistoryResult.onFailure { err ->
+                        Log.w("HealthDebug", "Failed to auto-log HEIGHT metric: ${err.localizedMessage}")
+                    }
+                }
+
+                if (targetMember != null &&
+                    canEditMember(targetMember) &&
+                    kotlin.math.abs(newHeightCm - targetMember.healthProfile.heightCm) > 0.01
+                ) {
+                    val updatedProfile = targetMember.healthProfile.copy(heightCm = newHeightCm)
+                    val profileResult = familyRepository.updateHealthProfile(familyId, targetMember.uid, updatedProfile)
+                    profileUpdateError = profileResult.exceptionOrNull()
+                    Log.d(
+                        "HealthDebug",
+                        "HealthFragment update heightCm -> memberId=${targetMember.uid}, heightCm=$newHeightCm, success=${profileResult.isSuccess}"
+                    )
+                }
             }
             isSaving = false
             if (!isAdded || view == null) return@launch
@@ -1006,7 +1072,7 @@ class HealthFragment : Fragment() {
                     selectedMemberId = metric.memberId
                 }
                 val msg = if (profileUpdateError != null) {
-                    "Đã lưu cân nặng, nhưng chưa cập nhật được chiều cao: ${profileUpdateError.localizedMessage}"
+                    "Đã lưu chỉ số, nhưng chưa cập nhật được hồ sơ chiều cao: ${profileUpdateError.localizedMessage}"
                 } else {
                     "Đã lưu chỉ số sức khỏe."
                 }
@@ -1119,6 +1185,29 @@ class HealthFragment : Fragment() {
             btnSave.isEnabled = false
             viewLifecycleOwner.lifecycleScope.launch {
                 val result = familyRepository.updateHealthProfile(familyId, member.uid, updatedProfile)
+                if (result.isSuccess &&
+                    normalizedHeightCm in HealthMetricRepository.MIN_HEIGHT_CM..HealthMetricRepository.MAX_HEIGHT_CM
+                ) {
+                    val previousHeightCm = normalizeHeightCm(profile.heightCm)
+                    val hasHeightChanged = kotlin.math.abs(normalizedHeightCm - previousHeightCm) > 0.01
+                    val hasHeightHistory = allMetrics.any {
+                        it.memberId == member.uid &&
+                            it.type.equals(HealthMetricRepository.TYPE_HEIGHT, ignoreCase = true)
+                    }
+                    if (hasHeightChanged || !hasHeightHistory) {
+                        healthMetricRepository.addHealthMetric(
+                            familyId,
+                            HealthMetric(
+                                memberId = member.uid,
+                                type = HealthMetricRepository.TYPE_HEIGHT,
+                                value1 = normalizedHeightCm,
+                                unit = "cm"
+                            )
+                        ).onFailure { err ->
+                            Log.w("HealthDebug", "Failed to log HEIGHT from profile edit: ${err.localizedMessage}")
+                        }
+                    }
+                }
                 isSaving = false
                 if (!isAdded || view == null) return@launch
                 btnSave.isEnabled = true
@@ -1173,6 +1262,14 @@ class HealthFragment : Fragment() {
 
     private fun normalizeHeightCm(rawHeight: Double): Double {
         return if (rawHeight > 0.0 && rawHeight < 3.0) rawHeight * 100.0 else rawHeight
+    }
+
+    private fun formatOneDecimal(value: Double): String {
+        return if (value % 1.0 == 0.0) {
+            value.toInt().toString()
+        } else {
+            String.format(Locale.US, "%.1f", value)
+        }
     }
 
     private fun isPermissionDenied(error: Throwable): Boolean {

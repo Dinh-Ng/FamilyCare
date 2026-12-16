@@ -114,9 +114,10 @@ class HealthMetricRepository(
         val effectiveLimit = limitCount.coerceAtLeast(1L)
         var latestMainEntries: List<Pair<Long, HealthMetric>> = emptyList()
         var latestWeightEntries: List<Pair<Long, HealthMetric>> = emptyList()
+        var latestHeightEntries: List<Pair<Long, HealthMetric>> = emptyList()
 
         fun emitCombined() {
-            val merged = (latestWeightEntries + latestMainEntries)
+            val merged = (latestWeightEntries + latestHeightEntries + latestMainEntries)
                 .distinctBy { it.second.id }
                 .filter { (_, metric) ->
                     val memberMatch = memberId.isNullOrBlank() || metric.memberId == memberId
@@ -158,9 +159,27 @@ class HealthMetricRepository(
             null
         }
 
+        // Keep HEIGHT metrics observable separately (single-field filter, no composite index)
+        // so frequent BP/blood-sugar logs never push HEIGHT history out of limitCount.
+        val heightRegistration = if (type.isNullOrBlank() || type == TYPE_HEIGHT) {
+            healthMetricsCollection(trimmedFamilyId)
+                .whereEqualTo(FIELD_TYPE, TYPE_HEIGHT)
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        Log.w("HealthDebug", "Height listener error: ${error.localizedMessage}")
+                        return@addSnapshotListener
+                    }
+                    latestHeightEntries = snapshot?.documents.orEmpty().mapNotNull(::parseMetricEntry)
+                    emitCombined()
+                }
+        } else {
+            null
+        }
+
         awaitClose {
             mainRegistration.remove()
             weightRegistration?.remove()
+            heightRegistration?.remove()
         }
     }
 
@@ -193,12 +212,14 @@ class HealthMetricRepository(
         private const val FIELD_RECORDED_AT = "recordedAt"
         private const val FIELD_TYPE = "type"
         const val DEFAULT_LIMIT = 200L
+        const val TYPE_HEIGHT = "HEIGHT"
 
         private val VALID_METRIC_TYPES = setOf(
             HealthMetric.TYPE_BLOOD_PRESSURE,
             HealthMetric.TYPE_HEART_RATE,
             HealthMetric.TYPE_WEIGHT,
-            HealthMetric.TYPE_BLOOD_SUGAR
+            HealthMetric.TYPE_BLOOD_SUGAR,
+            TYPE_HEIGHT
         )
 
         const val MIN_WEIGHT_KG = 2.0
@@ -263,6 +284,7 @@ class HealthMetricRepository(
                         "Nhịp tim phải từ 30 - 220 bpm."
                     } else null
                 }
+                TYPE_HEIGHT -> validateHeightCm(value1)
                 else -> "Loại chỉ số sức khỏe không hợp lệ."
             }
         }
