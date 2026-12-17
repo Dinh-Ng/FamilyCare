@@ -167,7 +167,7 @@ class HomeActivity : AppCompatActivity() {
                 .collect { medications ->
                     if (shouldIgnoreFirestoreEvent()) return@collect
                     val ownMedications = medications.filter { it.isActive && it.memberId == uid }
-                    MedicationAlarmScheduler.syncMedications(this@HomeActivity, ownMedications)
+                    MedicationAlarmScheduler.syncMedications(this@HomeActivity, ownMedications, familyId)
                 }
         }
     }

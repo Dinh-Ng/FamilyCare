@@ -6,10 +6,13 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationManagerCompat
 import com.familycare.data.model.Medication
 import com.familycare.data.repository.MedicationRepository
+import com.familycare.util.SessionManager
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -32,6 +35,9 @@ object MedicationAlarmScheduler {
     private const val KEY_CACHED_ALARMS = "cached_alarms_json"
 
     const val ACTION_MEDICATION_ALARM = "com.familycare.ACTION_MEDICATION_ALARM"
+    const val ACTION_OPEN_REMINDER_DETAIL = "com.familycare.ACTION_OPEN_REMINDER_DETAIL"
+    const val ACTION_SHOW_ALARM_DETAIL = "com.familycare.ACTION_SHOW_ALARM_DETAIL"
+    const val EXTRA_FAMILY_ID = "extra_family_id"
     const val EXTRA_MED_ID = "extra_med_id"
     const val EXTRA_MEMBER_ID = "extra_member_id"
     const val EXTRA_MED_NAME = "extra_med_name"
@@ -45,6 +51,7 @@ object MedicationAlarmScheduler {
     const val EXTRA_NOTIFICATION_ID = "extra_notification_id"
 
     internal data class CachedAlarmEntry(
+        val familyId: String = "",
         val medId: String,
         val memberId: String = "",
         val medName: String,
@@ -79,9 +86,12 @@ object MedicationAlarmScheduler {
      * Cancels previously scheduled alarms that are no longer active, caches the active list
      * in SharedPreferences, and schedules the next occurrence for each `(medId, time)` pair.
      */
-    fun syncMedications(context: Context, medications: List<Medication>) {
+    fun syncMedications(context: Context, medications: List<Medication>, familyId: String = "") {
         val appContext = context.applicationContext
         ensureNotificationChannel(appContext)
+        val resolvedFamilyId = familyId.trim().ifBlank {
+            SessionManager(appContext).getFamilyId().orEmpty().trim()
+        }
 
         val previousEntries = loadCachedEntries(appContext)
         cancelEntries(appContext, previousEntries)
@@ -105,6 +115,7 @@ object MedicationAlarmScheduler {
 
             for (time in times) {
                 val entry = CachedAlarmEntry(
+                    familyId = resolvedFamilyId,
                     medId = med.id,
                     memberId = med.memberId.trim(),
                     medName = med.name,
@@ -131,6 +142,7 @@ object MedicationAlarmScheduler {
      */
     fun scheduleNextOccurrence(
         context: Context,
+        familyId: String = "",
         medId: String,
         memberId: String = "",
         medName: String,
@@ -149,6 +161,9 @@ object MedicationAlarmScheduler {
             it.medId == medId && MedicationRepository.normalizeTime(it.time) == normalizedTime
         } ?: return
 
+        val resolvedFamilyId = familyId.trim().ifBlank {
+            cachedEntry.familyId.ifBlank { SessionManager(appContext).getFamilyId().orEmpty().trim() }
+        }
         val resolvedMemberId = memberId.trim().ifBlank { cachedEntry.memberId }
         val resolvedDays = (daysOfWeek ?: cachedEntry.daysOfWeek)
             .filter { it in Calendar.SUNDAY..Calendar.SATURDAY }
@@ -156,6 +171,7 @@ object MedicationAlarmScheduler {
             .sorted()
 
         val entry = CachedAlarmEntry(
+            familyId = resolvedFamilyId,
             medId = medId,
             memberId = resolvedMemberId,
             medName = medName,
@@ -210,6 +226,16 @@ object MedicationAlarmScheduler {
         return "${medId.trim()}_$normalizedTime".hashCode()
     }
 
+    fun buildRequestCode(
+        medId: String,
+        time: String,
+        dateKey: String,
+        actionType: String
+    ): Int {
+        val normalizedTime = MedicationRepository.normalizeTime(time)
+        return "${medId.trim()}_${normalizedTime}_${dateKey.trim()}_${actionType.trim()}".hashCode()
+    }
+
     /**
      * Cancels any active status bar notification for the given `(medId, time)` reminder.
      */
@@ -258,8 +284,16 @@ object MedicationAlarmScheduler {
         val alarmManager = appContext.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
             ?: return false
 
-        val pendingIntent = buildAlarmPendingIntent(appContext, entry)
+        val normalizedTime = MedicationRepository.normalizeTime(entry.time)
+        val scheduledDate = formatDate(Date(triggerAtMillis))
+        val alarmRequestCode = buildRequestCode(entry.medId, normalizedTime)
+        val pendingIntent = buildAlarmPendingIntent(appContext, entry, scheduledDate)
         val canExact = canScheduleExactAlarms(appContext)
+
+        Log.d(
+            "ReminderActionDebug",
+            "scheduleEntry reminderId=${entry.medId}, timeSlot=$normalizedTime, dateKey=$scheduledDate, requestCode=$alarmRequestCode, canExact=$canExact"
+        )
 
         try {
             if (canExact) {
@@ -305,26 +339,40 @@ object MedicationAlarmScheduler {
         }
     }
 
-    private fun buildAlarmIntent(appContext: Context, entry: CachedAlarmEntry): Intent {
+    private fun buildAlarmIntent(
+        appContext: Context,
+        entry: CachedAlarmEntry,
+        scheduledDate: String = ""
+    ): Intent {
+        val normalizedTime = MedicationRepository.normalizeTime(entry.time)
         return Intent(appContext, MedicationAlarmReceiver::class.java).apply {
             action = ACTION_MEDICATION_ALARM
+            data = Uri.parse("familycare://alarm/${entry.medId.trim()}/$normalizedTime")
+            putExtra(EXTRA_FAMILY_ID, entry.familyId)
             putExtra(EXTRA_MED_ID, entry.medId)
             putExtra(EXTRA_MEMBER_ID, entry.memberId)
             putExtra(EXTRA_MED_NAME, entry.medName)
             putExtra(EXTRA_DOSAGE, entry.dosage)
             putExtra(EXTRA_MEAL_TIMING, entry.mealTiming)
             putExtra(EXTRA_NOTE, entry.note)
-            putExtra(EXTRA_TIME, entry.time)
+            putExtra(EXTRA_TIME, normalizedTime.ifBlank { entry.time })
             putExtra(EXTRA_START_DATE, entry.startDate)
             putExtra(EXTRA_END_DATE, entry.endDate)
+            if (scheduledDate.isNotBlank()) {
+                putExtra(EXTRA_SCHEDULED_DATE, scheduledDate)
+            }
         }
     }
 
-    private fun buildAlarmPendingIntent(appContext: Context, entry: CachedAlarmEntry): PendingIntent {
+    private fun buildAlarmPendingIntent(
+        appContext: Context,
+        entry: CachedAlarmEntry,
+        scheduledDate: String
+    ): PendingIntent {
         return PendingIntent.getBroadcast(
             appContext,
             buildRequestCode(entry.medId, entry.time),
-            buildAlarmIntent(appContext, entry),
+            buildAlarmIntent(appContext, entry, scheduledDate),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }
@@ -334,22 +382,29 @@ object MedicationAlarmScheduler {
         entry: CachedAlarmEntry,
         triggerAtMillis: Long
     ): PendingIntent {
-        val requestCode = buildRequestCode(entry.medId, entry.time)
+        val normalizedTime = MedicationRepository.normalizeTime(entry.time)
+        val scheduledDate = formatDate(Date(triggerAtMillis))
+        val notificationId = buildRequestCode(entry.medId, normalizedTime)
+        val showRequestCode = buildRequestCode(entry.medId, normalizedTime, scheduledDate, "SHOW_ALARM")
         val detailIntent = ReminderAlertDetailActivity.createIntent(
             context = appContext,
+            familyId = entry.familyId,
             medId = entry.medId,
             memberId = entry.memberId,
             medName = entry.medName,
             dosage = entry.dosage,
             mealTiming = entry.mealTiming,
             note = entry.note,
-            scheduledTime = MedicationRepository.normalizeTime(entry.time),
-            scheduledDate = formatDate(Date(triggerAtMillis)),
-            notificationId = requestCode
-        )
+            scheduledTime = normalizedTime,
+            scheduledDate = scheduledDate,
+            notificationId = notificationId
+        ).apply {
+            action = ACTION_SHOW_ALARM_DETAIL
+            data = Uri.parse("familycare://reminder/show/${entry.medId.trim()}/$normalizedTime/$scheduledDate")
+        }
         return PendingIntent.getActivity(
             appContext,
-            requestCode,
+            showRequestCode,
             detailIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -456,6 +511,7 @@ object MedicationAlarmScheduler {
                     }
                     add(
                         CachedAlarmEntry(
+                            familyId = obj.optString("familyId"),
                             medId = medId,
                             memberId = obj.optString("memberId"),
                             medName = medName,
@@ -479,6 +535,7 @@ object MedicationAlarmScheduler {
         val array = JSONArray()
         for (entry in entries) {
             val obj = JSONObject().apply {
+                put("familyId", entry.familyId)
                 put("medId", entry.medId)
                 put("memberId", entry.memberId)
                 put("medName", entry.medName)

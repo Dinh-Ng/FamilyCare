@@ -25,6 +25,7 @@ import com.familycare.data.model.MedicationLog
 import com.familycare.data.repository.MedicationRepository
 import com.familycare.util.MedicationUiHelper
 import com.familycare.util.SessionManager
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -60,6 +61,7 @@ class ReminderAlertDetailActivity : AppCompatActivity() {
     private lateinit var tvAlertMarkSkippedLabel: TextView
     private lateinit var btnAlertGoHome: TextView
 
+    private var familyId: String = ""
     private var medId: String = ""
     private var medName: String = ""
     private var dosage: String = ""
@@ -101,8 +103,16 @@ class ReminderAlertDetailActivity : AppCompatActivity() {
     }
 
     private fun ensureValidSession(): Boolean {
-        val familyId = sessionManager.getFamilyId()
-        if (!sessionManager.isLoggedIn() || familyId.isNullOrBlank()) {
+        val currentUser = FirebaseAuth.getInstance().currentUser
+        val resolvedFamilyId = intent?.getStringExtra(MedicationAlarmScheduler.EXTRA_FAMILY_ID)
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?: sessionManager.getFamilyId()?.trim().orEmpty()
+        if (currentUser == null || !sessionManager.isLoggedIn() || resolvedFamilyId.isBlank()) {
+            Log.e(
+                "ReminderActionDebug",
+                "ensureValidSession failed: currentUser=${currentUser?.uid}, isLoggedIn=${sessionManager.isLoggedIn()}, familyId='$resolvedFamilyId'"
+            )
             startActivity(Intent(this, SplashActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             })
@@ -160,6 +170,11 @@ class ReminderAlertDetailActivity : AppCompatActivity() {
         val cachedEntry = MedicationAlarmScheduler.findCachedEntry(this, rawMedId, rawTime)
 
         isSubmitting = false
+        familyId = sourceIntent?.getStringExtra(MedicationAlarmScheduler.EXTRA_FAMILY_ID)
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?: cachedEntry?.familyId?.trim()?.takeIf { it.isNotBlank() }
+            ?: sessionManager.getFamilyId()?.trim().orEmpty()
         medId = rawMedId
         memberId = sourceIntent?.getStringExtra(MedicationAlarmScheduler.EXTRA_MEMBER_ID)
             ?.trim()
@@ -193,9 +208,14 @@ class ReminderAlertDetailActivity : AppCompatActivity() {
             notificationId = MedicationAlarmScheduler.buildRequestCode(medId, scheduledTime)
         }
 
+        Log.d(
+            "ReminderActionDebug",
+            "onNotificationClick familyId=$familyId, reminderId=$medId, memberId=$memberId, timeSlot=$scheduledTime, dateKey=$scheduledDate, notificationId=$notificationId, currentUser=${FirebaseAuth.getInstance().currentUser?.uid}"
+        )
+
         if (medId.isBlank() || medName.isBlank()) {
             Log.e(
-                "ReminderAlertDebug",
+                "ReminderActionDebug",
                 "handleIntent missing required fields: medId='$medId', medName='$medName'"
             )
             Toast.makeText(this, "Không tìm thấy thông tin nhắc nhở.", Toast.LENGTH_SHORT).show()
@@ -287,14 +307,14 @@ class ReminderAlertDetailActivity : AppCompatActivity() {
     }
 
     private fun syncStatusFromFirestore() {
-        val familyId = sessionManager.getFamilyId()?.trim().orEmpty()
-        if (familyId.isBlank() || medId.isBlank()) return
+        val resolvedFamilyId = familyId.trim().ifBlank { sessionManager.getFamilyId()?.trim().orEmpty() }
+        if (resolvedFamilyId.isBlank() || medId.isBlank()) return
 
         val logId = MedicationRepository.buildLogId(medId, scheduledDate, scheduledTime)
         lifecycleScope.launch {
             try {
                 val logDoc = firestore.collection("families")
-                    .document(familyId)
+                    .document(resolvedFamilyId)
                     .collection("medicationLogs")
                     .document(logId)
                     .get()
@@ -311,7 +331,7 @@ class ReminderAlertDetailActivity : AppCompatActivity() {
 
                 if (memberId.isBlank()) {
                     val medDoc = firestore.collection("families")
-                        .document(familyId)
+                        .document(resolvedFamilyId)
                         .collection("medications")
                         .document(medId)
                         .get()
@@ -326,35 +346,43 @@ class ReminderAlertDetailActivity : AppCompatActivity() {
 
     private fun submitAction(targetStatus: String) {
         if (isSubmitting) return
-        val familyId = sessionManager.getFamilyId()?.trim().orEmpty()
-        if (familyId.isBlank() || medId.isBlank()) {
+        val currentUser = FirebaseAuth.getInstance().currentUser
+        if (currentUser == null) {
+            Log.e("ReminderActionDebug", "submitAction aborted: currentUser is null")
+            Toast.makeText(this, "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        val resolvedFamilyId = familyId.trim().ifBlank { sessionManager.getFamilyId()?.trim().orEmpty() }
+        if (resolvedFamilyId.isBlank() || medId.isBlank()) {
             Log.e(
-                "ReminderAlertDebug",
-                "submitAction aborted due to missing data: familyId='$familyId', medId='$medId'"
+                "ReminderActionDebug",
+                "submitAction aborted due to missing data: familyId='$resolvedFamilyId', medId='$medId'"
             )
             val missingMsg = when {
-                familyId.isBlank() && medId.isBlank() -> "Thiếu mã gia đình và mã nhắc nhở."
-                familyId.isBlank() -> "Thiếu thông tin phiên gia đình."
+                resolvedFamilyId.isBlank() && medId.isBlank() -> "Thiếu mã gia đình và mã nhắc nhở."
+                resolvedFamilyId.isBlank() -> "Thiếu thông tin phiên gia đình."
                 else -> "Thiếu mã lịch nhắc nhở (medId)."
             }
             Toast.makeText(this, missingMsg, Toast.LENGTH_LONG).show()
             return
         }
 
-        val effectiveMemberId = memberId.trim().ifBlank { sessionManager.getUid().orEmpty() }
+        val effectiveMemberId = memberId.trim().ifBlank { sessionManager.getUid().orEmpty().ifBlank { currentUser.uid } }
         val effectiveDate = scheduledDate.trim().ifBlank {
             SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         }
         val normalizedTime = MedicationRepository.normalizeTime(scheduledTime)
+        val logId = MedicationRepository.buildLogId(medId, effectiveDate, normalizedTime)
         setSubmittingState(true, targetStatus)
 
         lifecycleScope.launch {
             Log.d(
-                "ReminderAlertDebug",
-                "updateLog familyId=$familyId, logId=${MedicationRepository.buildLogId(medId, effectiveDate, normalizedTime)}, memberId=$effectiveMemberId, date=$effectiveDate, time=$normalizedTime, status=$targetStatus"
+                "ReminderActionDebug",
+                "startFirestoreWrite familyId=$resolvedFamilyId, logId=$logId, memberId=$effectiveMemberId, dateKey=$effectiveDate, timeSlot=$normalizedTime, status=$targetStatus, currentUser=${currentUser.uid}"
             )
             val result = medicationRepository.updateMedicationLogStatus(
-                familyId = familyId,
+                familyId = resolvedFamilyId,
                 medId = medId,
                 medName = medName,
                 dosage = dosage,
@@ -364,10 +392,19 @@ class ReminderAlertDetailActivity : AppCompatActivity() {
                 status = targetStatus
             )
             if (result.isSuccess) {
+                Log.d(
+                    "ReminderActionDebug",
+                    "firestoreWriteSuccess logId=$logId, status=$targetStatus"
+                )
                 if (notificationId != 0) {
                     NotificationManagerCompat.from(this@ReminderAlertDetailActivity)
                         .cancel(notificationId)
                 }
+                MedicationAlarmScheduler.cancelNotification(
+                    this@ReminderAlertDetailActivity,
+                    medId,
+                    normalizedTime
+                )
 
                 val message = if (targetStatus == MedicationLog.STATUS_TAKEN) {
                     if (activityType == MedicationUiHelper.ACTIVITY_MEDICINE) {
@@ -382,7 +419,11 @@ class ReminderAlertDetailActivity : AppCompatActivity() {
                 navigateBackOrHome()
             } else {
                 val error = result.exceptionOrNull()
-                Log.e("ReminderAlertDebug", "Failed to update medication log: ${error?.message}", error)
+                Log.e(
+                    "ReminderActionDebug",
+                    "firestoreWriteFailed logId=$logId, message=${error?.message}",
+                    error
+                )
                 setSubmittingState(false, targetStatus)
                 Toast.makeText(
                     this@ReminderAlertDetailActivity,
@@ -451,6 +492,7 @@ class ReminderAlertDetailActivity : AppCompatActivity() {
     }
 
     companion object {
+        const val EXTRA_FAMILY_ID = MedicationAlarmScheduler.EXTRA_FAMILY_ID
         const val EXTRA_MED_ID = MedicationAlarmScheduler.EXTRA_MED_ID
         const val EXTRA_MEMBER_ID = MedicationAlarmScheduler.EXTRA_MEMBER_ID
         const val EXTRA_MED_NAME = MedicationAlarmScheduler.EXTRA_MED_NAME
@@ -463,6 +505,7 @@ class ReminderAlertDetailActivity : AppCompatActivity() {
 
         fun createIntent(
             context: Context,
+            familyId: String = "",
             medId: String,
             memberId: String = "",
             medName: String,
@@ -475,6 +518,7 @@ class ReminderAlertDetailActivity : AppCompatActivity() {
         ): Intent {
             return Intent(context, ReminderAlertDetailActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(MedicationAlarmScheduler.EXTRA_FAMILY_ID, familyId)
                 putExtra(MedicationAlarmScheduler.EXTRA_MED_ID, medId)
                 putExtra(MedicationAlarmScheduler.EXTRA_MEMBER_ID, memberId)
                 putExtra(MedicationAlarmScheduler.EXTRA_MED_NAME, medName)

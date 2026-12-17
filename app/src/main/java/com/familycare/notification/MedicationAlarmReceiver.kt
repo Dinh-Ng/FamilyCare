@@ -6,13 +6,16 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.familycare.R
 import com.familycare.data.repository.MedicationRepository
 import com.familycare.util.MedicationUiHelper
+import com.familycare.util.SessionManager
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -29,6 +32,11 @@ class MedicationAlarmReceiver : BroadcastReceiver() {
         val rawTime = intent.getStringExtra(MedicationAlarmScheduler.EXTRA_TIME).orEmpty().trim()
         val cachedEntry = MedicationAlarmScheduler.findCachedEntry(appContext, medId, rawTime)
 
+        val familyId = intent.getStringExtra(MedicationAlarmScheduler.EXTRA_FAMILY_ID)
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?: cachedEntry?.familyId?.trim()?.takeIf { it.isNotBlank() }
+            ?: SessionManager(appContext).getFamilyId().orEmpty().trim()
         val memberId = intent.getStringExtra(MedicationAlarmScheduler.EXTRA_MEMBER_ID)
             ?.trim()
             ?.takeIf { it.isNotBlank() }
@@ -76,25 +84,44 @@ class MedicationAlarmReceiver : BroadcastReceiver() {
         }
 
         val normalizedTime = MedicationRepository.normalizeTime(time)
-        val requestCode = MedicationAlarmScheduler.buildRequestCode(medId, normalizedTime.ifBlank { time })
-        val scheduledDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val resolvedTime = normalizedTime.ifBlank { time }
+        val notificationId = MedicationAlarmScheduler.buildRequestCode(medId, resolvedTime)
+        val scheduledDate = intent.getStringExtra(MedicationAlarmScheduler.EXTRA_SCHEDULED_DATE)
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?: SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val contentRequestCode = MedicationAlarmScheduler.buildRequestCode(
+            medId = medId,
+            time = resolvedTime,
+            dateKey = scheduledDate,
+            actionType = "CONTENT"
+        )
         val detailIntent = ReminderAlertDetailActivity.createIntent(
             context = appContext,
+            familyId = familyId,
             medId = medId,
             memberId = memberId,
             medName = medName,
             dosage = dosage,
             mealTiming = mealTiming,
             note = note,
-            scheduledTime = normalizedTime,
+            scheduledTime = resolvedTime,
             scheduledDate = scheduledDate,
-            notificationId = requestCode
-        )
+            notificationId = notificationId
+        ).apply {
+            action = MedicationAlarmScheduler.ACTION_OPEN_REMINDER_DETAIL
+            data = Uri.parse("familycare://reminder/open/$medId/$resolvedTime/$scheduledDate")
+        }
         val contentPendingIntent = PendingIntent.getActivity(
             appContext,
-            requestCode,
+            contentRequestCode,
             detailIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        Log.d(
+            "ReminderActionDebug",
+            "createNotification reminderId=$medId, familyId=$familyId, memberId=$memberId, timeSlot=$resolvedTime, dateKey=$scheduledDate, notificationId=$notificationId, requestCode=$contentRequestCode"
         )
 
         val notification = NotificationCompat.Builder(appContext, MedicationAlarmScheduler.CHANNEL_ID)
@@ -120,7 +147,7 @@ class MedicationAlarmReceiver : BroadcastReceiver() {
 
         if (canNotify) {
             try {
-                NotificationManagerCompat.from(appContext).notify(requestCode, notification)
+                NotificationManagerCompat.from(appContext).notify(notificationId, notification)
             } catch (_: SecurityException) {
                 // Permission was revoked; skip notification safely.
             }
@@ -129,6 +156,7 @@ class MedicationAlarmReceiver : BroadcastReceiver() {
         // Re-arm for tomorrow after posting the notification.
         MedicationAlarmScheduler.scheduleNextOccurrence(
             context = appContext,
+            familyId = familyId,
             medId = medId,
             memberId = memberId,
             medName = medName,
