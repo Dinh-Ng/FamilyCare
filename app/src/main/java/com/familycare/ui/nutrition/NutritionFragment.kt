@@ -881,7 +881,11 @@ class NutritionFragment : Fragment() {
                 title = title,
                 dishes = dishes,
                 note = note,
-                familyMembers = familyMembers
+                familyMembers = familyMembers,
+                caller = "NutritionFragment",
+                familyId = familyId,
+                currentUid = sessionManager.getUid().orEmpty(),
+                familyRepository = familyRepository
             ) {
                 saveMeal(familyId, existingMeal, chosenType, title, calories, dishes, note)
             }
@@ -1568,17 +1572,19 @@ class NutritionFragment : Fragment() {
     }
 
     private fun setMatchesAllergies(set: SampleMealSet, allergyKeywords: Set<String>): Boolean {
-        val combinedText = buildString {
-            append(set.allergens.joinToString(" "))
-            append(' ')
-            set.items.forEach { item ->
-                append(item.title).append(' ')
-                append(item.dishes.joinToString(" ")).append(' ')
-                append(item.note).append(' ')
+        val combinedText = NutritionAiAdvisor.normalizeForMatch(
+            buildString {
+                append(set.allergens.joinToString(" "))
+                append(' ')
+                set.items.forEach { item ->
+                    append(item.title).append(' ')
+                    append(item.dishes.joinToString(" ")).append(' ')
+                    append(item.note).append(' ')
+                }
             }
-        }.lowercase(Locale.getDefault())
+        )
 
-        return allergyKeywords.any { keyword -> combinedText.contains(keyword) }
+        return allergyKeywords.any { keyword -> NutritionAiAdvisor.containsWholeTerm(combinedText, keyword) }
     }
 
     private fun setLoading(loading: Boolean) {
@@ -1957,6 +1963,10 @@ internal fun Fragment.verifyDishSafetyAndSave(
     dishes: List<String>,
     note: String,
     familyMembers: List<FamilyMember>,
+    caller: String = "Unknown",
+    familyId: String = "",
+    currentUid: String = "",
+    familyRepository: FamilyRepository? = null,
     onConfirmSave: () -> Unit
 ) {
     val originalSaveText = btnSave.text
@@ -1964,18 +1974,52 @@ internal fun Fragment.verifyDishSafetyAndSave(
     btnSave.text = "Đang kiểm tra sức khỏe..."
 
     viewLifecycleOwner.lifecycleScope.launch {
+        val needsFallbackFetch = familyMembers.isEmpty() ||
+            (currentUid.isNotBlank() && familyMembers.none { it.uid == currentUid })
+
+        val effectiveMembers = if (needsFallbackFetch && familyId.isNotBlank() && familyRepository != null) {
+            try {
+                val fetched = familyRepository.fetchFamilyMembers(familyId).getOrNull().orEmpty()
+                if (fetched.isNotEmpty()) {
+                    Log.d(
+                        "NutritionAiDebug",
+                        "caller=$caller fallbackFetch success: fetchedCount=${fetched.size}"
+                    )
+                    fetched
+                } else {
+                    familyMembers
+                }
+            } catch (e: Exception) {
+                Log.w(
+                    "NutritionAiDebug",
+                    "caller=$caller fallbackFetch failed: ${e.message}",
+                    e
+                )
+                familyMembers
+            }
+        } else {
+            familyMembers
+        }
+
         val assessment = NutritionAiAdvisor.checkDishHealthSafety(
             dishTitle = title,
             ingredients = dishes,
             note = note,
-            members = familyMembers
+            members = effectiveMembers,
+            caller = caller
         ).getOrElse {
             NutritionAiAdvisor.buildLocalAllergyFallback(
                 dishTitle = title,
                 ingredients = dishes,
-                members = familyMembers
+                note = note,
+                members = effectiveMembers
             )
         }
+
+        Log.d(
+            "NutritionAiDebug",
+            "caller=$caller verifyDishSafetyAndSave result: membersCount=${effectiveMembers.size}, isSafe=${assessment.isSafe}, affected=${assessment.affectedMembers.size}"
+        )
 
         if (!isAdded || view == null || !dialog.isShowing) return@launch
 

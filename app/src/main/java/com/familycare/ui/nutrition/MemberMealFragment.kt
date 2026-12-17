@@ -832,7 +832,11 @@ class MemberMealFragment : Fragment() {
                 title = title,
                 dishes = dishes,
                 note = note,
-                familyMembers = familyMembers
+                familyMembers = familyMembers,
+                caller = "MemberMealFragment",
+                familyId = familyId,
+                currentUid = sessionManager.getUid().orEmpty(),
+                familyRepository = familyRepository
             ) {
                 saveMeal(familyId, existingMeal, mealType, title, calories, dishes, note)
             }

@@ -30,6 +30,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.familycare.HomeActivity
 import com.familycare.R
+import com.familycare.data.ai.NutritionAiAdvisor
 import com.familycare.data.model.FamilyMember
 import com.familycare.data.model.HealthMetric
 import com.familycare.data.model.HealthProfile
@@ -1079,6 +1080,9 @@ class HealthFragment : Fragment() {
                 ) {
                     val updatedProfile = targetMember.healthProfile.copy(heightCm = newHeightCm)
                     val profileResult = familyRepository.updateHealthProfile(familyId, targetMember.uid, updatedProfile)
+                    if (profileResult.isSuccess) {
+                        NutritionAiAdvisor.clearSafetyCache()
+                    }
                     profileUpdateError = profileResult.exceptionOrNull()
                     Log.d(
                         "HealthDebug",
@@ -1206,6 +1210,9 @@ class HealthFragment : Fragment() {
             btnSave.isEnabled = false
             viewLifecycleOwner.lifecycleScope.launch {
                 val result = familyRepository.updateHealthProfile(familyId, member.uid, updatedProfile)
+                if (result.isSuccess) {
+                    NutritionAiAdvisor.clearSafetyCache()
+                }
                 if (result.isSuccess &&
                     normalizedHeightCm in HealthMetricRepository.MIN_HEIGHT_CM..HealthMetricRepository.MAX_HEIGHT_CM
                 ) {

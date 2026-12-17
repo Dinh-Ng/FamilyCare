@@ -13,6 +13,7 @@ import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
+import java.text.Normalizer
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
@@ -178,6 +179,46 @@ Yêu cầu bắt buộc:
         }
     }
 
+    fun clearSafetyCache() {
+        dishSafetyCache.clear()
+        Log.d(TAG, "Safety cache cleared")
+    }
+
+    /**
+     * Normalizes Vietnamese text for accent-insensitive, punctuation-free whole-term matching.
+     */
+    fun normalizeForMatch(raw: String): String {
+        if (raw.isBlank()) return ""
+        val replacedD = raw.replace('đ', 'd').replace('Đ', 'd')
+        val decomposed = Normalizer.normalize(replacedD, Normalizer.Form.NFD)
+        val withoutDiacritics = COMBINING_DIACRITICS_REGEX.replace(decomposed, "")
+        val lower = withoutDiacritics.lowercase(Locale.US)
+        val alnumSpaces = NON_ALNUM_REGEX.replace(lower, " ")
+        return MULTI_SPACE_REGEX.replace(alnumSpaces, " ").trim()
+    }
+
+    /**
+     * Checks whether [normalizedText] contains [normalizedTerm] on word/phrase boundaries.
+     */
+    fun containsWholeTerm(normalizedText: String, normalizedTerm: String): Boolean {
+        if (normalizedText.isBlank() || normalizedTerm.isBlank()) return false
+        val pattern = Regex("(^|\\s)${Regex.escape(normalizedTerm)}(\\s|$)")
+        return pattern.containsMatchIn(normalizedText)
+    }
+
+    private fun summarizeMembersForLog(members: List<FamilyMember>): String {
+        if (members.isEmpty()) return "none"
+        return members.joinToString("; ") { m ->
+            val allergies = m.healthProfile.allergies.map { it.trim() }.filter { it.isNotEmpty() }
+            val diseases = m.healthProfile.chronicDiseases.map { it.trim() }.filter { it.isNotEmpty() }
+            "${m.uid}:allergies=${allergies.joinToString(",")}/diseases=${diseases.joinToString(",")}"
+        }
+    }
+
+    private val COMBINING_DIACRITICS_REGEX = Regex("\\p{InCombiningDiacriticalMarks}+")
+    private val NON_ALNUM_REGEX = Regex("[^a-z0-9\\s]")
+    private val MULTI_SPACE_REGEX = Regex("\\s+")
+
     /**
      * Checks whether a dish and its ingredients pose allergy or chronic-disease risks for any family member.
      */
@@ -185,13 +226,34 @@ Yêu cầu bắt buộc:
         dishTitle: String,
         ingredients: List<String>,
         note: String,
-        members: List<FamilyMember>
+        members: List<FamilyMember>,
+        caller: String = "Unknown"
     ): Result<DishSafetyAssessment> = withContext(Dispatchers.IO) {
+        val memberSummary = summarizeMembersForLog(members)
+        if (members.isEmpty()) {
+            Log.w(
+                TAG,
+                "caller=$caller membersCount=0 [$memberSummary] branch=emptyMembers isSafe=true affected=0 (not cached)"
+            )
+            return@withContext Result.success(
+                DishSafetyAssessment(
+                    isSafe = true,
+                    riskLevel = RISK_SAFE,
+                    affectedMembers = emptyList(),
+                    advice = ""
+                )
+            )
+        }
+
         val hasAnyMedicalCondition = members.any { member ->
             member.healthProfile.allergies.any { it.isNotBlank() } ||
                 member.healthProfile.chronicDiseases.any { it.isNotBlank() }
         }
         if (!hasAnyMedicalCondition) {
+            Log.d(
+                TAG,
+                "caller=$caller membersCount=${members.size} [$memberSummary] branch=fastPath isSafe=true affected=0"
+            )
             return@withContext Result.success(
                 DishSafetyAssessment(
                     isSafe = true,
@@ -204,13 +266,26 @@ Yêu cầu bắt buộc:
 
         val cacheKey = buildSafetyCacheKey(dishTitle, ingredients, note, members)
         dishSafetyCache[cacheKey]?.let { cached ->
-            Log.d(TAG, "Safety cache hit")
+            Log.d(
+                TAG,
+                "caller=$caller membersCount=${members.size} [$memberSummary] branch=cacheHit isSafe=${cached.isSafe} affected=${cached.affectedMembers.size}"
+            )
             return@withContext Result.success(cached)
         }
 
+        val localAllergyHit = buildLocalAllergyFallback(
+            dishTitle = dishTitle,
+            ingredients = ingredients,
+            note = note,
+            members = members
+        )
+
         val apiKey = BuildConfig.GEMINI_API_KEY.trim()
         if (apiKey.isBlank()) {
-            Log.w(TAG, "GEMINI_API_KEY is blank; skipping AI dish safety check.")
+            Log.w(
+                TAG,
+                "caller=$caller membersCount=${members.size} [$memberSummary] branch=aiFallback (blank API key) isSafe=${localAllergyHit.isSafe} affected=${localAllergyHit.affectedMembers.size}"
+            )
             return@withContext Result.failure(IllegalStateException("GEMINI_API_KEY is not configured"))
         }
 
@@ -250,7 +325,46 @@ Yêu cầu:
 
         runCatching {
             val rawJson = callGeminiApi(apiKey, prompt)
-            parseSafetyAssessment(rawJson)
+            val aiAssessment = parseSafetyAssessment(rawJson)
+            if (aiAssessment.isSafe && !localAllergyHit.isSafe) {
+                val merged = DishSafetyAssessment(
+                    isSafe = false,
+                    riskLevel = RISK_DANGER,
+                    affectedMembers = localAllergyHit.affectedMembers,
+                    advice = localAllergyHit.advice.ifBlank { aiAssessment.advice }
+                )
+                Log.d(
+                    TAG,
+                    "caller=$caller membersCount=${members.size} [$memberSummary] branch=localMerge isSafe=${merged.isSafe} affected=${merged.affectedMembers.size}"
+                )
+                merged
+            } else if (!aiAssessment.isSafe && !localAllergyHit.isSafe) {
+                val existingKeys = aiAssessment.affectedMembers
+                    .map { "${normalizeForMatch(it.memberName)}_${it.issueType}" }
+                    .toMutableSet()
+                val mergedWarnings = aiAssessment.affectedMembers.toMutableList()
+                for (warning in localAllergyHit.affectedMembers) {
+                    val key = "${normalizeForMatch(warning.memberName)}_${warning.issueType}"
+                    if (existingKeys.add(key)) {
+                        mergedWarnings.add(warning)
+                    }
+                }
+                val merged = aiAssessment.copy(
+                    affectedMembers = mergedWarnings,
+                    riskLevel = if (aiAssessment.riskLevel == RISK_DANGER || localAllergyHit.riskLevel == RISK_DANGER) RISK_DANGER else aiAssessment.riskLevel
+                )
+                Log.d(
+                    TAG,
+                    "caller=$caller membersCount=${members.size} [$memberSummary] branch=aiSuccess isSafe=${merged.isSafe} affected=${merged.affectedMembers.size}"
+                )
+                merged
+            } else {
+                Log.d(
+                    TAG,
+                    "caller=$caller membersCount=${members.size} [$memberSummary] branch=aiSuccess isSafe=${aiAssessment.isSafe} affected=${aiAssessment.affectedMembers.size}"
+                )
+                aiAssessment
+            }
         }.onSuccess { assessment ->
             if (dishSafetyCache.size >= MAX_SAFETY_CACHE_SIZE) {
                 val overflowCount = dishSafetyCache.size - MAX_SAFETY_CACHE_SIZE + 1
@@ -258,7 +372,11 @@ Yêu cầu:
             }
             dishSafetyCache[cacheKey] = assessment
         }.onFailure { error ->
-            Log.w(TAG, "checkDishHealthSafety failed: ${error.message}", error)
+            Log.w(
+                TAG,
+                "caller=$caller membersCount=${members.size} [$memberSummary] branch=aiFallback error=${error.message}",
+                error
+            )
         }
     }
 
@@ -268,24 +386,23 @@ Yêu cầu:
         note: String,
         members: List<FamilyMember>
     ): String {
-        val locale = Locale.getDefault()
-        val normalizedTitle = dishTitle.trim().lowercase(locale)
+        val normalizedTitle = normalizeForMatch(dishTitle)
         val normalizedIngredients = ingredients
-            .map { it.trim().lowercase(locale) }
+            .map { normalizeForMatch(it) }
             .filter { it.isNotEmpty() }
             .sorted()
             .joinToString(",")
-        val normalizedNote = note.trim().lowercase(locale)
+        val normalizedNote = normalizeForMatch(note)
         val normalizedMembers = members
-            .sortedBy { it.uid }
+            .sortedBy { it.uid.trim() }
             .joinToString(";") { member ->
                 val allergies = member.healthProfile.allergies
-                    .map { it.trim().lowercase(locale) }
+                    .map { normalizeForMatch(it) }
                     .filter { it.isNotEmpty() }
                     .sorted()
                     .joinToString(",")
                 val diseases = member.healthProfile.chronicDiseases
-                    .map { it.trim().lowercase(locale) }
+                    .map { normalizeForMatch(it) }
                     .filter { it.isNotEmpty() }
                     .sorted()
                     .joinToString(",")
@@ -300,11 +417,10 @@ Yêu cầu:
     fun buildLocalAllergyFallback(
         dishTitle: String,
         ingredients: List<String>,
+        note: String = "",
         members: List<FamilyMember>
     ): DishSafetyAssessment {
-        val haystack = (listOf(dishTitle) + ingredients)
-            .joinToString(" ")
-            .lowercase(Locale.getDefault())
+        val haystack = normalizeForMatch((listOf(dishTitle) + ingredients + listOf(note)).joinToString(" "))
 
         if (haystack.isBlank()) {
             return DishSafetyAssessment(
@@ -321,8 +437,8 @@ Yêu cầu:
             val memberName = member.displayName.ifBlank { member.relation.ifBlank { "Thành viên" } }
             val allergies = member.healthProfile.allergies.map { it.trim() }.filter { it.isNotEmpty() }
             for (allergy in allergies) {
-                val expanded = expandAllergyTerms(listOf(allergy.lowercase(Locale.getDefault())))
-                if (expanded.any { keyword -> haystack.contains(keyword) }) {
+                val expanded = expandAllergyTerms(listOf(allergy))
+                if (expanded.any { keyword -> containsWholeTerm(haystack, keyword) }) {
                     val key = "${memberName}_$allergy"
                     if (seenKeys.add(key)) {
                         warnings.add(
@@ -357,22 +473,29 @@ Yêu cầu:
     fun expandAllergyTerms(rawTerms: List<String>): Set<String> {
         val expanded = mutableSetOf<String>()
         for (term in rawTerms) {
-            val normalized = term.trim().lowercase(Locale.getDefault())
+            val normalized = normalizeForMatch(term)
             if (normalized.isEmpty()) continue
             expanded.add(normalized)
             when {
-                normalized.contains("hải sản") || normalized.contains("hai san") -> {
+                containsWholeTerm(normalized, "hai san") || normalized.contains("hai san") -> {
                     expanded.addAll(
-                        listOf("hải sản", "tôm", "cua", "cá", "mực", "ngao", "hàu", "ghẹ", "ốc", "sò", "tép", "rong biển")
+                        listOf(
+                            "hai san", "tom", "cua", "ghe", "muc", "ngao",
+                            "ngheu", "so", "oc", "hen", "hau", "tep", "ca", "rong bien"
+                        )
                     )
                 }
-                normalized.contains("đậu phộng") || normalized.contains("lạc") -> {
-                    expanded.addAll(listOf("đậu phộng", "lạc"))
+                containsWholeTerm(normalized, "dau phong") || containsWholeTerm(normalized, "lac") -> {
+                    expanded.addAll(listOf("dau phong", "lac"))
                 }
-                normalized.contains("sữa") -> expanded.add("sữa")
-                normalized.contains("trứng") -> expanded.add("trứng")
-                normalized.contains("thịt bò") || normalized == "bò" -> expanded.add("bò")
-                normalized.contains("thịt gà") || normalized == "gà" -> expanded.add("gà")
+                containsWholeTerm(normalized, "sua") -> expanded.add("sua")
+                containsWholeTerm(normalized, "trung") -> expanded.add("trung")
+                containsWholeTerm(normalized, "thit bo") || normalized == "bo" -> {
+                    expanded.addAll(listOf("thit bo", "bo"))
+                }
+                containsWholeTerm(normalized, "thit ga") || normalized == "ga" -> {
+                    expanded.addAll(listOf("thit ga", "ga"))
+                }
             }
         }
         return expanded
