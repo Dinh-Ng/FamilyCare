@@ -728,3 +728,14 @@
       - Hủy thông báo theo cả `notificationId` và `MedicationAlarmScheduler.cancelNotification(...)` sau khi `updateMedicationLogStatus(...)` thành công; bổ sung `Log.d`/`Log.e("ReminderActionDebug", ...)` tại các mốc nhận click, bắt đầu ghi Firestore và kết quả thành công/thất bại.
       - Cập nhật `HomeActivity.observeMedicationAlarms()` truyền `familyId` vào `MedicationAlarmScheduler.syncMedications(this@HomeActivity, ownMedications, familyId)`.
     - **Xác nhận build:** Đã chạy `./gradlew assembleDebug` -> `BUILD SUCCESSFUL in 7s` (39 actionable tasks: 4 executed, 35 up-to-date).
+  - **Đồng bộ thành viên đang lọc khi bấm `+ Thêm lịch nhắc mới` (`ScheduleFragment.kt`, `ReminderDialogFragment.kt`) — `2026-12-17`:**
+    - **Nguyên nhân gốc:**
+      - `ScheduleFragment.kt` (dòng `148-150`) mở `ReminderDialogFragment()` không truyền `selectedMemberFilterId`.
+      - `ReminderDialogFragment.kt` (`loadFamilyMembers()`, dòng `223-225`) luôn mặc định chọn `currentUid` hoặc `filtered.first()`, chưa nhận `ARG_PRESELECTED_MEMBER_ID` qua `newInstance(preselectedMemberId)`.
+    - `app/src/main/java/com/familycare/ui/schedule/ScheduleFragment.kt`:
+      - Khi bấm `btnAddReminder`, lấy `preselectedMemberId` bằng ID thực (`selectedMemberFilterId` khi là Admin và khác `"Cả nhà"`, `null` nếu đang chọn `"Cả nhà"`, hoặc `currentUid` nếu là Member) và gọi `ReminderDialogFragment.newInstance(preselectedMemberId = preselectedMemberId)`.
+    - `app/src/main/java/com/familycare/ui/schedule/ReminderDialogFragment.kt`:
+      - Bổ sung `ReminderDialogFragment.newInstance(preselectedMemberId: String? = null)` lưu `ARG_PRESELECTED_MEMBER_ID` vào `arguments`, đồng thời lưu/khôi phục `selectedMemberId` và `hasUserChangedMember` qua `onSaveInstanceState`.
+      - Thêm `resolveTargetMember(members, currentUid)`: giữ nguyên lựa chọn thủ công nếu `hasUserChangedMember == true` và thành viên vẫn còn trong danh sách; nếu khởi tạo ban đầu thì ưu tiên `preselectedMemberId` (nếu tồn tại trong `members`), sau đó mới fallback `currentUid` rồi `members.firstOrNull()`.
+      - Đảm bảo `renderMemberChips()` và `performSaveMedication(...)` dùng chung `selectedMember?.uid` đã chọn.
+    - **Xác nhận build:** Đã chạy `./gradlew assembleDebug` -> `BUILD SUCCESSFUL in 7s` (39 actionable tasks: 4 executed, 35 up-to-date).

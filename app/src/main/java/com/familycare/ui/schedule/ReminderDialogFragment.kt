@@ -47,6 +47,9 @@ class ReminderDialogFragment : DialogFragment() {
 
     private var familyMembers: List<FamilyMember> = emptyList()
     private var selectedMember: FamilyMember? = null
+    private var preselectedMemberId: String? = null
+    private var selectedMemberId: String? = null
+    private var hasUserChangedMember: Boolean = false
 
     private var selectedActivityType: String = ACTIVITY_MEDICINE
     private var doseCount: Int = 1
@@ -81,6 +84,19 @@ class ReminderDialogFragment : DialogFragment() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setStyle(STYLE_NO_TITLE, R.style.Theme_FamilyCare_ReminderDialog)
+        preselectedMemberId = arguments?.getString(ARG_PRESELECTED_MEMBER_ID)
+            ?.takeIf { it.isNotBlank() }
+        if (savedInstanceState != null) {
+            selectedMemberId = savedInstanceState.getString(STATE_SELECTED_MEMBER_ID)
+                ?.takeIf { it.isNotBlank() }
+            hasUserChangedMember = savedInstanceState.getBoolean(STATE_HAS_USER_CHANGED_MEMBER, false)
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_SELECTED_MEMBER_ID, selectedMemberId ?: selectedMember?.uid)
+        outState.putBoolean(STATE_HAS_USER_CHANGED_MEMBER, hasUserChangedMember)
     }
 
     override fun onCreateView(
@@ -219,10 +235,10 @@ class ReminderDialogFragment : DialogFragment() {
                             )
                         }
                     }
+                    if (!isAdded) return@onSuccess
                     familyMembers = filtered
-                    if (selectedMember == null && filtered.isNotEmpty()) {
-                        selectedMember = filtered.firstOrNull { it.uid == currentUid } ?: filtered.first()
-                    }
+                    selectedMember = resolveTargetMember(filtered, currentUid)
+                    selectedMemberId = selectedMember?.uid
                     renderMemberChips()
                 }
                 .onFailure { error ->
@@ -235,15 +251,36 @@ class ReminderDialogFragment : DialogFragment() {
         }
     }
 
+    private fun resolveTargetMember(
+        members: List<FamilyMember>,
+        currentUid: String
+    ): FamilyMember? {
+        if (members.isEmpty()) return null
+
+        // Preserve explicit user selection across async member list refreshes or recreation.
+        if (hasUserChangedMember && !selectedMemberId.isNullOrBlank()) {
+            members.firstOrNull { it.uid == selectedMemberId }?.let { return it }
+        }
+
+        // Priority: preselectedMemberId (if valid and present) -> currentUid -> first member.
+        val targetId = preselectedMemberId
+        if (!targetId.isNullOrBlank()) {
+            members.firstOrNull { it.uid == targetId }?.let { return it }
+        }
+
+        return members.firstOrNull { it.uid == currentUid } ?: members.firstOrNull()
+    }
+
     private fun renderMemberChips() {
         memberContainer.removeAllViews()
         val ctx = requireContext()
         val avatarSize = resources.getDimensionPixelSize(R.dimen.avatar_size_md)
         val itemPadding = resources.getDimensionPixelSize(R.dimen.space_xs)
         val itemMarginEnd = resources.getDimensionPixelSize(R.dimen.space_sm)
+        val activeMemberId = selectedMember?.uid
 
         for (member in familyMembers) {
-            val isSelected = selectedMember?.uid == member.uid
+            val isSelected = activeMemberId != null && activeMemberId == member.uid
             val itemLayout = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
@@ -258,6 +295,8 @@ class ReminderDialogFragment : DialogFragment() {
                     marginEnd = itemMarginEnd
                 }
                 setOnClickListener {
+                    hasUserChangedMember = true
+                    selectedMemberId = member.uid
                     selectedMember = member
                     renderMemberChips()
                 }
@@ -785,6 +824,17 @@ class ReminderDialogFragment : DialogFragment() {
 
     companion object {
         const val TAG = "ReminderDialogFragment"
+        private const val ARG_PRESELECTED_MEMBER_ID = "arg_preselected_member_id"
+        private const val STATE_SELECTED_MEMBER_ID = "state_selected_member_id"
+        private const val STATE_HAS_USER_CHANGED_MEMBER = "state_has_user_changed_member"
+
+        fun newInstance(preselectedMemberId: String? = null): ReminderDialogFragment {
+            return ReminderDialogFragment().apply {
+                arguments = Bundle().apply {
+                    putString(ARG_PRESELECTED_MEMBER_ID, preselectedMemberId)
+                }
+            }
+        }
         private const val ACTIVITY_MEDICINE = MedicationUiHelper.ACTIVITY_MEDICINE
         private const val ACTIVITY_VITALS = MedicationUiHelper.ACTIVITY_VITALS
         private const val ACTIVITY_FOLLOW_UP = MedicationUiHelper.ACTIVITY_FOLLOW_UP

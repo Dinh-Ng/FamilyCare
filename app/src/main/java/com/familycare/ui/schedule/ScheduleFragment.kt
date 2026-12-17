@@ -146,7 +146,13 @@ class ScheduleFragment : Fragment() {
         rvFamilyJournals = view.findViewById(R.id.rvFamilyJournals)
 
         view.findViewById<View>(R.id.btnAddReminder).setOnClickListener {
-            ReminderDialogFragment().show(parentFragmentManager, ReminderDialogFragment.TAG)
+            val preselectedMemberId = if (isAdmin) {
+                selectedMemberFilterId?.takeIf { it.isNotBlank() }
+            } else {
+                currentUid.takeIf { it.isNotBlank() }
+            }
+            ReminderDialogFragment.newInstance(preselectedMemberId = preselectedMemberId)
+                .show(parentFragmentManager, ReminderDialogFragment.TAG)
         }
         btnSelectMonth.setOnClickListener {
             showMonthPickerBottomSheet()
