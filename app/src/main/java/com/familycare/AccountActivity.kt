@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.util.Log
 import android.util.Patterns
 import android.view.Gravity
 import android.view.View
@@ -77,6 +78,7 @@ class AccountActivity : AppCompatActivity() {
     private var isSendingResetEmail: Boolean = false
     private var isLeavingFamily: Boolean = false
     private var isRemovingMember: Boolean = false
+    private var hasResolvedFamilyName: Boolean = false
     private var memberObserveJob: Job? = null
     private var currentMembers: List<FamilyMember> = emptyList()
 
@@ -121,6 +123,11 @@ class AccountActivity : AppCompatActivity() {
         if (MedicationAlarmScheduler.canScheduleExactAlarms(this)) {
             MedicationAlarmScheduler.rescheduleFromCache(this)
         }
+    }
+
+    override fun onDestroy() {
+        memberObserveJob?.cancel()
+        super.onDestroy()
     }
 
     private fun bindViews() {
@@ -196,9 +203,17 @@ class AccountActivity : AppCompatActivity() {
 
         renderAvatar(fullName, isAdmin)
 
-        val familyName = sessionManager.getFamilyName()?.takeIf { it.isNotBlank() }
+        val familyName = sessionManager.getFamilyName()
+            ?.trim()
+            ?.takeIf { it.isNotBlank() && it != FAMILY_NAME_UPDATING }
         val hasFamily = !sessionManager.getFamilyId().isNullOrBlank()
-        tvFamilyName.text = familyName ?: if (hasFamily) "Đang cập nhật..." else "Chưa tham gia gia đình"
+        if (!hasFamily) {
+            tvFamilyName.text = "Chưa tham gia gia đình"
+        } else if (familyName != null) {
+            tvFamilyName.text = familyName
+        } else if (!hasResolvedFamilyName) {
+            tvFamilyName.text = FAMILY_NAME_UPDATING
+        }
         if (!hasFamily) {
             layoutInviteCodeSection.visibility = View.GONE
             layoutMemberManagementSection.visibility = View.GONE
@@ -255,6 +270,7 @@ class AccountActivity : AppCompatActivity() {
         lifecycleScope.launch {
             if (uid.isNotBlank()) {
                 authRepository.fetchUser(uid).onSuccess { user ->
+                    if (isFinishing || isDestroyed) return@launch
                     if (user != null) {
                         sessionManager.saveUserSession(user)
                         renderSessionInfo()
@@ -262,8 +278,11 @@ class AccountActivity : AppCompatActivity() {
                 }
             }
 
+            if (isFinishing || isDestroyed) return@launch
+
             val familyId = sessionManager.getFamilyId().orEmpty()
             if (familyId.isBlank()) {
+                hasResolvedFamilyName = true
                 tvFamilyName.text = "Chưa tham gia gia đình"
                 layoutInviteCodeSection.visibility = View.GONE
                 layoutMemberManagementSection.visibility = View.GONE
@@ -274,12 +293,15 @@ class AccountActivity : AppCompatActivity() {
 
             if (uid.isNotBlank()) {
                 familyRepository.fetchFamilyMember(familyId, uid).onSuccess { member ->
+                    if (isFinishing || isDestroyed) return@launch
                     if (member != null && member.relation.isNotBlank()) {
                         currentMemberRelation = member.relation
                         renderSessionInfo()
                     }
                 }
             }
+
+            if (isFinishing || isDestroyed) return@launch
 
             val isAdmin = SessionManager.toFirestoreRole(sessionManager.getRole()) == User.ROLE_ADMIN
             if (isAdmin) {
@@ -289,15 +311,46 @@ class AccountActivity : AppCompatActivity() {
                     currentInviteCode = cachedCode
                     tvInviteCode.text = cachedCode
                     layoutInviteCodeSection.visibility = View.VISIBLE
-                    return@launch
                 }
             }
 
+            val cachedFamilyName = sessionManager.getFamilyName()
+                ?.trim()
+                ?.takeIf { it.isNotBlank() && it != FAMILY_NAME_UPDATING }
+            Log.d(
+                TAG_FAMILY_NAME_DEBUG,
+                "syncAccountAndFamily: familyId=$familyId, cachedFamilyName=$cachedFamilyName"
+            )
+
             familyRepository.fetchFamily(familyId).onSuccess { family ->
+                if (isFinishing || isDestroyed) return@launch
+                hasResolvedFamilyName = true
+
                 if (family != null) {
-                    val resolvedName = family.name.takeIf { it.isNotBlank() } ?: "Gia đình của bạn"
-                    sessionManager.saveFamilyInfo(familyId, resolvedName)
-                    tvFamilyName.text = resolvedName
+                    val firestoreName = family.name
+                        .trim()
+                        .takeIf { it.isNotBlank() && it != FAMILY_NAME_UPDATING }
+
+                    if (firestoreName != null) {
+                        sessionManager.saveFamilyInfo(familyId, firestoreName)
+                        tvFamilyName.text = firestoreName
+                        Log.d(
+                            TAG_FAMILY_NAME_DEBUG,
+                            "Resolved familyName: familyId=$familyId, source=firestore, value='$firestoreName'"
+                        )
+                    } else if (cachedFamilyName != null) {
+                        tvFamilyName.text = cachedFamilyName
+                        Log.d(
+                            TAG_FAMILY_NAME_DEBUG,
+                            "Resolved familyName: familyId=$familyId, source=cache (firestore empty), value='$cachedFamilyName'"
+                        )
+                    } else {
+                        tvFamilyName.text = FAMILY_NAME_EMPTY
+                        Log.d(
+                            TAG_FAMILY_NAME_DEBUG,
+                            "Resolved familyName: familyId=$familyId, source=fallback (firestore & cache empty), value='$FAMILY_NAME_EMPTY'"
+                        )
+                    }
 
                     val inviteCode = family.inviteCode.trim()
                     if (isAdmin && inviteCode.isNotEmpty()) {
@@ -305,15 +358,42 @@ class AccountActivity : AppCompatActivity() {
                         currentInviteCode = inviteCode
                         tvInviteCode.text = inviteCode
                         layoutInviteCodeSection.visibility = View.VISIBLE
-                    } else {
+                    } else if (!isAdmin) {
                         layoutInviteCodeSection.visibility = View.GONE
                     }
-                } else if (sessionManager.getFamilyName().isNullOrBlank()) {
-                    tvFamilyName.text = "Gia đình của bạn"
+                } else if (cachedFamilyName != null) {
+                    tvFamilyName.text = cachedFamilyName
+                    Log.d(
+                        TAG_FAMILY_NAME_DEBUG,
+                        "Resolved familyName: familyId=$familyId, source=cache (doc missing), value='$cachedFamilyName'"
+                    )
+                } else {
+                    tvFamilyName.text = FAMILY_NAME_EMPTY
+                    Log.d(
+                        TAG_FAMILY_NAME_DEBUG,
+                        "Resolved familyName: familyId=$familyId, source=fallback (doc missing & cache empty), value='$FAMILY_NAME_EMPTY'"
+                    )
                 }
-            }.onFailure {
-                if (sessionManager.getFamilyName().isNullOrBlank()) {
-                    tvFamilyName.text = "Gia đình của bạn"
+            }.onFailure { error ->
+                if (isFinishing || isDestroyed) return@launch
+                hasResolvedFamilyName = true
+                Log.e(
+                    TAG_FAMILY_NAME_DEBUG,
+                    "fetchFamily failed in AccountActivity: familyId=$familyId, cachedFamilyName=$cachedFamilyName, error=${error.javaClass.simpleName}: ${error.message}",
+                    error
+                )
+                if (cachedFamilyName != null) {
+                    tvFamilyName.text = cachedFamilyName
+                    Log.d(
+                        TAG_FAMILY_NAME_DEBUG,
+                        "Resolved familyName: familyId=$familyId, source=cache (after error), value='$cachedFamilyName'"
+                    )
+                } else {
+                    tvFamilyName.text = FAMILY_NAME_ERROR
+                    Log.d(
+                        TAG_FAMILY_NAME_DEBUG,
+                        "Resolved familyName: familyId=$familyId, source=fallback (after error), value='$FAMILY_NAME_ERROR'"
+                    )
                 }
             }
         }
@@ -685,5 +765,12 @@ class AccountActivity : AppCompatActivity() {
             startActivity(intent)
             finishAffinity()
         }
+    }
+
+    companion object {
+        private const val TAG_FAMILY_NAME_DEBUG = "FamilyNameDebug"
+        private const val FAMILY_NAME_UPDATING = "Đang cập nhật..."
+        private const val FAMILY_NAME_EMPTY = "Chưa đặt tên gia đình"
+        private const val FAMILY_NAME_ERROR = "Không tải được tên gia đình"
     }
 }

@@ -739,3 +739,17 @@
       - Thêm `resolveTargetMember(members, currentUid)`: giữ nguyên lựa chọn thủ công nếu `hasUserChangedMember == true` và thành viên vẫn còn trong danh sách; nếu khởi tạo ban đầu thì ưu tiên `preselectedMemberId` (nếu tồn tại trong `members`), sau đó mới fallback `currentUid` rồi `members.firstOrNull()`.
       - Đảm bảo `renderMemberChips()` và `performSaveMedication(...)` dùng chung `selectedMember?.uid` đã chọn.
     - **Xác nhận build:** Đã chạy `./gradlew assembleDebug` -> `BUILD SUCCESSFUL in 7s` (39 actionable tasks: 4 executed, 35 up-to-date).
+  - **Sửa lỗi trường "Tên gia đình" trên màn "Quản lý tài khoản" bị treo vĩnh viễn ở `"Đang cập nhật..."` (`AccountActivity.kt`, `FamilyRepository.kt`, `SessionManager.kt`) — `2026-12-17`:**
+    - **Nguyên nhân gốc:**
+      - Trong `AccountActivity.kt` -> `syncAccountAndFamily()` (dòng `285-294` cũ), khi tài khoản là `ADMIN` và `sessionManager.getInviteCode()` đã có sẵn cache (ví dụ được lưu từ `HomeFragment` mà chưa lưu kèm `familyName`), nhánh `if (!cachedCode.isNullOrBlank())` thực hiện `return@launch` sớm **trước khi gọi `familyRepository.fetchFamily(familyId)`**. Kết quả là Mã mời và danh sách thành viên (`startObservingFamilyMembers`) vẫn hiển thị bình thường, nhưng `tvFamilyName` không bao giờ được cập nhật và kẹt vĩnh viễn ở `"Đang cập nhật..."` (do `renderSessionInfo()` đặt khi `sessionManager.getFamilyName()` đang trống).
+    - `app/src/main/java/com/familycare/AccountActivity.kt`:
+      - Bỏ `return@launch` sớm ở nhánh `isAdmin && !cachedCode.isNullOrBlank()` trong `syncAccountAndFamily()`, vẫn hiển thị ngay mã mời từ cache nhưng luôn tiếp tục gọi `familyRepository.fetchFamily(familyId)` để lấy tên gia đình mới nhất từ Firestore.
+      - Thêm cờ `hasResolvedFamilyName` để `renderSessionInfo()` không vô tình reset `tvFamilyName` về `"Đang cập nhật..."` sau khi đã xử lý xong kết quả; kiểm tra lifecycle (`isFinishing || isDestroyed`) trước khi cập nhật UI trên main thread; hủy `memberObserveJob?.cancel()` trong `onDestroy()`.
+      - Xử lý đủ mọi nhánh sau `fetchFamily(familyId)`: có tên hợp lệ từ Firestore -> hiển thị và lưu cache; Firestore trả rỗng/thiếu document -> fallback cache `SessionManager` hoặc `"Chưa đặt tên gia đình"`; truy vấn lỗi -> fallback cache `SessionManager` hoặc `"Không tải được tên gia đình"`.
+      - Bổ sung log `Log.d("FamilyNameDebug", ...)` / `Log.e("FamilyNameDebug", ...)` ghi rõ `familyId`, `cachedFamilyName`, nguồn hiển thị cuối (`firestore` / `cache` / `fallback`) và chi tiết exception.
+    - `app/src/main/java/com/familycare/data/repository/FamilyRepository.kt`:
+      - Cập nhật `fetchFamily(familyId)` đọc an toàn từ `DocumentSnapshot`: ưu tiên trường chuẩn `"name"` (khớp với `createFamily`), fallback sang `"familyName"` nếu `"name"` bị blank; kiểm tra `snapshot.exists()` và log `FamilyNameDebug` (`familyId`, `exists`, `rawName`, `fallbackFamilyName`, `resolvedName`, lỗi exception nếu có).
+    - `app/src/main/java/com/familycare/util/SessionManager.kt`:
+      - Chặn lưu và đọc giá trị rỗng hoặc `"Đang cập nhật..."` trong `saveFamilyInfo(...)` và `getFamilyName()`.
+    - **Kiểm tra `firestore.rules`:** `match /families/{familyId}` cho phép `allow read: if isMember(familyId) || isSuperAdmin();`, không chặn đọc với thành viên/admin hợp lệ.
+    - **Xác nhận build:** Đã chạy `./gradlew assembleDebug` -> `BUILD SUCCESSFUL in 8s` (39 actionable tasks: 4 executed, 35 up-to-date).

@@ -55,8 +55,9 @@ class SessionManager(context: Context) {
     fun saveFamilyInfo(familyId: String, familyName: String? = null) {
         prefs.edit().apply {
             putString(KEY_FAMILY_ID, familyId)
-            if (familyName != null) {
-                putString(KEY_FAMILY_NAME, familyName)
+            val sanitizedName = familyName?.trim()
+            if (!sanitizedName.isNullOrBlank() && sanitizedName != PLACEHOLDER_UPDATING) {
+                putString(KEY_FAMILY_NAME, sanitizedName)
             }
             apply()
         }
@@ -98,6 +99,8 @@ class SessionManager(context: Context) {
     fun getFamilyId(): String? = prefs.getString(KEY_FAMILY_ID, null)
 
     fun getFamilyName(): String? = prefs.getString(KEY_FAMILY_NAME, null)
+        ?.trim()
+        ?.takeIf { it.isNotBlank() && it != PLACEHOLDER_UPDATING }
 
     fun getInviteCode(): String? = prefs.getString(KEY_INVITE_CODE, null)
 
@@ -133,6 +136,7 @@ class SessionManager(context: Context) {
         private const val KEY_FAMILY_ID = "user_family_id"
         private const val KEY_FAMILY_NAME = "user_family_name"
         private const val KEY_INVITE_CODE = "invite_code"
+        private const val PLACEHOLDER_UPDATING = "Đang cập nhật..."
 
         /**
          * Maps Firestore role ("ADMIN" / "MEMBER") to UI navigation role ("PARENT" / "MEMBER").

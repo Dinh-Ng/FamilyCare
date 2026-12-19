@@ -1,5 +1,6 @@
 package com.familycare.data.repository
 
+import android.util.Log
 import com.familycare.data.model.Family
 import com.familycare.data.model.FamilyMember
 import com.familycare.data.model.HealthProfile
@@ -172,13 +173,44 @@ class FamilyRepository(
         val trimmedFamilyId = familyId.trim()
         require(trimmedFamilyId.isNotEmpty()) { "Không tìm thấy mã gia đình." }
 
-        val snapshot = familiesCollection.document(trimmedFamilyId)
-            .get()
-            .await()
-
-        snapshot.toObject(Family::class.java)?.let { family ->
-            if (family.id.isBlank()) family.copy(id = snapshot.id) else family
+        val snapshot = try {
+            familiesCollection.document(trimmedFamilyId)
+                .get()
+                .await()
+        } catch (e: Exception) {
+            Log.e(
+                TAG_FAMILY_NAME_DEBUG,
+                "fetchFamily failed: familyId=$trimmedFamilyId, error=${e.javaClass.simpleName}: ${e.message}",
+                e
+            )
+            throw e
         }
+
+        val exists = snapshot.exists()
+        val rawName = snapshot.getString("name")?.trim().orEmpty()
+        val fallbackName = snapshot.getString("familyName")?.trim().orEmpty()
+        val resolvedName = rawName.ifBlank { fallbackName }
+
+        Log.d(
+            TAG_FAMILY_NAME_DEBUG,
+            "fetchFamily snapshot: familyId=$trimmedFamilyId, exists=$exists, rawName='$rawName', fallbackFamilyName='$fallbackName', resolvedName='$resolvedName'"
+        )
+
+        if (!exists) {
+            return@runCatching null
+        }
+
+        val parsed = snapshot.toObject(Family::class.java)
+        val baseFamily = parsed ?: Family(
+            id = snapshot.id,
+            name = resolvedName,
+            adminId = snapshot.getString("adminId")?.trim().orEmpty(),
+            inviteCode = snapshot.getString("inviteCode")?.trim().orEmpty()
+        )
+        baseFamily.copy(
+            id = baseFamily.id.ifBlank { snapshot.id },
+            name = resolvedName.ifBlank { baseFamily.name.trim() }
+        )
     }
 
     /**
@@ -483,6 +515,8 @@ class FamilyRepository(
     }
 
     companion object {
+        private const val TAG_FAMILY_NAME_DEBUG = "FamilyNameDebug"
+
         private const val COLLECTION_FAMILIES = "families"
         private const val COLLECTION_INVITE_CODES = "inviteCodes"
         private const val COLLECTION_MEMBERS = "members"
